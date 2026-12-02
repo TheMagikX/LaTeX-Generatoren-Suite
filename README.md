@@ -174,30 +174,40 @@ Wähle die für dein System passende Methode:
 * **Docker Desktop** (Windows oder macOS): [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/)  
   *oder Docker Engine mit Compose-Plugin unter Linux.*
 
-#### 2. Repository klonen & Verzeichnis betreten
-```bash
-git clone https://github.com/TheMagikX/LaTeX-Generatoren-Suite.git
-cd LaTeX-Generatoren-Suite
-```
+#### 2. Projekt herunterladen (ohne `git clone` oder per Git)
+* **Ohne Git (ZIP-Download):** Klicke oben auf GitHub auf **Code → Download ZIP** und entpacke das Archiv in einen beliebigen Ordner. *(Hinweis: Ohne `git clone` werden spätere Änderungen am Quellcode nicht automatisch über `git pull` bezogen – das Update-Skript erkennt das fehlende `.git`-Verzeichnis automatisch, lädt trotzdem das aktuelle Container-Image herunter und startet die Suite neu.)*
+* **Alternativ mit Git:**
+  ```bash
+  git clone https://github.com/TheMagikX/LaTeX-Generatoren-Suite.git
+  cd LaTeX-Generatoren-Suite
+  ```
 
-#### 3. Container starten
-Führe im Terminal im Projektordner folgenden Befehl aus:
-```bash
-docker compose up -d --build
-```
-Beim ersten Aufruf lädt Docker das schlanke Basis-Image herunter und baut Frontend und LaTeX-Backend automatisch zusammen (dies kann je nach Internetverbindung ein paar Minuten dauern).
+#### 3. Installieren & Starten (Skript oder Terminal)
+Stelle sicher, dass **Docker Desktop** (bzw. der Docker-Dienst unter Linux) gestartet ist.
+
+* **Komfortabel über die Update-/Installationsskripte in `scripts/`:**  
+  Die Skripte im Ordner `scripts/` können sowohl für die **Erstinstallation** als auch für spätere **Updates** genutzt werden. Sie laden automatisch das aktuelle vorkompilierte Container-Image herunter (oder bauen es bei Bedarf lokal), starten den Container und öffnen anschließend den Browser:
+  * **Windows:** Doppelklick auf [`scripts/update.bat`](scripts/update.bat)
+  * **macOS:** Doppelklick auf [`scripts/update.command`](scripts/update.command)
+  * **Linux:** `./scripts/update.sh` im Terminal ausführen *(ggf. einmalig `chmod +x scripts/*.sh` setzen)*
+
+* **Alternativ direkt im Terminal:**
+  ```bash
+  docker compose pull && docker compose up -d
+  ```
+  *(Falls kein vorkompiliertes Image verfügbar ist oder du lokal bauen möchtest: `docker compose up -d --build`.)*
 
 #### 4. Im Browser öffnen
-Öffne anschließend deinen Webbrowser unter:  
+Falls das Skript den Browser nicht bereits automatisch geöffnet hat, öffne deinen Webbrowser unter:  
 👉 **[http://localhost:8000](http://localhost:8000)** *(oder [http://127.0.0.1:8000](http://127.0.0.1:8000))*
 
-#### Nützliche Docker-Befehle
-| Aktion | Befehl |
+#### Nützliche Skripte & Docker-Befehle
+| Aktion | Befehl / Skript |
 | :--- | :--- |
-| **Starten & Browser öffnen (Doppelklick)** | `scripts/start.bat` (Windows) / `scripts/start.command` (macOS) / `./scripts/start.sh` (Linux) |
-| **Beenden / Stoppen (Doppelklick)** | `scripts/stop.bat` (Windows) / `scripts/stop.command` (macOS) / `./scripts/stop.sh` (Linux) |
-| **System-Update (Doppelklick)** | `scripts/update.bat` (Windows) / `scripts/update.command` (macOS) / `./scripts/update.sh` (Linux) |
-| **Aktualisieren (Docker Hub)** | `docker compose pull && docker compose up -d` |
+| **Installieren & Aktualisieren (Doppelklick)** | [`scripts/update.bat`](scripts/update.bat) (Windows) / [`scripts/update.command`](scripts/update.command) (macOS) / [`scripts/update.sh`](scripts/update.sh) (Linux) |
+| **Starten & Browser öffnen (Doppelklick)** | [`scripts/start.bat`](scripts/start.bat) (Windows) / [`scripts/start.command`](scripts/start.command) (macOS) / [`scripts/start.sh`](scripts/start.sh) (Linux) |
+| **Beenden / Stoppen (Doppelklick)** | [`scripts/stop.bat`](scripts/stop.bat) (Windows) / [`scripts/stop.command`](scripts/stop.command) (macOS) / [`scripts/stop.sh`](scripts/stop.sh) (Linux) |
+| **Aktualisieren (vorkompiliertes Image)** | `docker compose pull && docker compose up -d` |
 | **Logs in Echtzeit ansehen** | `docker compose logs -f` |
 | **Status der Container prüfen** | `docker compose ps` |
 | **Container stoppen** | `docker compose down` |
