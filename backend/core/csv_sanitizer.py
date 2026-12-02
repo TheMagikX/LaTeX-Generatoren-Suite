@@ -73,10 +73,10 @@ def validate_csv_content(
             f"Datei überschreitet die maximale Größe von {max_size_bytes // (1024 * 1024)} MB."
         )
 
-    # Textdekodierung (UTF-8 bevorzugt, dann Latin-1)
+    # Textdekodierung (UTF-8 mit optionalem BOM bevorzugt, dann Latin-1)
     text: str
     try:
-        text = content_bytes.decode("utf-8")
+        text = content_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
         try:
             text = content_bytes.decode("latin-1")
@@ -163,7 +163,7 @@ def list_csv_datasets() -> list[dict[str, Any]]:
             # Schneller Header-Check (erste Zeile)
             columns: list[str] = []
             rows_count = 0
-            with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+            with open(file_path, "r", encoding="utf-8-sig", errors="replace") as f:
                 first_line = f.readline().strip()
                 if first_line:
                     delim = ";" if ";" in first_line and first_line.count(";") >= first_line.count(",") else ","

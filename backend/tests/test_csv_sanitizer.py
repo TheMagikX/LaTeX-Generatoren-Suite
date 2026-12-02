@@ -77,3 +77,19 @@ def test_save_and_list_csv_dataset(tmp_path, monkeypatch):
     assert len(datasets) == 1
     assert datasets[0]["filename"] == "test_daten.csv"
     assert datasets[0]["columns"] == ["a", "b", "c"]
+
+
+def test_validate_and_save_csv_strips_utf8_bom(tmp_path, monkeypatch):
+    test_datasets_dir = tmp_path / "datasets"
+    monkeypatch.setattr(config, "DATASETS_DIR", test_datasets_dir)
+
+    bom_content = b"\xef\xbb\xbfZeit;Weg\r\n0;0\r\n1;2\r\n"
+    text, cols, rows = validate_csv_content(bom_content)
+    assert not text.startswith("\ufeff")
+    assert cols == ["Zeit", "Weg"]
+    assert rows == 3
+
+    result = save_csv_dataset("tsdiagramm.csv", bom_content)
+    assert result["columns"] == ["Zeit", "Weg"]
+    saved_bytes = (test_datasets_dir / "tsdiagramm.csv").read_bytes()
+    assert not saved_bytes.startswith(b"\xef\xbb\xbf")
