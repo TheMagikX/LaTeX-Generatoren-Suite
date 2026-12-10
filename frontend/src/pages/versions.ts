@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-export const APP_VERSION = "5.2.0";
+export const APP_VERSION = "5.2.1";
 export const GITHUB_REPO = "TheMagikX/LaTeX-Generatoren-Suite";
 export const REPO_URL = `https://github.com/${GITHUB_REPO}`;
 
@@ -15,9 +15,9 @@ export const COMPONENT_VERSIONS = {
     schaltplan: "5.0.4",
     geometrie: "5.1.0",
     latex: "5.0.4",
-    erwartungshorizont: "5.1.0",
+    erwartungshorizont: "5.0.5",
     tikz: "5.0.3",
-    arbeitsblattgenerator: "5.0.11",
+    arbeitsblattgenerator: "5.1.0",
     flaschenzug: "5.1.0",
     zahlenstrahlgenerator: "5.0.8",
     optikgenerator: "5.0.5",
