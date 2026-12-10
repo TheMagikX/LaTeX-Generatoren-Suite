@@ -72,5 +72,5 @@ export const DEFAULT_CONFIG: StrahlenoptikConfig = {
   show_axes: true,
   ray_line_width: 0.8,
   ray_arrow: true,
-  font_family: 'Inter',
+  font_family: 'Lato',
 }

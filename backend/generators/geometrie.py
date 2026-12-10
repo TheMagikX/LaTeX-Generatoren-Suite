@@ -762,7 +762,7 @@ def generate_geometrie_latex(
             preamble_parts=(
                 shared_package_input(cfg.pakete_laden, default_pakete),
                 shared_commands_input(cfg.command_laden),
-                font_input(getattr(cfg, "font_family", "Fira")),
+                font_input(getattr(cfg, "font_family", "Lato")),
                 cfg.preamble_add,
                 HEXCOL_TIKZ_KEY,
             ),

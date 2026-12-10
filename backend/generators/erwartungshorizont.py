@@ -45,7 +45,7 @@ def generate_erwartungshorizont_latex(cfg: ErwartungshorizontConfig) -> str:
     preamble_parts = (
         shared_package_input(cfg.pakete_laden, DEFAULT_FALLBACK_PACKAGES),
         shared_commands_input(cfg.command_laden),
-        font_input(getattr(cfg, "font_family", "Fira")),
+        font_input(getattr(cfg, "font_family", "Lato")),
         rf"\usepackage[{cfg.spacing}]{{setspace}}",
         r"\usepackage{icomma}",
         subtask_def,

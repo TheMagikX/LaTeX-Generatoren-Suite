@@ -379,7 +379,7 @@ def _wrap_document(tikz_body: str, cfg: OptikConfig) -> str:
                 r"\usepackage{tikz}",
                 r"\usetikzlibrary{arrows.meta}",
                 r"\usepackage[locale=DE]{siunitx}",
-                font_input(getattr(cfg, "font_family", "Fira")),
+                font_input(getattr(cfg, "font_family", "Lato")),
             ),
         )
     )

@@ -316,7 +316,7 @@ def build_mixed_kreis(
     return "\n".join(lines)
 
 
-def build_full_latex(tikz_body: str, font_family: str = "Fira") -> str:
+def build_full_latex(tikz_body: str, font_family: str = "Lato") -> str:
     color_defs = []
     body_lines = []
     for line in tikz_body.splitlines():
@@ -357,7 +357,7 @@ def build_side_by_side_latex(
     form: str,
     nenner_a: int,
     rows: int,
-    font_family: str = "Fira",
+    font_family: str = "Lato",
 ) -> str:
     r_f, g_f, b_f = _hex_to_rgb01(fill_color)
     r_b, g_b, b_b = _hex_to_rgb01(border_color)
@@ -409,7 +409,7 @@ def build_side_by_side_latex(
 
 def generate_bruch_latex(cfg: BruchConfig) -> Dict[str, str]:
     res = {}
-    font_family = getattr(cfg, "font_family", "Fira")
+    font_family = getattr(cfg, "font_family", "Lato")
     
     bw = cfg.border_width
     fp = cfg.fill_pattern

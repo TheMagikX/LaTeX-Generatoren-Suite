@@ -284,7 +284,7 @@ def generate_glucksrad_latex(cfg: GlucksradConfig) -> str:
                 r"\usepackage{pgf}",
                 r"\usepackage{graphicx}",
                 r"\usetikzlibrary{shadings,decorations.pathmorphing}",
-                font_input(getattr(cfg, "font_family", "Fira")),
+                font_input(getattr(cfg, "font_family", "Lato")),
                 *color_defs,
             ),
         )

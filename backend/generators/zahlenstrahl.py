@@ -644,7 +644,7 @@ def generate_zahlenstrahl_latex(cfg: ZahlenstrahlConfig) -> str:
                 r"\usepackage{tikz}",
                 r"\usepackage{amssymb}",
                 r"\usetikzlibrary{arrows.meta}",
-                font_input(getattr(cfg, "font_family", "Fira")),
+                font_input(getattr(cfg, "font_family", "Lato")),
                 *color_defs,
             ),
         )

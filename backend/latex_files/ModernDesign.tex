@@ -1,0 +1,66 @@
+% SPDX-License-Identifier: AGPL-3.0-or-later
+%
+% Modernes Arbeitsblatt-Design (Farben, Titelblock, Exam-Abstände, Aufgabenbezeichnung & Kopfzeile)
+
+%% FARBEN (Freundlich & S/W-druckoptimiert)
+\definecolor{akzent}{HTML}{2B5876}
+\definecolor{akzenthell}{HTML}{F0F4F8}
+
+%% TITELBLOCK
+% Nutzung: \titelblock[Untertitel]{Haupttitel}
+\providecommand{\titelblock}[2][]{}
+\renewcommand{\titelblock}[2][]{%
+	\begin{tcolorbox}[
+		enhanced,
+		colback=akzenthell,
+		colframe=akzent!50,
+		boxrule=0.8pt,
+		arc=5pt,
+		left=10pt, right=10pt, top=0.2cm, bottom=0.2cm,
+	]
+		\begin{minipage}[c]{0.65\linewidth}
+			{\Large\bfseries\color{akzent} #2}%
+			\if\relax\detokenize{#1}\relax\else\\[2pt]{\small\color{black!70} #1}\fi
+		\end{minipage}%
+		\hfill
+		\begin{minipage}[c]{0.33\linewidth}
+			\vspace*{0.3cm}%
+			\raggedleft\small\color{black!75}
+			\textbf{Name:} \rule{3.5cm}{0.4pt}\\[0.5cm]
+			\textbf{Datum:} \rule{3.4cm}{0.4pt}
+		\end{minipage}
+	\end{tcolorbox}%
+}
+
+%% MODERNES EXAM-LAYOUT & AUFGABENBEZEICHNUNG
+\providecommand{\abstaendeexam}{}
+\renewcommand{\abstaendeexam}{%
+	\renewcommand{\questionshook}{%
+		\setlength{\leftmargin}{0cm}%
+		\setlength{\labelwidth}{-\labelsep}%
+		\setlength{\itemsep}{0pt}%
+	}%
+	\renewcommand{\partshook}{%
+		\setlength{\leftmargin}{0.85cm}%
+		\setlength{\labelsep}{0.3cm}%
+		\setlength{\itemsep}{1.5pt}%
+	}%
+	\renewcommand{\subpartshook}{%
+		\setlength{\leftmargin}{0.6cm}%
+		\setlength{\labelsep}{0.25cm}%
+		\setlength{\itemsep}{1.5pt}%
+	}%
+}
+
+\providecommand{\aufgabenbezeichnungalseigenezeile}{}
+\renewcommand{\aufgabenbezeichnungalseigenezeile}{%
+	\totalformat{\textbf{(\totalpoints \space Punkte)}}%
+	\qformat{%
+		\tikz[baseline=(n.base)]\node[draw=akzent, fill=akzenthell, text=akzent, rounded corners=3pt, line width=0.8pt, inner xsep=6pt, inner ysep=2pt, font=\bfseries\small] (n) {Aufgabe \thequestion};%
+		\hfill%
+	}%
+	\abstaendeexam%
+}
+
+%% DEZENTE KOPFZEILEN-OPTIK
+\renewcommand{\headrule}{\color{black!25}\hrule width\headwidth height 0.5pt}

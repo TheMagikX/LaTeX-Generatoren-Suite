@@ -48,6 +48,6 @@ export const DEFAULT_CONFIG: Config = {
   },
   pakete_laden: true,
   command_laden: true,
-  font_family: 'Fira',
+  font_family: 'Lato',
   preamble_add: ''
 }

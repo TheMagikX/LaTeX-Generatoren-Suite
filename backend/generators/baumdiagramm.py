@@ -451,7 +451,7 @@ def generate_baumdiagramm_latex(cfg: BaumdiagrammConfig) -> str:
             preamble_parts=(
                 shared_package_input(cfg.pakete_laden, default_pakete),
                 shared_commands_input(cfg.command_laden),
-                font_input(getattr(cfg, "font_family", "Fira")),
+                font_input(getattr(cfg, "font_family", "Lato")),
                 sanitize_preamble_addition(cfg.preamble_add or ""),
             ),
         )

@@ -21,5 +21,5 @@ export const DEFAULT_CONFIG: BruchConfig = {
   mixed_number: false,
   show_erweitern: false,
   show_kuerzen: false,
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

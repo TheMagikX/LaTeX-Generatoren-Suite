@@ -33,7 +33,9 @@ export const DEFAULT_CONFIG: ArbeitsblattConfig = {
   template_text: DEFAULT_TEMPLATE,
   python_code: DEFAULT_PYTHON_CODE,
   random_seed: '',
+  design_mode: 'modern',
   header_title: 'Arbeitsblatt',
+  header_subtitle: '',
   header_title_spacing: '-12pt',
   header_title_visible: true,
   header_class: 'Klasse 8',
@@ -42,5 +44,5 @@ export const DEFAULT_CONFIG: ArbeitsblattConfig = {
   add_qrcode: false,
   pakete_laden: true,
   command_laden: true,
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

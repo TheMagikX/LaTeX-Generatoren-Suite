@@ -8,5 +8,5 @@ export const DEFAULT_CONFIG: LatexImageConfig = {
   latex_width: 14.0,
   pakete_laden: true,
   command_laden: true,
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

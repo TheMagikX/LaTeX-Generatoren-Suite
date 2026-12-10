@@ -33,5 +33,5 @@ export const DEFAULT_CONFIG: OptikConfig = {
   show_annot_G: false,
   show_annot_B: false,
   virtual_ray_extension: 1.0,
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

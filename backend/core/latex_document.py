@@ -205,7 +205,7 @@ def shared_tikz_input(include_tikz_shared: bool) -> str:
     return config.get_latex_input_path("TikZ.tex")
 
 
-def font_input(font_family: str = "Fira") -> str:
+def font_input(font_family: str = "Lato") -> str:
     return config.get_font_input_path(font_family)
 
 
@@ -283,7 +283,7 @@ def render_standalone_tikz(
     *,
     options: str = "",
     border: str = "2pt",
-    font_family: str = "Fira",
+    font_family: str = "Lato",
     include_shared_packages: bool = True,
     include_commands: bool = True,
     include_tikz_shared: bool = False,
@@ -315,7 +315,7 @@ def render_varwidth_document(
     width_cm: float,
     spacing: str,
     border: str = "2pt",
-    font_family: str = "Fira",
+    font_family: str = "Lato",
     include_shared_packages: bool = True,
     include_commands: bool = True,
     fallback_packages: str = DEFAULT_FALLBACK_PACKAGES,

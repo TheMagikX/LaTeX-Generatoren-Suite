@@ -15,7 +15,7 @@ export const COMPONENT_VERSIONS = {
     schaltplan: "5.0.4",
     geometrie: "5.1.0",
     latex: "5.0.4",
-    erwartungshorizont: "5.0.5",
+    erwartungshorizont: "5.1.0",
     tikz: "5.0.3",
     arbeitsblattgenerator: "5.0.11",
     flaschenzug: "5.1.0",

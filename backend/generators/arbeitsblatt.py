@@ -98,6 +98,76 @@ def generate_arbeitsblatt_latex(cfg: ArbeitsblattConfig, show_solution: bool, py
 
     ki_disclaimer = r"\tiny \textit{Dieses Dokument wurde computergestützt erstellt. Trotz sorgfältiger Prüfung erfolgt die Bereitstellung ohne Gewähr auf Richtigkeit.}"
     generated_seed = cfg.random_seed
+    is_modern = getattr(cfg, "design_mode", "legacy") == "modern"
+
+    title_text = cfg.header_title
+    if show_solution:
+        title_text += " - Lösungen"
+
+    pkts = config.get_latex_input_path("Pakete.tex") if cfg.pakete_laden else ""
+    cmds_tex = config.get_latex_input_path("commands.tex") if cfg.command_laden else ""
+    font_tex = config.get_font_input_path(getattr(cfg, 'font_family', "Lato"))
+
+    # Specific paths from OLD_FILES
+    exam_deutsch = config.get_latex_input_path("ExamDeutsch.tex")
+    additional_inputs = config.get_additional_inputs_latex(fallback_to_defaults=True)
+
+    if is_modern:
+        modern_design_tex = config.get_latex_input_path("ModernDesign.tex")
+        header_and_footer = f"""
+%%Kopf und Fußzeile
+\\newcommand{{\\dozent}}{{{cfg.header_dozent}}}
+\\newcommand{{\\lehrer}}{{{cfg.header_dozent}}}
+\\newcommand{{\\fach}}{{{cfg.header_subject}}}
+\\newcommand{{\\klasse}}{{{cfg.header_class}}}
+\\newcommand{{\\datum}}{{}}
+\\pagestyle{{headandfoot}}
+\\firstpageheadrule
+\\runningheadrule
+\\firstpageheader{{\\small\\color{{black!65}}\\lehrer}}{{\\small\\color{{black!65}}\\datum}}{{\\small\\color{{black!65}}\\fach, \\klasse}}
+\\runningheader{{\\small\\color{{black!65}}\\lehrer}}{{\\small\\color{{black!65}}\\datum}}{{\\small\\color{{black!65}}\\fach, \\klasse}}
+\\firstpagefooter{{}}{{{ki_disclaimer}}}{{\\tiny seed: {generated_seed}}}
+\\runningfooter{{}}{{{ki_disclaimer}}}{{}}
+"""
+        subtitle_text = (getattr(cfg, "header_subtitle", "") or "").strip()
+        if cfg.header_title_visible:
+            title_cmd = (
+                f"\n    \\titelblock[{subtitle_text}]{{{title_text}}}\n"
+                if subtitle_text
+                else f"\n    \\titelblock{{{title_text}}}\n"
+            )
+        else:
+            title_cmd = ""
+        latex = f"""\\documentclass[11pt, addpoints, answers]{{exam}}
+{pkts}
+{cmds_tex}
+{exam_deutsch}
+
+\\usepackage{{setspace}}
+\\setstretch{{1.15}}
+\\usepackage{{tabularray}}
+\\usepackage{{microtype}}
+
+{font_tex}
+\\usepackage{{icomma}}
+\\usepackage[a4paper,left=20mm,right=20mm,top=22mm,bottom=20mm,footskip=0.6cm,headsep=0.5cm]{{geometry}}
+\\setlength{{\\parindent}}{{0pt}}
+
+{additional_inputs}
+{modern_design_tex}
+{HYPERSETUP_BASIC}
+
+\\begin{{document}}
+\\aufgabenbezeichnungalseigenezeile
+{header_and_footer}
+{title_cmd}
+{rendered_body}
+\\end{{document}}
+
+{COPYRIGHT_COMMENT}
+"""
+        return latex
+
     header_and_footer = f"""
 %%Kopf und Fußzeile
 \\newcommand{{\\dozent}}{{{cfg.header_dozent}}}
@@ -113,10 +183,6 @@ def generate_arbeitsblatt_latex(cfg: ArbeitsblattConfig, show_solution: bool, py
 \\runningfooter{{}}{{{ki_disclaimer}}}{{}}
 """
 
-    title_text = cfg.header_title
-    if show_solution:
-        title_text += " - Lösungen"
-
     if cfg.header_title_visible:
         title_cmd = f"""
     \\begin{{center}}
@@ -125,14 +191,6 @@ def generate_arbeitsblatt_latex(cfg: ArbeitsblattConfig, show_solution: bool, py
     """
     else:
         title_cmd = ""
-
-    pkts = config.get_latex_input_path("Pakete.tex") if cfg.pakete_laden else ""
-    cmds_tex = config.get_latex_input_path("commands.tex") if cfg.command_laden else ""
-    font_tex = config.get_font_input_path(getattr(cfg, 'font_family', "Fira"))
-
-    # Specific paths from OLD_FILES
-    exam_deutsch = config.get_latex_input_path("ExamDeutsch.tex")
-    additional_inputs = config.get_additional_inputs_latex(fallback_to_defaults=True)
 
     latex = f"""\\documentclass[11pt, addpoints, answers]{{exam}}
 {pkts}

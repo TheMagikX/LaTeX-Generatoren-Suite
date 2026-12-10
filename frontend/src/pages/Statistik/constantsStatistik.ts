@@ -86,7 +86,7 @@ export const DEFAULT_CONFIG: StatistikConfig = {
     align: 'center',
     custom_style: '',
   },
-  font_family: 'Fira',
+  font_family: 'Lato',
   font_size: 'normalsize',
   width_cm: 12.0,
   height_cm: 8.0,

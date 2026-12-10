@@ -464,7 +464,7 @@ def generate_flaschenzug_latex(cfg: FlaschenzugConfig) -> str:
             preamble_parts=(
                 shared_package_input(getattr(cfg, "pakete_laden", True), default_pakete),
                 shared_commands_input(getattr(cfg, "command_laden", True)),
-                font_input(getattr(cfg, "font_family", "Fira")),
+                font_input(getattr(cfg, "font_family", "Lato")),
                 shared_tikz_input(getattr(cfg, "use_tikz", True)),
                 HEXCOL_TIKZ_KEY,
             ),

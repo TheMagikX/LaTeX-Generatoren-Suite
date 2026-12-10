@@ -520,7 +520,7 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
 
     return render_standalone_tikz(
         body,
-        font_family=getattr(cfg, "font_family", "Fira"),
+        font_family=getattr(cfg, "font_family", "Lato"),
         include_shared_packages=cfg.pakete_laden,
         include_commands=cfg.command_laden,
         fallback_packages=PGFPLOTS_FALLBACK_PACKAGES,

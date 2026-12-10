@@ -7,5 +7,5 @@ export const DEFAULT_CONFIG: TikzConfig = {
   options: "line join=round",
   pakete_laden: true,
   command_laden: true,
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

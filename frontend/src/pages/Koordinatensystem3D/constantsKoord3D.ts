@@ -22,7 +22,7 @@ export const DEFAULT_CONFIG: Config3D = {
   width_cm: 12.0,
   points: [], vectors: [], lines: [], planes: [], intersections: [], shapes: [],
   manual_code: '',
-  pakete_laden: true, command_laden: true, font_family: 'Fira',
+  pakete_laden: true, command_laden: true, font_family: 'Lato',
 }
 
 export const FILL_PATTERNS = ['none', 'north east lines', 'north west lines', 'dots', 'crosshatch', 'grid', 'vertical lines', 'horizontal lines']

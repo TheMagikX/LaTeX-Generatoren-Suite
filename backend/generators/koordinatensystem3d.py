@@ -465,7 +465,7 @@ def generate_koordinatensystem3d_latex(cfg: CoordinateSystem3DConfig) -> str:
                 shared_package_input(cfg.pakete_laden, default_pakete),
                 r"\pgfplotsset{compat=1.18}",
                 shared_commands_input(cfg.command_laden),
-                font_input(getattr(cfg, "font_family", "Fira")),
+                font_input(getattr(cfg, "font_family", "Lato")),
                 HEXCOL_TIKZ_KEY,
                 *shape_color_defs,
             ),

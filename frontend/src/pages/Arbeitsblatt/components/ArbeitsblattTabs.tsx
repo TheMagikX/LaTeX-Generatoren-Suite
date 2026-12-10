@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Terminal, Code, FileJson, Info, AlertCircle, CheckCircle2, Layout, Settings, Copy, ChevronDown, ChevronUp, Check } from 'lucide-react'
-import { Input, Label, FontSelector } from '../../../components/ui'
+import { Input, Label, FontSelector, SegmentedControl } from '../../../components/ui'
 import { Tabs, TabContent } from '../../../components/Tabs'
 import { PresetManager } from '../../../components/PresetManager'
 import { CodeEditor } from '../../../components/CodeEditor'
@@ -205,11 +205,33 @@ export default function ArbeitsblattTabs({
 
         <TabContent id="layout" activeTab={activeTab}>
           <div className="space-y-6">
+            <div className="flex flex-col gap-1.5">
+              <Label>Design-Vorlage</Label>
+              <SegmentedControl
+                value={config.design_mode ?? 'legacy'}
+                options={[
+                  { value: 'legacy', label: 'Legacy' },
+                  { value: 'modern', label: 'Modern' },
+                ]}
+                onChange={(v) => updateConfig('design_mode', v as 'legacy' | 'modern')}
+              />
+            </div>
+
             <div className="grid grid-cols-1 gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label>Arbeitsblatt-Titel</Label>
                 <Input value={config.header_title} onChange={(e) => updateConfig('header_title', e.target.value)} />
               </div>
+              {(config.design_mode ?? 'legacy') === 'modern' && (
+                <div className="flex flex-col gap-1.5">
+                  <Label>Untertitel (optional)</Label>
+                  <Input
+                    value={config.header_subtitle ?? ''}
+                    onChange={(e) => updateConfig('header_subtitle', e.target.value)}
+                    placeholder="z. B. Übungsblatt zur Klausurvorbereitung"
+                  />
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <Label>Titelabstand</Label>

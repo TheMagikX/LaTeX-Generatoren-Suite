@@ -28,7 +28,7 @@ export const DEFAULT_CONFIG: Config = {
   width_cm: 12.0, samples: 500,
   plots: [], csv_plots: [], nodes: [], points: [], parametric_plots: [],
   manual_code: '',
-  pakete_laden: true, command_laden: true, font_family: 'Fira',
+  pakete_laden: true, command_laden: true, font_family: 'Lato',
 }
 
 export const FILL_PATTERNS = ['none', 'north east lines', 'north west lines', 'dots', 'crosshatch', 'grid', 'vertical lines', 'horizontal lines']

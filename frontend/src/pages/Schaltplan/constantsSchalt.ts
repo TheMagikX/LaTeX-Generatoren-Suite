@@ -59,6 +59,6 @@ export const DEFAULT_CONFIG: SchaltplanConfig = {
   style_tikz_opts: "",
   load_packages: true,
   load_commands: true,
-  font_family: "Fira",
+  font_family: "Lato",
   preamble_add: ""
 }

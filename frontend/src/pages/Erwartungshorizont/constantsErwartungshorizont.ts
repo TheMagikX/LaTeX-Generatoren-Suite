@@ -37,5 +37,5 @@ A = \\int_{0}^{2} f(x) \\, dx = \\left[ \\frac{1}{4}x^4 - x^3 + 4x \\right]_{0}^
   feste_breite: true,
   pakete_laden: true,
   command_laden: true,
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

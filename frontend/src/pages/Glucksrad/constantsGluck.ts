@@ -53,7 +53,7 @@ export const DEFAULT_CONFIG: GluckConfig = {
     segment_length: 2.0,
     amplitude: 0.15
   },
-  font_family: 'Fira'
+  font_family: 'Lato'
 }
 
 export const LABEL_FONTSIZES = ["\\tiny", "\\scriptsize", "\\footnotesize", "\\small", "\\normalsize"]

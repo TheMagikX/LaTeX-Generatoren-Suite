@@ -8,4 +8,4 @@ class BaseGeneratorConfig(BaseModel):
 
     pakete_laden: bool = Field(default=True, description="Ob Standard-Pakete geladen werden sollen")
     command_laden: bool = Field(default=True, description="Ob Standard-Commands geladen werden sollen")
-    font_family: str = Field(default="Fira", description="Zu verwendende Schriftart")
+    font_family: str = Field(default="Lato", description="Zu verwendende Schriftart")

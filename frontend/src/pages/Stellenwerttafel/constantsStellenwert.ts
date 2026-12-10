@@ -41,5 +41,5 @@ export const DEFAULT_CONFIG: StellenwertConfig = {
   },
   decimal_separator_pos: null,
   font_size: 'Large',
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

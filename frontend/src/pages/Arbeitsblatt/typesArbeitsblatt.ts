@@ -4,7 +4,9 @@ export interface ArbeitsblattConfig {
   template_text: string;
   python_code: string;
   random_seed: string;
+  design_mode?: 'legacy' | 'modern';
   header_title: string;
+  header_subtitle?: string;
   header_title_spacing: string;
   header_title_visible: boolean;
   header_class: string;

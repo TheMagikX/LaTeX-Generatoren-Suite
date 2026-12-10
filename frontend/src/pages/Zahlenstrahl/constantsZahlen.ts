@@ -198,5 +198,5 @@ export const DEFAULT_CONFIG: ZahlenstrahlConfig = {
   zoom_show_jumps: false,
   zoom_show_intervals: true,
 
-  font_family: 'Fira',
+  font_family: 'Lato',
 }

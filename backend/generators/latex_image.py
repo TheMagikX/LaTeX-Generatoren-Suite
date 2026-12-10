@@ -11,7 +11,7 @@ def generate_latex_image_latex(cfg: LatexImageConfig) -> str:
         cfg.code,
         width_cm=cfg.latex_width,
         spacing=cfg.spacing,
-        font_family=getattr(cfg, "font_family", "Fira"),
+        font_family=getattr(cfg, "font_family", "Lato"),
         include_shared_packages=cfg.pakete_laden,
         include_commands=cfg.command_laden,
         fallback_packages=DEFAULT_FALLBACK_PACKAGES,
