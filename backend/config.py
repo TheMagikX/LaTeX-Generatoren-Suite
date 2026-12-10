@@ -398,4 +398,6 @@ def get_font_input_path(font_family: str) -> str:
         return get_latex_input_path("InterFont.tex")
     elif font_family == "Plus Jakarta Sans":
         return get_latex_input_path("PlusJakartaFont.tex")
+    elif font_family == "Lato":
+        return get_latex_input_path("LatoFont.tex")
     return ""

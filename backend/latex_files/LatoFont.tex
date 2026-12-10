@@ -1,0 +1,52 @@
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \usepackage[math-style=ISO]{unicode-math}
+  \ifdefined\fontdir\else\def\fontdir{}\fi
+  \setmainfont{Lato}[
+    Path = \fontdir,
+    Extension = .ttf,
+    UprightFont = *-Regular,
+    BoldFont = *-Bold,
+    ItalicFont = *-Italic,
+    BoldItalicFont = *-BlackItalic
+  ]
+  \setsansfont{Lato}[
+    Path = \fontdir,
+    Extension = .ttf,
+    UprightFont = *-Regular,
+    BoldFont = *-Bold,
+    ItalicFont = *-Italic,
+    BoldItalicFont = *-BlackItalic
+  ]
+  \setmonofont{Fira Mono}
+  \setmathfont{Fira Math}[Scale=MatchLowercase]
+  \setmathfont[version=bold, FakeBold=3, Scale=MatchLowercase]{Fira Math}
+\else\ifLuaTeX
+  \usepackage{fontspec}
+  \usepackage[math-style=ISO]{unicode-math}
+  \ifdefined\fontdir\else\def\fontdir{}\fi
+  \setmainfont{Lato}[
+    Path = \fontdir,
+    Extension = .ttf,
+    UprightFont = *-Regular,
+    BoldFont = *-Bold,
+    ItalicFont = *-Italic,
+    BoldItalicFont = *-BlackItalic
+  ]
+  \setsansfont{Lato}[
+    Path = \fontdir,
+    Extension = .ttf,
+    UprightFont = *-Regular,
+    BoldFont = *-Bold,
+    ItalicFont = *-Italic,
+    BoldItalicFont = *-BlackItalic
+  ]
+  \setmonofont{Fira Mono}
+  \setmathfont{Fira Math}[Scale=MatchLowercase]
+  \setmathfont[version=bold, FakeBold=3, Scale=MatchLowercase]{Fira Math}
+\else
+  % Fallback fuer pdfLaTeX
+  \usepackage[default]{lato}
+  \usepackage{FiraMono}
+\fi\fi

@@ -54,7 +54,7 @@ def test_latex_render_suppresses_error_log_on_fls_violation(tmp_path, monkeypatc
 
 def test_font_input_path_does_not_leak_absolute_filesystem_path():
     """Ensure get_font_input_path uses relative TeX inputs without exposing absolute server directories."""
-    for family in ("Fira", "Inter", "Plus Jakarta Sans"):
+    for family in ("Fira", "Inter", "Plus Jakarta Sans", "Lato"):
         tex = config.get_font_input_path(family)
         assert tex.startswith(r"\input{")
         assert "\\def\\fontdir" not in tex

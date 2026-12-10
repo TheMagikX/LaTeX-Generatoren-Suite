@@ -193,6 +193,7 @@ export const FontSelector = ({ value, onChange, label = "Schriftart" }: { value:
       <option value="Fira">Fira Sans (Serifenlos)</option>
       <option value="Inter">Inter</option>
       <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+      <option value="Lato">Lato</option>
     </select>
   </div>
 )
