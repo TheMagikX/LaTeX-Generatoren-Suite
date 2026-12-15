@@ -39,8 +39,10 @@ export interface TreeStyleConfig {
 
 export type ProbFormat = 'fraction' | 'decimal' | 'percent';
 
+export type TreeMode = 'Symmetrisch (Standard)' | 'Flexibel (Individuell)' | 'Anzahl Treffer';
+
 export interface Config {
-  mode: 'Symmetrisch (Standard)' | 'Flexibel (Individuell)';
+  mode: TreeMode;
   max_depth: number;
   branches_global: number;
   use_numeric_probs: boolean;
@@ -56,6 +58,10 @@ export interface Config {
   style_results: string;
   style_result_dist: number;
   width_cm: number;
+  hit_prob: number;
+  hit_edge_label: string;
+  miss_edge_label: string;
+  hide_hit_node_labels: boolean;
   style: TreeStyleConfig;
   pakete_laden: boolean;
   command_laden: boolean;

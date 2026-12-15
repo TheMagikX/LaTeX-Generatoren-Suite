@@ -235,7 +235,7 @@ export const BaumTabInhalt = ({
     return result
   }
 
-  const allPaths = getAllPaths(config, 'root', 0)
+  const allPaths = config.mode === 'Anzahl Treffer' ? [] : getAllPaths(config, 'root', 0)
   const filteredPaths = allPaths.filter(path => {
     if (!resultSearch) return true
     const pathStr = path.map(pid => pid === 'root' ? config.root_node.label : (config.nodes[pid]?.label || pid)).join(' ')
@@ -383,7 +383,58 @@ export const BaumTabInhalt = ({
               </div>
             </div>
 
-            {renderNodeInputs()}
+            {config.mode === 'Anzahl Treffer' ? (
+              <div className="bg-raised/30 rounded-2xl p-5 border border-line space-y-4">
+                <SecHead>Anzahl Treffer (Binomialgitter)</SecHead>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase text-muted">Trefferwahrscheinlichkeit (p)</Label>
+                    <NumberInput
+                      min={0}
+                      max={1}
+                      step="0.05"
+                      value={config.hit_prob ?? 0.5}
+                      onChange={e => {
+                        const parsed = parseFloat(e.target.value)
+                        updateConfig('hit_prob', Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : 0.5)
+                      }}
+                      className="h-9"
+                    />
+                  </div>
+                  <div className="flex items-end pb-1">
+                    <Chk
+                      checked={config.hide_hit_node_labels ?? false}
+                      onChange={v => updateConfig('hide_hit_node_labels', v)}
+                      label="Trefferzahlen in Knoten ausblenden"
+                    />
+                  </div>
+                </div>
+                {!config.use_numeric_probs && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-line/50">
+                    <div className="space-y-1">
+                      <Label className="text-[10px] uppercase text-muted">Kanten-Label Treffer (optional, LaTeX)</Label>
+                      <Input
+                        value={config.hit_edge_label ?? ''}
+                        onChange={e => updateConfig('hit_edge_label', e.target.value)}
+                        placeholder="Standard aus p (z. B. $p$)"
+                        className="h-9 font-mono text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[10px] uppercase text-muted">Kanten-Label Niete (optional, LaTeX)</Label>
+                      <Input
+                        value={config.miss_edge_label ?? ''}
+                        onChange={e => updateConfig('miss_edge_label', e.target.value)}
+                        placeholder="Standard aus 1-p (z. B. $1-p$)"
+                        className="h-9 font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              renderNodeInputs()
+            )}
           </div>
         )}
 
@@ -462,6 +513,43 @@ export const BaumTabInhalt = ({
               </div>
             </div>
 
+            {config.mode === 'Anzahl Treffer' ? (
+              <div className="space-y-2">
+                {Array.from({ length: config.max_depth + 1 }, (_, i) => config.max_depth - i).map(k => {
+                  const key = String(k)
+                  const binom = (n: number, r: number): number => {
+                    let res = 1
+                    for (let j = 1; j <= r; j++) res = (res * (n - r + j)) / j
+                    return res
+                  }
+                  const p = config.hit_prob ?? 0.5
+                  const pVal = binom(config.max_depth, k) * Math.pow(p, k) * Math.pow(1 - p, config.max_depth - k)
+                  return (
+                    <div key={key} className="border border-line rounded-xl p-3 flex flex-col md:flex-row gap-3 items-center bg-raised/20">
+                      <div className="flex-1 min-w-0 w-full flex items-center gap-3">
+                        <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
+                          X = {k}
+                        </span>
+                        {config.show_path_prob_display && (
+                          <span className="text-xs font-mono text-ink">
+                            P(X={k}) = {formatProbDisplay(pVal, config.prob_format ?? 'fraction', config.prob_decimals ?? 2, false)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="w-full md:w-64">
+                        <Input
+                          value={config.results[key] || ''}
+                          onChange={e => updateResult(key, e.target.value)}
+                          placeholder="Zusatztext (optional)..."
+                          className="h-8 text-xs bg-panel/50"
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+            <>
             {/* Path Search */}
             <div className="relative">
               <Input
@@ -550,6 +638,8 @@ export const BaumTabInhalt = ({
                 </div>
               )}
             </div>
+            </>
+            )}
           </div>
         )}
 

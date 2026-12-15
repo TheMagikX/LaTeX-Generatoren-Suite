@@ -16,9 +16,11 @@ interface BaumTabStrukturProps {
   setBinomialP: (v: number) => void;
   binomialAnnotate: boolean;
   setBinomialAnnotate: (v: boolean) => void;
+  binomialCompact: boolean;
+  setBinomialCompact: (v: boolean) => void;
   wizardNotice?: string | null;
   onApplyBernoulli: (n: number) => void;
-  onApplyBinomial: (n: number, p: number, annotate: boolean) => void;
+  onApplyBinomial: (n: number, p: number, annotate: boolean, compact?: boolean) => void;
 }
 
 export const BaumTabStruktur = ({
@@ -32,6 +34,8 @@ export const BaumTabStruktur = ({
   setBinomialP,
   binomialAnnotate,
   setBinomialAnnotate,
+  binomialCompact,
+  setBinomialCompact,
   wizardNotice,
   onApplyBernoulli,
   onApplyBinomial
@@ -90,8 +94,11 @@ export const BaumTabStruktur = ({
                 <NumberInput min="0" max="1" step="0.05" value={binomialP} onChange={e => setBinomialP(parseFloat(e.target.value) || 0.5)} />
               </div>
             </div>
-            <Chk checked={binomialAnnotate} onChange={setBinomialAnnotate} label="P(X=k) am Ergebnis anzeigen" />
-            <Button onClick={() => onApplyBinomial(binomialN, binomialP, binomialAnnotate)} className="w-full flex items-center justify-center gap-1.5">
+            <div className="space-y-2">
+              <Chk checked={binomialAnnotate} onChange={setBinomialAnnotate} label="P(X=k) am Ergebnis anzeigen" />
+              <Chk checked={binomialCompact} onChange={setBinomialCompact} label="Kompakt als „Anzahl Treffer“-Diagramm" />
+            </div>
+            <Button onClick={() => onApplyBinomial(binomialN, binomialP, binomialAnnotate, binomialCompact)} className="w-full flex items-center justify-center gap-1.5">
               <Calculator size={14} /> Baum generieren
             </Button>
           </div>
@@ -101,8 +108,8 @@ export const BaumTabStruktur = ({
 
       <div>
         <SecHead>Baum-Modus</SecHead>
-        <div className="flex gap-2 mt-1">
-            {(['Symmetrisch (Standard)', 'Flexibel (Individuell)'] as const).map(m => (
+        <div className="flex flex-wrap gap-2 mt-1">
+          {(['Symmetrisch (Standard)', 'Flexibel (Individuell)', 'Anzahl Treffer'] as const).map(m => (
             <button key={m} onClick={() => updateConfig('mode', m)}
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${config.mode === m ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-raised text-muted hover:bg-overlay'}`}>
               {m}
@@ -116,6 +123,26 @@ export const BaumTabStruktur = ({
         {config.mode === 'Symmetrisch (Standard)' && (
           <Slider label="Zweige pro Knoten" min={1} max={5} value={config.branches_global} onChange={v => updateConfig('branches_global', v)} />
         )}
+        {config.mode === 'Anzahl Treffer' && (
+          <div className="space-y-3">
+            <Label>Trefferwahrscheinlichkeit (p)</Label>
+            <NumberInput
+              min="0"
+              max="1"
+              step="0.05"
+              value={config.hit_prob}
+              onChange={e => {
+                const v = parseFloat(e.target.value)
+                updateConfig('hit_prob', Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.5)
+              }}
+            />
+            <Chk
+              checked={config.show_path_prob_in_result}
+              onChange={v => updateConfig('show_path_prob_in_result', v)}
+              label="P(X=k) am Ergebnis anzeigen"
+            />
+          </div>
+        )}
       </div>
 
       <Card className="p-4 border-line bg-secondary/5 border-l-4 border-l-secondary">
@@ -124,7 +151,9 @@ export const BaumTabStruktur = ({
           <p className="text-sm text-ink">
             {config.mode === 'Symmetrisch (Standard)'
               ? `Jeder Knoten hat genau ${config.branches_global} Äste.`
-              : 'Du kannst die Anzahl der Äste für jeden Knoten im Reiter „Inhalt“ individuell einstellen.'}
+              : config.mode === 'Anzahl Treffer'
+                ? 'Kompaktes Binomialgitter: Die Knoten zeigen die Anzahl der Treffer (0 bis n) und werden pro Stufe zusammengeführt.'
+                : 'Du kannst die Anzahl der Äste für jeden Knoten im Reiter „Inhalt“ individuell einstellen.'}
           </p>
         </div>
       </Card>

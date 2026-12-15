@@ -28,7 +28,24 @@ export const BaumPfadTabelle = ({ config }: BaumPfadTabelleProps) => {
   const probFormat: ProbFormat = config.prob_format ?? 'fraction'
   const probDecimals = config.prob_decimals ?? 2
 
-  const allPaths = getAllPaths(config, 'root', 0)
+  const isHitCount = config.mode === 'Anzahl Treffer'
+  const binom = (n: number, r: number): number => {
+    let res = 1
+    for (let j = 1; j <= r; j++) res = (res * (n - r + j)) / j
+    return Math.round(res)
+  }
+
+  const hitRows = isHitCount
+    ? Array.from({ length: config.max_depth + 1 }, (_, i) => {
+        const k = config.max_depth - i
+        const count = binom(config.max_depth, k)
+        const p = config.hit_prob ?? 0.5
+        const pVal = count * Math.pow(p, k) * Math.pow(1 - p, config.max_depth - k)
+        return { k, count, pVal, resultRaw: stripMath(config.results[String(k)] || '') }
+      })
+    : []
+
+  const allPaths = isHitCount ? [] : getAllPaths(config, 'root', 0)
 
   const getNodeLabel = (pid: string): string => {
     if (pid === 'root') return config.root_node.label
@@ -56,14 +73,36 @@ export const BaumPfadTabelle = ({ config }: BaumPfadTabelleProps) => {
     return stripMath(nodeCfg.edge_label) || '?'
   }
 
-  const totalProb = allPaths.reduce((sum, path) => {
-    const p = calcPathProb(config, path)
-    return p !== null ? sum + p : sum
-  }, 0)
+  const totalProb = isHitCount
+    ? hitRows.reduce((sum, r) => sum + r.pVal, 0)
+    : allPaths.reduce((sum, path) => {
+        const p = calcPathProb(config, path)
+        return p !== null ? sum + p : sum
+      }, 0)
   const totalRounded = Math.round(totalProb * 1e6) / 1e6
   const totalOk = Math.abs(totalRounded - 1) < 0.001
 
   const generateLatex = (): string => {
+    if (isHitCount) {
+      const rows = hitRows.map(r => {
+        const pStr = probToLatex(r.pVal, probFormat, probDecimals)
+        const result = r.resultRaw ? escapeLatexText(r.resultRaw) : '{---}'
+        return `  $X=${r.k}$ & ${r.count} & $${pStr}$ & ${result} \\\\`
+      }).join('\n')
+      const sigmaStr = probToLatex(totalRounded, probFormat, probDecimals)
+      return [
+        '\\begin{tabular}{rrlc}',
+        '  \\hline',
+        '  Treffer & Pfade $\\binom{n}{k}$ & $P(X=k)$ & Ergebnis \\\\',
+        '  \\hline',
+        rows,
+        '  \\hline',
+        `  & & $\\Sigma = ${sigmaStr}$ & \\\\`,
+        '  \\hline',
+        '\\end{tabular}',
+      ].join('\n')
+    }
+
     const rows = allPaths.map((path, i) => {
       const pathStr = path.map(id => sanitizeLatexMathCell(stripMath(getNodeLabel(id)))).join(' \\rightarrow ')
       const edgeStr = path.slice(1).map(id => sanitizeLatexMathCell(getEdgeLabelLatex(id))).join(' \\cdot ')
@@ -102,7 +141,7 @@ export const BaumPfadTabelle = ({ config }: BaumPfadTabelleProps) => {
         <div>
           <h3 className="text-section-label">Pfadwahrscheinlichkeits-Tabelle</h3>
           <p className="text-[10px] text-muted mt-0.5">
-            {allPaths.length} Pfade · Σ ={' '}
+            {isHitCount ? `${hitRows.length} Trefferwerte` : `${allPaths.length} Pfade`} · Σ ={' '}
             <span className={totalOk ? 'text-green-400' : 'text-warning'}>
               {formatProbDisplay(totalRounded, probFormat, probDecimals, false)}
             </span>
@@ -117,7 +156,34 @@ export const BaumPfadTabelle = ({ config }: BaumPfadTabelleProps) => {
         </button>
       </div>
 
-      {allPaths.length === 0 ? (
+      {isHitCount ? (
+        <div className="rounded-xl border border-line overflow-hidden bg-raised/20">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-raised/60 border-b border-line text-[10px] uppercase text-muted">
+                <tr>
+                  <th className="px-3 py-2">Treffer</th>
+                  <th className="px-3 py-2 text-right">Pfade</th>
+                  <th className="px-3 py-2 text-right">P(X = k)</th>
+                  <th className="px-3 py-2">Ergebnis</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/50">
+                {hitRows.map(r => (
+                  <tr key={r.k} className="hover:bg-raised/40 transition-colors">
+                    <td className="px-3 py-2 font-medium text-ink">X = {r.k}</td>
+                    <td className="px-3 py-2 text-right font-mono text-muted">{r.count}</td>
+                    <td className="px-3 py-2 text-right font-mono text-primary">
+                      {formatProbDisplay(r.pVal, probFormat, probDecimals, false)}
+                    </td>
+                    <td className="px-3 py-2 text-muted">{r.resultRaw || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : allPaths.length === 0 ? (
         <div className="py-12 flex flex-col items-center justify-center text-muted bg-raised/10 rounded-2xl border border-dashed border-line">
           <Table size={24} className="mb-2 opacity-20" />
           <p className="text-sm">Keine Pfade vorhanden.</p>

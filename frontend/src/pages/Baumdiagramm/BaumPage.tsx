@@ -70,6 +70,7 @@ const BaumPage = () => {
   const [binomialN, setBinomialN] = useState(2)
   const [binomialP, setBinomialP] = useState(0.5)
   const [binomialAnnotate, setBinomialAnnotate] = useState(true)
+  const [binomialCompact, setBinomialCompact] = useState(false)
   const [wizardNotice, setWizardNotice] = useState<string | null>(null)
 
   const applyBernoulliPreset = (n: number) => {
@@ -84,7 +85,7 @@ const BaumPage = () => {
     history.commitImmediate({ ...DEFAULT_CONFIG, mode: 'Symmetrisch (Standard)', max_depth: safeN, branches_global: 2, nodes, results })
   }
 
-  const applyBinomialPreset = (n: number, p: number, annotate: boolean) => {
+  const applyBinomialPreset = (n: number, p: number, annotate: boolean, compact: boolean = false) => {
     const safeN = clampWizardDepth(n)
     const safeP = clampProbability(p)
     setBinomialN(safeN)
@@ -93,6 +94,18 @@ const BaumPage = () => {
       setWizardNotice(`Eingaben wurden auf den gültigen Bereich (n: 1–${MAX_WIZARD_DEPTH}, p: 0–1) angepasst: n = ${safeN}, p = ${safeP}.`)
     } else {
       setWizardNotice(null)
+    }
+    if (compact) {
+      history.commitImmediate({
+        ...DEFAULT_CONFIG,
+        mode: 'Anzahl Treffer',
+        max_depth: safeN,
+        branches_global: 2,
+        use_numeric_probs: true,
+        show_path_prob_in_result: annotate,
+        hit_prob: safeP,
+      })
+      return
     }
     const { nodes, results } = buildBinomialNodes(safeN, safeP, annotate)
     history.commitImmediate({ ...DEFAULT_CONFIG, mode: 'Symmetrisch (Standard)', max_depth: safeN, branches_global: 2, use_numeric_probs: true, nodes, results })
@@ -298,6 +311,8 @@ const BaumPage = () => {
                 setBinomialP={setBinomialP}
                 binomialAnnotate={binomialAnnotate}
                 setBinomialAnnotate={setBinomialAnnotate}
+                binomialCompact={binomialCompact}
+                setBinomialCompact={setBinomialCompact}
                 wizardNotice={wizardNotice}
                 onApplyBernoulli={applyBernoulliPreset}
                 onApplyBinomial={applyBinomialPreset}

@@ -25,6 +25,7 @@ class EdgePositioning(str, Enum):
 class TreeMode(str, Enum):
     symmetric = "Symmetrisch (Standard)"
     flexible = "Flexibel (Individuell)"
+    hit_count = "Anzahl Treffer"
 
 class ProbFormat(str, Enum):
     fraction = "fraction"
@@ -86,6 +87,12 @@ class BaumdiagrammConfig(BaseGeneratorConfig):
     style_results: str = "draw=none, shape=rectangle, font=\\tiny, gray"
     style_result_dist: float = 0.5
     width_cm: float = 12.0
+
+    # Hit-count (Binomial grid) settings
+    hit_prob: float = Field(default=0.5, ge=0.0, le=1.0)
+    hit_edge_label: str = ""
+    miss_edge_label: str = ""
+    hide_hit_node_labels: bool = False
 
     style: TreeStyleConfig = TreeStyleConfig()
     

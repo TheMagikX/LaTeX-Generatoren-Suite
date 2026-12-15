@@ -33,6 +33,10 @@ export const DEFAULT_CONFIG: Config = {
   style_results: 'draw=none, shape=rectangle, font=\\tiny, gray',
   style_result_dist: 0.5,
   width_cm: 12.0,
+  hit_prob: 0.5,
+  hit_edge_label: '',
+  miss_edge_label: '',
+  hide_hit_node_labels: false,
   style: {
     level_distance: 1.5,
     sibling_distance_base: 2.5,

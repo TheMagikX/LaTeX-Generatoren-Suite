@@ -145,6 +145,128 @@ def get_edge_label(cfg: BaumdiagrammConfig, node_cfg: BaumNodeConfig, num_kids: 
     default_prob = f"\\tiny $\\dfrac{{1}}{{{num_kids}}}$"
     return node_cfg.edge_label if node_cfg.edge_label else default_prob
 
+def _edge_pos_opts(positioning: EdgePositioning, k: int, num_kids: int) -> str:
+    """Return TikZ edge label positioning options for branch index k."""
+    if positioning == EdgePositioning.auto:
+        return "auto"
+    if positioning == EdgePositioning.outside:
+        return "auto, swap" if k < (num_kids / 2) else "auto"
+    if positioning == EdgePositioning.inside:
+        return "auto" if k < (num_kids / 2) else "auto, swap"
+    if positioning == EdgePositioning.on_path:
+        return "fill=white"
+    return ""
+
+
+def _binomial_prob_fraction(n: int, k: int, p: float) -> _Fraction:
+    """Compute exact P(X=k) = C(n,k) * p^k * (1-p)^(n-k) as a Fraction."""
+    p_clamped = max(0.0, min(1.0, float(p)))
+    p_frac = _Fraction(p_clamped).limit_denominator(1000)
+    q_frac = 1 - p_frac
+    return _Fraction(math.comb(n, k)) * (p_frac ** k) * (q_frac ** (n - k))
+
+
+def _format_fraction_inner(
+    frac: _Fraction,
+    prob_format: ProbFormat = ProbFormat.fraction,
+    decimals: int = 2,
+    frac_cmd: str = r"\frac",
+) -> str:
+    """Format a Fraction as an inner LaTeX math expression (without $ delimiters)."""
+    if prob_format == ProbFormat.decimal:
+        return _format_german_number(float(frac), decimals)
+    if prob_format == ProbFormat.percent:
+        return f"{_format_german_number(float(frac) * 100.0, decimals)}\\,\\%"
+    if frac.denominator == 1:
+        return str(frac.numerator)
+    return f"{frac_cmd}{{{frac.numerator}}}{{{frac.denominator}}}"
+
+
+def _build_hit_count_tikz(cfg: BaumdiagrammConfig, edges_style_safe: str) -> tuple[str, str]:
+    """Build TikZ children and merge-edge draw commands for 'Anzahl Treffer' mode."""
+    n = cfg.max_depth
+    left_pos = _edge_pos_opts(cfg.style.edge_positioning, 0, 2)
+    right_pos = _edge_pos_opts(cfg.style.edge_positioning, 1, 2)
+    left_edge_style = f"{edges_style_safe}, {left_pos}".lstrip(", ").strip() if left_pos else edges_style_safe
+    right_edge_style = f"{edges_style_safe}, {right_pos}".lstrip(", ").strip() if right_pos else edges_style_safe
+
+    if cfg.use_numeric_probs or not (cfg.hit_edge_label or "").strip():
+        hit_edge_txt = prob_to_latex(cfg.hit_prob, prob_format=cfg.prob_format, decimals=cfg.prob_decimals)
+    else:
+        hit_edge_txt = cfg.hit_edge_label.strip()
+
+    if cfg.use_numeric_probs or not (cfg.miss_edge_label or "").strip():
+        miss_edge_txt = prob_to_latex(1.0 - cfg.hit_prob, prob_format=cfg.prob_format, decimals=cfg.prob_decimals)
+    else:
+        miss_edge_txt = cfg.miss_edge_label.strip()
+
+    safe_res_style = sanitize_tikz_options(cfg.style_results or "")
+    res_dist = cfg.style_result_dist
+    merge_edges: list[tuple[int, int, int, int]] = []
+
+    def _edge_clause(style_str: str, txt: str) -> str:
+        if txt and not cfg.style.hide_edge_labels:
+            return f"edge from parent node[{style_str}] {{{txt}}}"
+        return ""
+
+    def _emit_node(level: int, hits: int) -> str:
+        node_name = f"n{level}-{hits}"
+        node_txt = "" if cfg.hide_hit_node_labels else str(hits)
+        inner = ""
+
+        if level < n:
+            if hits == level:
+                left_child = _emit_node(level + 1, hits + 1)
+                left_edge = _edge_clause(left_edge_style, hit_edge_txt)
+                inner += f"child {{ {left_child} {left_edge} }} "
+            else:
+                inner += "child[missing] "
+                merge_edges.append((level, hits, level + 1, hits + 1))
+
+            right_child = _emit_node(level + 1, hits)
+            right_edge = _edge_clause(right_edge_style, miss_edge_txt)
+            inner += f"child {{ {right_child} {right_edge} }} "
+        else:
+            result_txt = (cfg.results.get(str(hits), "") or "").strip()
+            if cfg.show_path_prob_in_result:
+                p_frac = _binomial_prob_fraction(n, hits, cfg.hit_prob)
+                p_inner = _format_fraction_inner(
+                    p_frac, prob_format=cfg.prob_format, decimals=cfg.prob_decimals, frac_cmd=r"\frac"
+                )
+                prob_tex = f"$P(X={hits}) = {p_inner}$"
+                result_txt = f"{result_txt} {prob_tex}".strip() if result_txt else prob_tex
+
+            if result_txt:
+                res_opts_list = [f"name=res-{n}-{hits}"]
+                if safe_res_style:
+                    res_opts_list.append(safe_res_style)
+                res_opts = "[" + ", ".join(res_opts_list) + "]"
+                inner += (
+                    f"child[level distance={res_dist}cm] "
+                    f"{{ node {res_opts} {{{result_txt}}} edge from parent[draw=none] }} "
+                )
+
+        return f"node [name={node_name}] {{{node_txt}}} {inner}".strip()
+
+    root_left = _emit_node(1, 1)
+    root_right = _emit_node(1, 0)
+    left_root_edge = _edge_clause(left_edge_style, hit_edge_txt)
+    right_root_edge = _edge_clause(right_edge_style, miss_edge_txt)
+    children_code = (
+        f"child {{ {root_left} {left_root_edge} }} "
+        f"child {{ {root_right} {right_root_edge} }} "
+    )
+
+    merge_code = ""
+    for l1, k1, l2, k2 in merge_edges:
+        if hit_edge_txt and not cfg.style.hide_edge_labels:
+            merge_code += f"    \\draw (n{l1}-{k1}) -- node[{left_edge_style}] {{{hit_edge_txt}}} (n{l2}-{k2});\n"
+        else:
+            merge_code += f"    \\draw (n{l1}-{k1}) -- (n{l2}-{k2});\n"
+
+    return children_code, merge_code
+
+
 def tikz_tree_recurse(cfg: BaumdiagrammConfig, parent_id: str, current_level: int, max_levels: int, edge_style_safe: str, path_so_far=None):
     if path_so_far is None:
         path_so_far = ["root"]
@@ -172,21 +294,8 @@ def tikz_tree_recurse(cfg: BaumdiagrammConfig, parent_id: str, current_level: in
         name_part = f"name={node_name}"
         node_opts = f"[{name_part}, {spec_node_style}]" if spec_node_style else f"[{name_part}]"
         
-        pos_opts = ""
-        if cfg.style.edge_positioning == EdgePositioning.auto:
-            pos_opts = ", auto"
-        elif cfg.style.edge_positioning == EdgePositioning.outside:
-            if k < (num_kids / 2):
-                pos_opts = ", auto, swap"
-            else:
-                pos_opts = ", auto"
-        elif cfg.style.edge_positioning == EdgePositioning.inside:
-            if k < (num_kids / 2):
-                pos_opts = ", auto"
-            else:
-                pos_opts = ", auto, swap"
-        elif cfg.style.edge_positioning == EdgePositioning.on_path:
-            pos_opts = ", fill=white"
+        pos_opts_raw = _edge_pos_opts(cfg.style.edge_positioning, k, num_kids)
+        pos_opts = f", {pos_opts_raw}" if pos_opts_raw else ""
 
         full_edge_style = f"{edge_style_safe}{pos_opts}".lstrip(", ").strip()
         if spec_edge_style:
@@ -235,6 +344,9 @@ def _count_tree_nodes(cfg: BaumdiagrammConfig, limit: int = MAX_TREE_NODES) -> i
     """Zählt die Gesamtknoten des Baums mit Early-Exit, sobald `limit` überschritten wird."""
     if cfg.max_depth <= 0:
         return 1
+    if cfg.mode == TreeMode.hit_count:
+        n = cfg.max_depth
+        return ((n + 1) * (n + 2)) // 2
     if cfg.mode == TreeMode.symmetric:
         b = max(0, cfg.branches_global)
         if b == 0:
@@ -278,14 +390,24 @@ def generate_baumdiagramm_latex(cfg: BaumdiagrammConfig) -> str:
     nodes_style_safe = sanitize_tikz_options(cfg.style.global_node_style or "")
     edges_style_safe = sanitize_tikz_options(cfg.style.global_edge_style or "")
     
-    children_str = tikz_tree_recurse(cfg, "root", 1, cfg.max_depth, edges_style_safe)
+    merge_edges_code = ""
+    if cfg.mode == TreeMode.hit_count:
+        children_str, merge_edges_code = _build_hit_count_tikz(cfg, edges_style_safe)
+    else:
+        children_str = tikz_tree_recurse(cfg, "root", 1, cfg.max_depth, edges_style_safe)
         
     # Level Styles
     level_opts_list = []
     branches_calc = cfg.branches_global if cfg.mode == TreeMode.symmetric else 2 
     
     for l in range(1, cfg.max_depth + 1):
-        if cfg.style.manual_sibling_dist_active:
+        if cfg.mode == TreeMode.hit_count:
+            dist = (
+                cfg.style.manual_sibling_distances.get(l, cfg.style.sibling_distance_base)
+                if cfg.style.manual_sibling_dist_active
+                else cfg.style.sibling_distance_base
+            )
+        elif cfg.style.manual_sibling_dist_active:
             dist = cfg.style.manual_sibling_distances.get(l, 1.5)
         else:
             dist = cfg.style.sibling_distance_base * (branches_calc ** (cfg.max_depth - l))
@@ -328,7 +450,7 @@ def generate_baumdiagramm_latex(cfg: BaumdiagrammConfig) -> str:
     highlight_code = ""
     highlighted_nodes: Dict[str, str] = {}
     default_hl_style = sanitize_tikz_options(cfg.style.highlight_style_default or "")
-    hl_paths = get_all_paths(cfg, "root", 0)
+    hl_paths = [] if cfg.mode == TreeMode.hit_count else get_all_paths(cfg, "root", 0)
     for hl_path in hl_paths:
         leaf_id = hl_path[-1]
         hl_cfg = cfg.highlights.get(leaf_id)
@@ -359,21 +481,7 @@ def generate_baumdiagramm_latex(cfg: BaumdiagrammConfig) -> str:
                 k = _safe_node_index(child_id)
                 num_kids = get_num_children(cfg, parent_id, i)
                 
-                pos_opts = ""
-                if cfg.style.edge_positioning == EdgePositioning.auto:
-                    pos_opts = "auto"
-                elif cfg.style.edge_positioning == EdgePositioning.outside:
-                    if k < (num_kids / 2):
-                        pos_opts = "auto, swap"
-                    else:
-                        pos_opts = "auto"
-                elif cfg.style.edge_positioning == EdgePositioning.inside:
-                    if k < (num_kids / 2):
-                        pos_opts = "auto"
-                    else:
-                        pos_opts = "auto, swap"
-                elif cfg.style.edge_positioning == EdgePositioning.on_path:
-                    pos_opts = "fill=white"
+                pos_opts = _edge_pos_opts(cfg.style.edge_positioning, k, num_kids)
                 
                 # Komma nur einfügen, wenn pos_opts einen Wert hat
                 pos_str = f", {pos_opts}" if pos_opts else ""
@@ -438,7 +546,7 @@ def generate_baumdiagramm_latex(cfg: BaumdiagrammConfig) -> str:
     ]
     \\node {root_opts} {{{root_txt}}}
     {children_str};
-{highlight_code}{level_labels_code}    \\end{{tikzpicture}}
+{merge_edges_code}{highlight_code}{level_labels_code}    \\end{{tikzpicture}}
     """
     if getattr(cfg, "width_cm", None) and cfg.width_cm > 0:
         body = f"\\resizebox{{{cfg.width_cm}cm}}{{!}}{{\n{body}\n}}"

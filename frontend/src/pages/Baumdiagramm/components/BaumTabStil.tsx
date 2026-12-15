@@ -34,7 +34,9 @@ export const BaumTabStil = ({
                 const initDists: Record<number, number> = {}
                 for (let i = 0; i < config.max_depth; i++) {
                   const level = i + 1
-                  initDists[level] = config.style.sibling_distance_base * Math.pow(branchesCalc, config.max_depth - level)
+                  initDists[level] = config.mode === 'Anzahl Treffer'
+                    ? config.style.sibling_distance_base
+                    : config.style.sibling_distance_base * Math.pow(branchesCalc, config.max_depth - level)
                 }
                 setConfig((prev: Config) => ({ ...prev, style: { ...prev.style, manual_sibling_dist_active: true, manual_sibling_distances: initDists } }))
               } else {
@@ -49,7 +51,9 @@ export const BaumTabStil = ({
             {Array.from({ length: config.max_depth }).map((_, i) => {
               const level = i + 1
               const branchesCalc = config.mode === 'Symmetrisch (Standard)' ? config.branches_global : 2
-              const fallback = config.style.sibling_distance_base * Math.pow(branchesCalc, config.max_depth - level)
+              const fallback = config.mode === 'Anzahl Treffer'
+                ? config.style.sibling_distance_base
+                : config.style.sibling_distance_base * Math.pow(branchesCalc, config.max_depth - level)
               return (
                 <div key={level}>
                   <Label>Stufe {level} (cm)</Label>

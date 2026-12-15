@@ -1031,3 +1031,52 @@ def test_baumdiagramm_prob_format():
     assert "{,}" in tex
 
 
+def test_baumdiagramm_hit_count_mode():
+    from models.baumdiagramm import BaumdiagrammConfig, TreeMode, ProbFormat
+    from generators.baumdiagramm import generate_baumdiagramm_latex, _count_tree_nodes
+
+    cfg = BaumdiagrammConfig(
+        mode=TreeMode.hit_count,
+        max_depth=3,
+        use_numeric_probs=True,
+        show_path_prob_in_result=True,
+        hit_prob=0.5,
+    )
+    cfg.style.sibling_distance_base = 3.0
+
+    assert _count_tree_nodes(cfg) == 10
+
+    tex = generate_baumdiagramm_latex(cfg)
+    assert "level 1/.style={sibling distance=3.00cm" in tex
+    assert "level 2/.style={sibling distance=3.00cm" in tex
+    assert "level 3/.style={sibling distance=3.00cm" in tex
+    for nid in ["n1-1", "n1-0", "n2-2", "n2-1", "n2-0", "n3-3", "n3-2", "n3-1", "n3-0"]:
+        assert f"name={nid}" in tex
+    assert "child[missing]" in tex
+    assert "(n1-0) --" in tex and "(n2-1)" in tex
+    assert "(n2-1) --" in tex and "(n3-2)" in tex
+    assert "(n2-0) --" in tex and "(n3-1)" in tex
+    assert r"$P(X=3) = \frac{1}{8}$" in tex
+    assert r"$P(X=2) = \frac{3}{8}$" in tex
+    assert r"$P(X=1) = \frac{3}{8}$" in tex
+    assert r"$P(X=0) = \frac{1}{8}$" in tex
+
+    # Symbolic edge labels + decimal P(X=k)
+    cfg_sym = BaumdiagrammConfig(
+        mode=TreeMode.hit_count,
+        max_depth=2,
+        use_numeric_probs=False,
+        hit_prob=0.25,
+        hit_edge_label="$p$",
+        miss_edge_label="$1-p$",
+        show_path_prob_in_result=True,
+        prob_format=ProbFormat.decimal,
+        prob_decimals=4,
+    )
+    tex_sym = generate_baumdiagramm_latex(cfg_sym)
+    assert "{$p$}" in tex_sym
+    assert "{$1-p$}" in tex_sym
+    assert "$P(X=2) = 0{,}0625$" in tex_sym
+
+
+
