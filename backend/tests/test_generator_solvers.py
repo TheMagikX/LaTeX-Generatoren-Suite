@@ -1047,6 +1047,7 @@ def test_baumdiagramm_hit_count_mode():
     assert _count_tree_nodes(cfg) == 10
 
     tex = generate_baumdiagramm_latex(cfg)
+    assert r"\node [name=nroot] {}" in tex
     assert "level 1/.style={sibling distance=3.00cm" in tex
     assert "level 2/.style={sibling distance=3.00cm" in tex
     assert "level 3/.style={sibling distance=3.00cm" in tex

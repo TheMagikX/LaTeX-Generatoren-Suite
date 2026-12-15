@@ -10,7 +10,7 @@ export const DEFAULT_CONFIG: Config = {
   prob_format: 'fraction',
   prob_decimals: 2,
   root_node: {
-    label: 'Start',
+    label: '',
     labelHidden: false,
     edge_label: '',
     edgeLabelHidden: false,

@@ -383,7 +383,7 @@ def generate_baumdiagramm_latex(cfg: BaumdiagrammConfig) -> str:
         raise ValueError(
             f"Das Baumdiagramm überschreitet das Sicherheitslimit von {MAX_TREE_NODES} Knoten."
         )
-    root_txt = get_node_label(cfg.root_node, "Start")
+    root_txt = get_node_label(cfg.root_node, "")
     root_style = sanitize_tikz_options(cfg.root_node.node_style or "")
     root_opts = f"[name=nroot, {root_style}]" if root_style else "[name=nroot]"
     
@@ -523,7 +523,7 @@ def generate_baumdiagramm_latex(cfg: BaumdiagrammConfig) -> str:
     for node_id, text_color in highlighted_nodes.items():
         if node_id == "root":
             node_ref = "(nroot)"
-            node_text = get_node_label(cfg.root_node, "Start")
+            node_text = get_node_label(cfg.root_node, "")
         else:
             node_cfg = cfg.nodes.get(node_id, BaumNodeConfig())
             node_ref = "(n" + node_id.replace("_", "-") + ")"

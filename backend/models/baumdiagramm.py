@@ -73,7 +73,7 @@ class BaumdiagrammConfig(BaseGeneratorConfig):
     prob_format: ProbFormat = ProbFormat.fraction
     prob_decimals: int = Field(default=2, ge=0, le=6)
     
-    root_node: BaumNodeConfig = BaumNodeConfig(label="Start", num_children=2)
+    root_node: BaumNodeConfig = BaumNodeConfig(label="", num_children=2)
     nodes: Dict[str, BaumNodeConfig] = {}
     
     level_labels: LevelLabelConfig = LevelLabelConfig()
