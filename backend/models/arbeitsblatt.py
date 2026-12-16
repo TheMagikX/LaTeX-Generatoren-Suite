@@ -13,6 +13,7 @@ class ArbeitsblattConfig(BaseGeneratorConfig):
     design_mode: Literal["legacy", "modern"] = Field(default="legacy", description="Layout-Design-Modus: legacy oder modern")
     header_title: str = "Arbeitsblatt"
     header_subtitle: str = ""
+    header_show_date: bool = False
     header_title_spacing: str = "-12pt"
     header_title_visible: bool = True
     

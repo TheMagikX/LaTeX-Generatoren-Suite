@@ -130,11 +130,13 @@ def generate_arbeitsblatt_latex(cfg: ArbeitsblattConfig, show_solution: bool, py
 \\runningfooter{{}}{{{ki_disclaimer}}}{{}}
 """
         subtitle_text = (getattr(cfg, "header_subtitle", "") or "").strip()
+        show_date = getattr(cfg, "header_show_date", False)
+        title_macro = "\\titelblock" if show_date else "\\titelblockohnename"
         if cfg.header_title_visible:
             title_cmd = (
-                f"\n    \\titelblock[{subtitle_text}]{{{title_text}}}\n"
+                f"\n    {title_macro}[{subtitle_text}]{{{title_text}}}\n"
                 if subtitle_text
-                else f"\n    \\titelblock{{{title_text}}}\n"
+                else f"\n    {title_macro}{{{title_text}}}\n"
             )
         else:
             title_cmd = ""

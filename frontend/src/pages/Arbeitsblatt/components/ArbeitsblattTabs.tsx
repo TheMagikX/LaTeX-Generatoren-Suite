@@ -223,14 +223,25 @@ export default function ArbeitsblattTabs({
                 <Input value={config.header_title} onChange={(e) => updateConfig('header_title', e.target.value)} />
               </div>
               {(config.design_mode ?? 'legacy') === 'modern' && (
-                <div className="flex flex-col gap-1.5">
-                  <Label>Untertitel (optional)</Label>
-                  <Input
-                    value={config.header_subtitle ?? ''}
-                    onChange={(e) => updateConfig('header_subtitle', e.target.value)}
-                    placeholder="z. B. Übungsblatt zur Klausurvorbereitung"
-                  />
-                </div>
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Untertitel (optional)</Label>
+                    <Input
+                      value={config.header_subtitle ?? ''}
+                      onChange={(e) => updateConfig('header_subtitle', e.target.value)}
+                      placeholder="z. B. Übungsblatt zur Klausurvorbereitung"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!(config.header_show_date ?? false)}
+                      onChange={(e) => updateConfig('header_show_date', !e.target.checked)}
+                      className="w-4 h-4 accent-primary"
+                    />
+                    <span className="text-sm text-ink">Datum im Titelblock ausblenden</span>
+                  </label>
+                </>
               )}
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">

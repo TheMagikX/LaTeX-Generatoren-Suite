@@ -7,6 +7,7 @@ export interface ArbeitsblattConfig {
   design_mode?: 'legacy' | 'modern';
   header_title: string;
   header_subtitle?: string;
+  header_show_date?: boolean;
   header_title_spacing: string;
   header_title_visible: boolean;
   header_class: string;

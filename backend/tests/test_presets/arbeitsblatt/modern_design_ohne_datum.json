@@ -1,0 +1,16 @@
+{
+  "template_text": "\\teilueberschrift{Hinweise}\n\\begin{tcolorbox}[merksatz, title=Merksatz]\nEine lineare Gleichung löst man durch Äquivalenzumformungen.\n\\end{tcolorbox}\n\n\\begin{questions}\n\\question Löse die Gleichung $2x + 3 = 11$.\n\\schreiblinien{2}{0.5cm}\n\\end{questions}",
+  "python_code": "",
+  "variables": {},
+  "design_mode": "modern",
+  "header_title": "Modernes Arbeitsblatt ohne Datum",
+  "header_subtitle": "Ohne Datumsfeld im Titelblock",
+  "header_show_date": false,
+  "header_class": "Klasse 9",
+  "header_dozent": "Meyer",
+  "header_subject": "Mathematik",
+  "add_qrcode": false,
+  "pakete_laden": true,
+  "command_laden": true,
+  "font_family": "Lato"
+}

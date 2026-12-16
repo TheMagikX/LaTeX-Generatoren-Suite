@@ -36,6 +36,7 @@ export const DEFAULT_CONFIG: ArbeitsblattConfig = {
   design_mode: 'modern',
   header_title: 'Arbeitsblatt',
   header_subtitle: '',
+  header_show_date: false,
   header_title_spacing: '-12pt',
   header_title_visible: true,
   header_class: 'Klasse 8',
