@@ -74,143 +74,169 @@ export const BaumTabInhalt = ({
         const sumError = Math.abs(sum - 1.0) > 0.001
 
         levelInputs.push(
-          <div key={parentId} className="mb-8 last:mb-0 relative group">
-            {/* Indentation Spacer & Line */}
-            <div
-              className="absolute left-0 top-0 bottom-0 border-l-2 border-line group-hover:border-primary/30 transition-colors"
-              style={{ marginLeft: `${(l - 1) * 1.5}rem` }}
-            />
-
-            <div style={{ marginLeft: `${(l - 1) * 1.5 + 0.75}rem` }}>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-2 h-2 rounded-full bg-primary/40" />
-                <p className="text-sm font-semibold text-ink">
-                  Von Knoten: <span className="text-primary italic">„{parentLabel}“</span> ({numKids} Äste)
+          <div key={parentId} className="rounded-xl border border-line bg-raised/20 overflow-hidden">
+            {/* Compact parent header */}
+            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-raised/40 border-b border-line/60">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary/60 shrink-0" />
+                <p className="text-xs font-semibold text-ink truncate">
+                  Von <span className="text-primary">„{parentLabel}“</span>
                 </p>
-                {sumError && (
-                  <span className="flex items-center gap-1 text-metadata bg-warning/10 text-warning px-2 py-0.5 rounded border border-warning/20 animate-pulse" title={`Summe: ${sum.toFixed(4)}`}>
-                    <Info size={10} /> Summe ≠ 1 ({sum.toFixed(2)})
-                  </span>
-                )}
+                <span className="text-xs text-muted shrink-0">({numKids} Äste)</span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Array.from({ length: numKids }).map((_, k) => {
-                  const childId = parentId === 'root' ? `${k}` : `${parentId}_${k}`
-                  nextLevelNodes.push(childId)
+              {sumError && (
+                <span
+                  className="flex items-center gap-1 text-xs bg-warning/10 text-warning px-2 py-0.5 rounded border border-warning/20 shrink-0"
+                  title={`Summe: ${sum.toFixed(4)}`}
+                >
+                  <Info size={11} /> Σ = {sum.toFixed(2)}
+                </span>
+              )}
+            </div>
 
-                  const nodeCfg = config.nodes[childId] || { label: '', labelHidden: false, edge_label: '', edgeLabelHidden: false, prob_value: null, node_style: null, edge_style: null, num_children: 2 }
-                  const defaultLbl = numKids === 2 ? ['K', 'Z'][k % 2] : `A${k + 1}`
-                  const labelHidden = nodeCfg.labelHidden ?? false
-                  const labelToggleText = labelHidden ? 'Beschriftung anzeigen' : 'Beschriftung ausblenden'
-                  const edgeLabelHidden = nodeCfg.edgeLabelHidden ?? false
-                  const edgeLabelToggleText = edgeLabelHidden ? 'Wahrscheinlichkeit anzeigen' : 'Wahrscheinlichkeit ausblenden'
+            {/* Compact branch rows */}
+            <div className="divide-y divide-line/50">
+              {Array.from({ length: numKids }).map((_, k) => {
+                const childId = parentId === 'root' ? `${k}` : `${parentId}_${k}`
+                nextLevelNodes.push(childId)
 
-                  return (
-                    <div key={childId} className={`bg-raised/${l % 2 === 0 ? '40' : '20'} border border-line/60 rounded-xl p-4 space-y-4 hover:border-rim transition-all`}>
-                      <div className="flex justify-between items-center border-b border-line/50 pb-2">
-                        <span className="text-caption tracking-widest text-ghost uppercase text-[10px]">Ebene {l} · Ast {k + 1}</span>
+                const nodeCfg = config.nodes[childId] || { label: '', labelHidden: false, edge_label: '', edgeLabelHidden: false, prob_value: null, node_style: null, edge_style: null, num_children: 2 }
+                const defaultLbl = numKids === 2 ? ['K', 'Z'][k % 2] : `A${k + 1}`
+                const labelHidden = nodeCfg.labelHidden ?? false
+                const labelToggleText = labelHidden ? 'Beschriftung anzeigen' : 'Beschriftung ausblenden'
+                const edgeLabelHidden = nodeCfg.edgeLabelHidden ?? false
+                const edgeLabelToggleText = edgeLabelHidden ? 'Wahrscheinlichkeit anzeigen' : 'Wahrscheinlichkeit ausblenden'
+
+                return (
+                  <div key={childId} className="px-3 py-2 space-y-2 hover:bg-raised/30 transition-colors">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* Branch identifier */}
+                      <div className="w-14 shrink-0 flex flex-col leading-tight">
+                        <span className="text-xs font-medium text-muted">Ast {k + 1}</span>
                         {config.mode === 'Flexibel (Individuell)' && l < config.max_depth && (
-                          <span className="text-[10px] text-muted font-mono bg-panel px-1.5 py-0.5 rounded border border-line">
-                            ID: {childId}
+                          <span className="text-[10px] text-ghost font-mono truncate" title={`ID: ${childId}`}>
+                            {childId}
                           </span>
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <Label className="text-[10px] uppercase text-muted">Knoten-Text</Label>
-                          <div className="flex gap-1">
-                            <Input
-                              value={nodeCfg.label}
-                              onChange={e => updateNode(childId, 'label', e.target.value)}
-                              placeholder={defaultLbl}
-                              className="bg-panel/50 border-line/50 h-9 text-sm"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => updateNode(childId, 'labelHidden', !labelHidden)}
-                              aria-label={labelToggleText}
-                              title={labelToggleText}
-                              className={`shrink-0 h-9 px-1.5 rounded-lg transition-all border ${labelHidden ? 'text-primary bg-primary/10 border-primary/20' : 'text-ghost border-transparent hover:text-primary hover:bg-primary/10 hover:border-primary/20'}`}
-                            >
-                              {labelHidden ? <EyeOff size={12} /> : <Eye size={12} />}
-                            </button>
-                            <button
-                              onClick={() => fillAllNodesWithBranchIndex(k, 'label', nodeCfg.label)}
-                              title={`Text auf alle Ast ${k + 1} in allen Ebenen übertragen`}
-                              className="shrink-0 h-9 px-1.5 text-ghost hover:text-primary hover:bg-primary/10 rounded-lg transition-all border border-transparent hover:border-primary/20"
-                            >
-                              <CopyPlus size={12} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <Label className="text-[10px] uppercase text-muted">{config.use_numeric_probs ? 'P (0-1)' : 'P (LaTeX)'}</Label>
-                          <div className="flex gap-1">
-                            {config.use_numeric_probs ? (
-                              <NumberInput step="0.01" min="0" max="1"
-                                value={nodeCfg.prob_value ?? (1 / numKids).toFixed(4)}
-                                onChange={e => {
-                                  const parsed = parseFloat(e.target.value)
-                                  updateNode(childId, 'prob_value', Number.isNaN(parsed) ? 0 : parsed)
-                                }}
-                                className="bg-panel/50 border-line/50 h-9 text-sm"
-                              />
-                            ) : (
-                              <Input
-                                value={nodeCfg.edge_label}
-                                onChange={e => updateNode(childId, 'edge_label', e.target.value)}
-                                placeholder={`1/${numKids}`}
-                                className="bg-panel/50 border-line/50 h-9 text-sm"
-                              />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => updateNode(childId, 'edgeLabelHidden', !edgeLabelHidden)}
-                              aria-label={edgeLabelToggleText}
-                              title={edgeLabelToggleText}
-                              className={`shrink-0 h-9 px-1.5 rounded-lg transition-all border ${edgeLabelHidden ? 'text-primary bg-primary/10 border-primary/20' : 'text-ghost border-transparent hover:text-primary hover:bg-primary/10 hover:border-primary/20'}`}
-                            >
-                              {edgeLabelHidden ? <EyeOff size={12} /> : <Eye size={12} />}
-                            </button>
-                            <button
-                              onClick={() => fillAllNodesWithBranchIndex(k, config.use_numeric_probs ? 'prob_value' : 'edge_label', config.use_numeric_probs ? nodeCfg.prob_value : nodeCfg.edge_label)}
-                              title={`P auf alle Ast ${k + 1} in allen Ebenen übertragen`}
-                              className="shrink-0 h-9 px-1.5 text-ghost hover:text-primary hover:bg-primary/10 rounded-lg transition-all border border-transparent hover:border-primary/20"
-                            >
-                              <CopyPlus size={12} />
-                            </button>
-                          </div>
-                        </div>
+                      {/* Node text + toggles */}
+                      <div className="flex-1 min-w-[140px] flex items-center gap-1">
+                        <Input
+                          value={nodeCfg.label}
+                          onChange={e => updateNode(childId, 'label', e.target.value)}
+                          placeholder={`Text (${defaultLbl})`}
+                          aria-label={`Knoten-Text Ebene ${l} Ast ${k + 1}`}
+                          className="bg-panel/60 border-line/60 h-8 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateNode(childId, 'labelHidden', !labelHidden)}
+                          aria-label={labelToggleText}
+                          title={labelToggleText}
+                          className={`shrink-0 h-8 w-7 flex items-center justify-center rounded-md transition-all border ${labelHidden ? 'text-primary bg-primary/10 border-primary/25' : 'text-ghost border-transparent hover:text-primary hover:bg-primary/10 hover:border-primary/20'}`}
+                        >
+                          {labelHidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => fillAllNodesWithBranchIndex(k, 'label', nodeCfg.label)}
+                          title={`Text auf alle Ast ${k + 1} in allen Ebenen übertragen`}
+                          className="shrink-0 h-8 w-7 flex items-center justify-center text-ghost hover:text-primary hover:bg-primary/10 rounded-md transition-all border border-transparent hover:border-primary/20"
+                        >
+                          <CopyPlus size={13} />
+                        </button>
                       </div>
 
-                      {showIndivStyles && (
-                        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-line/30">
-                          <div><Label className="text-[10px] uppercase text-muted">Node-Stil</Label><Input value={nodeCfg.node_style || ''} onChange={e => updateNode(childId, 'node_style', e.target.value)} placeholder="fill=red!20" className="text-[10px] h-7 px-2" /></div>
-                          <div><Label className="text-[10px] uppercase text-muted">Edge-Stil</Label><Input value={nodeCfg.edge_style || ''} onChange={e => updateNode(childId, 'edge_style', e.target.value)} placeholder="text=blue" className="text-[10px] h-7 px-2" /></div>
-                        </div>
-                      )}
+                      {/* Probability + toggles */}
+                      <div className="flex-1 min-w-[140px] flex items-center gap-1">
+                        {config.use_numeric_probs ? (
+                          <NumberInput
+                            step="0.01"
+                            min="0"
+                            max="1"
+                            value={nodeCfg.prob_value ?? (1 / numKids).toFixed(4)}
+                            onChange={e => {
+                              const parsed = parseFloat(e.target.value)
+                              updateNode(childId, 'prob_value', Number.isNaN(parsed) ? 0 : parsed)
+                            }}
+                            aria-label={`Wahrscheinlichkeit Ebene ${l} Ast ${k + 1}`}
+                            className="bg-panel/60 border-line/60 h-8 text-xs"
+                          />
+                        ) : (
+                          <Input
+                            value={nodeCfg.edge_label}
+                            onChange={e => updateNode(childId, 'edge_label', e.target.value)}
+                            placeholder={`P (z. B. 1/${numKids})`}
+                            aria-label={`Wahrscheinlichkeit Ebene ${l} Ast ${k + 1}`}
+                            className="bg-panel/60 border-line/60 h-8 text-xs"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => updateNode(childId, 'edgeLabelHidden', !edgeLabelHidden)}
+                          aria-label={edgeLabelToggleText}
+                          title={edgeLabelToggleText}
+                          className={`shrink-0 h-8 w-7 flex items-center justify-center rounded-md transition-all border ${edgeLabelHidden ? 'text-primary bg-primary/10 border-primary/25' : 'text-ghost border-transparent hover:text-primary hover:bg-primary/10 hover:border-primary/20'}`}
+                        >
+                          {edgeLabelHidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => fillAllNodesWithBranchIndex(k, config.use_numeric_probs ? 'prob_value' : 'edge_label', config.use_numeric_probs ? nodeCfg.prob_value : nodeCfg.edge_label)}
+                          title={`P auf alle Ast ${k + 1} in allen Ebenen übertragen`}
+                          className="shrink-0 h-8 w-7 flex items-center justify-center text-ghost hover:text-primary hover:bg-primary/10 rounded-md transition-all border border-transparent hover:border-primary/20"
+                        >
+                          <CopyPlus size={13} />
+                        </button>
+                      </div>
 
+                      {/* Flexible mode child count inline */}
                       {config.mode === 'Flexibel (Individuell)' && l < config.max_depth && (
-                        <div className="pt-2 border-t border-line/30 flex items-center justify-between gap-3">
-                          <Label className="text-[10px] uppercase text-muted whitespace-nowrap">Äste darunter</Label>
-                          <div className="w-20">
-                            <NumberInput min={0} max={10}
+                        <div className="flex items-center gap-1.5 shrink-0 pl-1 border-l border-line/50">
+                          <span className="text-xs text-muted whitespace-nowrap">Äste:</span>
+                          <div className="w-16">
+                            <NumberInput
+                              min={0}
+                              max={10}
                               value={nodeCfg.num_children}
                               onChange={e => {
                                 const parsed = parseInt(e.target.value, 10)
                                 updateNode(childId, 'num_children', Number.isNaN(parsed) ? 0 : parsed)
                               }}
-                              className="bg-panel/50 border-line/50 h-7 text-xs"
+                              aria-label={`Äste unter Knoten ${childId}`}
+                              className="bg-panel/60 border-line/60 h-8 text-xs"
                             />
                           </div>
                         </div>
                       )}
                     </div>
-                  )
-                })}
-              </div>
+
+                    {showIndivStyles && (
+                      <div className="pl-16 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted shrink-0 w-10">Node</span>
+                          <Input
+                            value={nodeCfg.node_style || ''}
+                            onChange={e => updateNode(childId, 'node_style', e.target.value)}
+                            placeholder="fill=red!20"
+                            className="text-xs font-mono h-7 px-2 bg-panel/60"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted shrink-0 w-10">Edge</span>
+                          <Input
+                            value={nodeCfg.edge_style || ''}
+                            onChange={e => updateNode(childId, 'edge_style', e.target.value)}
+                            placeholder="text=blue"
+                            className="text-xs font-mono h-7 px-2 bg-panel/60"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           </div>
         )
@@ -222,9 +248,8 @@ export const BaumTabInhalt = ({
             key={`level-${l}`}
             title={`Ebene ${l}`}
             defaultOpen={l <= 2}
-            className="mb-4"
           >
-            <div className="pt-4 space-y-4">
+            <div className="pt-2 space-y-3">
               {levelInputs}
             </div>
           </Collapsible>
@@ -244,8 +269,10 @@ export const BaumTabInhalt = ({
     return pathStr.toLowerCase().includes(resultSearch.toLowerCase()) || resText.toLowerCase().includes(resultSearch.toLowerCase())
   })
 
+  const showProbFormatControls = config.use_numeric_probs || config.show_path_prob_in_result || config.show_path_prob_display
+
   return (
-    <div className="space-y-6 flex flex-col h-full">
+    <div className="space-y-4 flex flex-col h-full">
       {/* Sub-Navigation for Inhalt */}
       <div className="flex p-1 bg-raised rounded-xl border border-line shrink-0">
         {[
@@ -257,117 +284,135 @@ export const BaumTabInhalt = ({
           <button
             key={t.id}
             onClick={() => setInhaltTab(t.id)}
-            className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-xs font-medium transition-all ${inhaltTab === t.id ? 'bg-panel text-primary shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink hover:bg-overlay/50'}`}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${inhaltTab === t.id ? 'bg-panel text-primary shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink hover:bg-overlay/50'}`}
           >
             {t.icon} {t.label}
           </button>
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto pr-2 -mr-2 space-y-6">
+      <div className="flex-1 overflow-y-auto pr-2 -mr-2 space-y-4">
         {inhaltTab === 'knoten' && (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <div className="bg-raised/30 rounded-2xl p-5 border border-line space-y-4">
-              <div className="flex items-center justify-between">
-                <SecHead>Wurzel (Start)</SecHead>
-                <div className="flex items-center justify-end gap-3 flex-wrap">
-                  <div className="flex items-center gap-1 flex-wrap justify-end">
+          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            {/* Clean Toolbar */}
+            <div className="rounded-xl border border-line bg-raised/20 px-3 py-2.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <Chk checked={autoComplement} onChange={setAutoComplement} label="Auto-1−p" help="Bei 2 Ästen: füllt den Komplementwert (1−p) im Geschwisterast automatisch aus" />
+                  <Chk checked={showIndivStyles} onChange={setShowIndivStyles} label="Indiv. Styles" />
+                  <Chk checked={config.use_numeric_probs} onChange={v => updateConfig('use_numeric_probs', v)} label="Numerisch" />
+                </div>
+
+                {/* Compact visibility controls */}
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 rounded-lg border border-line bg-panel/60 px-1.5 py-0.5" title="Alle Knoten-Beschriftungen">
+                    <span className="text-xs text-muted px-1">Nodes</span>
                     <button
                       type="button"
                       onClick={() => setAllNodeLabelsHidden(false)}
-                      className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-muted hover:text-ink bg-panel/50 hover:bg-overlay border border-line rounded-lg transition-all"
+                      aria-label="Alle Nodes anzeigen"
                       title="Alle Nodes anzeigen"
+                      className="p-1 rounded text-muted hover:text-ink hover:bg-overlay transition-colors"
                     >
-                      <Eye size={12} />
-                      Alle Nodes anzeigen
+                      <Eye size={13} />
                     </button>
                     <button
                       type="button"
                       onClick={() => setAllNodeLabelsHidden(true)}
-                      className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-muted hover:text-ink bg-panel/50 hover:bg-overlay border border-line rounded-lg transition-all"
+                      aria-label="Alle Nodes ausblenden"
                       title="Alle Nodes ausblenden"
+                      className="p-1 rounded text-muted hover:text-ink hover:bg-overlay transition-colors"
                     >
-                      <EyeOff size={12} />
-                      Alle Nodes ausblenden
+                      <EyeOff size={13} />
                     </button>
                   </div>
-                  <div className="flex items-center gap-1 flex-wrap justify-end">
+
+                  <div className="flex items-center gap-1 rounded-lg border border-line bg-panel/60 px-1.5 py-0.5" title="Alle Wahrscheinlichkeiten">
+                    <span className="text-xs text-muted px-1">P</span>
                     <button
                       type="button"
                       onClick={() => setAllProbabilityLabelsHidden(false)}
-                      className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-muted hover:text-ink bg-panel/50 hover:bg-overlay border border-line rounded-lg transition-all"
+                      aria-label="Alle Wahrscheinlichkeiten anzeigen"
                       title="Alle Wahrscheinlichkeiten anzeigen"
+                      className="p-1 rounded text-muted hover:text-ink hover:bg-overlay transition-colors"
                     >
-                      <Eye size={12} />
-                      Alle Wahrscheinlichkeiten anzeigen
+                      <Eye size={13} />
                     </button>
                     <button
                       type="button"
                       onClick={() => setAllProbabilityLabelsHidden(true)}
-                      className="flex items-center gap-1.5 px-2 py-1 text-[10px] text-muted hover:text-ink bg-panel/50 hover:bg-overlay border border-line rounded-lg transition-all"
+                      aria-label="Alle Wahrscheinlichkeiten ausblenden"
                       title="Alle Wahrscheinlichkeiten ausblenden"
+                      className="p-1 rounded text-muted hover:text-ink hover:bg-overlay transition-colors"
                     >
-                      <EyeOff size={12} />
-                      Alle Wahrscheinlichkeiten ausblenden
+                      <EyeOff size={13} />
                     </button>
                   </div>
-                  <Chk checked={autoComplement} onChange={setAutoComplement} label="Auto-1-p" help="Bei 2 Ästen: füllt den Komplementwert (1−p) im Geschwisterast automatisch aus" />
-                  <Chk checked={showIndivStyles} onChange={setShowIndivStyles} label="Indiv. Styles" />
-                  <Chk checked={config.use_numeric_probs} onChange={v => updateConfig('use_numeric_probs', v)} label="Numerisch" />
-                  {(config.use_numeric_probs || config.show_path_prob_in_result || config.show_path_prob_display) && (
-                    <div className="flex flex-wrap items-end gap-2 pl-2 border-l border-line">
-                      <div className="w-36">
-                        <SelectField<ProbFormat>
-                          label="Format"
-                          value={config.prob_format ?? 'fraction'}
-                          onChange={v => updateConfig('prob_format', v)}
-                          options={[
-                            { value: 'fraction', label: 'Bruch (a/b)' },
-                            { value: 'decimal', label: 'Dezimal (0,25)' },
-                            { value: 'percent', label: 'Prozent (%)' },
-                          ]}
-                        />
-                      </div>
-                      {(config.prob_format ?? 'fraction') !== 'fraction' && (
-                        <div className="space-y-1">
-                          <Label className="text-[10px] uppercase text-muted">Nachkommastellen</Label>
-                          <NumberInput
-                            min={0}
-                            max={6}
-                            step={1}
-                            value={config.prob_decimals ?? 2}
-                            onChange={e => {
-                              const parsed = parseInt(e.target.value, 10)
-                              const clamped = Number.isNaN(parsed) ? 2 : Math.max(0, Math.min(6, Math.trunc(parsed)))
-                              updateConfig('prob_decimals', clamped)
-                            }}
-                            className="w-16 h-8 bg-panel/50 border-line"
-                          />
-                        </div>
-                      )}
+                </div>
+              </div>
+
+              {showProbFormatControls && (
+                <div className="flex flex-wrap items-end gap-3 pt-2 border-t border-line/50">
+                  <div className="w-44">
+                    <SelectField<ProbFormat>
+                      label="Zahlenformat"
+                      value={config.prob_format ?? 'fraction'}
+                      onChange={v => updateConfig('prob_format', v)}
+                      options={[
+                        { value: 'fraction', label: 'Bruch (a/b)' },
+                        { value: 'decimal', label: 'Dezimal (0,25)' },
+                        { value: 'percent', label: 'Prozent (%)' },
+                      ]}
+                    />
+                  </div>
+                  {(config.prob_format ?? 'fraction') !== 'fraction' && (
+                    <div className="w-28">
+                      <Label>Dezimalstellen</Label>
+                      <NumberInput
+                        min={0}
+                        max={6}
+                        step={1}
+                        value={config.prob_decimals ?? 2}
+                        onChange={e => {
+                          const parsed = parseInt(e.target.value, 10)
+                          const clamped = Number.isNaN(parsed) ? 2 : Math.max(0, Math.min(6, Math.trunc(parsed)))
+                          updateConfig('prob_decimals', clamped)
+                        }}
+                        className="h-[38px] bg-panel/60 border-line"
+                      />
                     </div>
                   )}
                 </div>
+              )}
+            </div>
+
+            {/* Compact Root Node Row */}
+            <div className="rounded-xl border border-line bg-raised/20 px-3 py-2.5 flex flex-wrap items-center gap-3">
+              <span className="text-xs font-semibold text-muted uppercase tracking-wide shrink-0 w-16">
+                Wurzel
+              </span>
+              <div className="flex-1 min-w-[160px] flex items-center gap-1">
+                <Input
+                  value={config.root_node.label}
+                  onChange={e => updateConfig('root_node', { ...config.root_node, label: e.target.value })}
+                  placeholder="Start-Knoten Text"
+                  aria-label="Start-Knoten Text"
+                  className="h-8 text-xs bg-panel/60"
+                />
+                <button
+                  type="button"
+                  onClick={() => updateConfig('root_node', { ...config.root_node, labelHidden: !(config.root_node.labelHidden ?? false) })}
+                  aria-label={(config.root_node.labelHidden ?? false) ? 'Beschriftung anzeigen' : 'Beschriftung ausblenden'}
+                  title={(config.root_node.labelHidden ?? false) ? 'Beschriftung anzeigen' : 'Beschriftung ausblenden'}
+                  className={`shrink-0 h-8 w-8 flex items-center justify-center rounded-md transition-all border ${(config.root_node.labelHidden ?? false) ? 'text-primary bg-primary/10 border-primary/25' : 'text-ghost border-transparent hover:text-primary hover:bg-primary/10 hover:border-primary/20'}`}
+                >
+                  {(config.root_node.labelHidden ?? false) ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label className="text-[10px] uppercase text-muted">Start-Knoten Text</Label>
-                  <div className="flex gap-1">
-                    <Input value={config.root_node.label} onChange={e => updateConfig('root_node', { ...config.root_node, label: e.target.value })} className="h-9" />
-                    <button
-                      type="button"
-                      onClick={() => updateConfig('root_node', { ...config.root_node, labelHidden: !(config.root_node.labelHidden ?? false) })}
-                      aria-label={(config.root_node.labelHidden ?? false) ? 'Beschriftung anzeigen' : 'Beschriftung ausblenden'}
-                      title={(config.root_node.labelHidden ?? false) ? 'Beschriftung anzeigen' : 'Beschriftung ausblenden'}
-                      className={`shrink-0 h-9 px-2 rounded-lg transition-all border ${(config.root_node.labelHidden ?? false) ? 'text-primary bg-primary/10 border-primary/20' : 'text-ghost border-transparent hover:text-primary hover:bg-primary/10 hover:border-primary/20'}`}
-                    >
-                      {(config.root_node.labelHidden ?? false) ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </button>
-                  </div>
-                </div>
-                {config.mode === 'Flexibel (Individuell)' && (
-                  <div className="space-y-1">
-                    <Label className="text-[10px] uppercase text-muted">Äste ab Wurzel</Label>
+              {config.mode === 'Flexibel (Individuell)' && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-xs text-muted whitespace-nowrap">Äste:</span>
+                  <div className="w-16">
                     <NumberInput
                       min={1}
                       max={10}
@@ -376,19 +421,20 @@ export const BaumTabInhalt = ({
                         const parsed = parseInt(e.target.value, 10)
                         updateConfig('root_node', { ...config.root_node, num_children: Number.isNaN(parsed) ? 1 : parsed })
                       }}
-                      className="h-9"
+                      aria-label="Äste ab Wurzel"
+                      className="h-8 text-xs bg-panel/60"
                     />
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {config.mode === 'Anzahl Treffer' ? (
-              <div className="bg-raised/30 rounded-2xl p-5 border border-line space-y-4">
+              <div className="bg-raised/20 rounded-xl p-4 border border-line space-y-4">
                 <SecHead>Anzahl Treffer (Binomialgitter)</SecHead>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <Label className="text-[10px] uppercase text-muted">Trefferwahrscheinlichkeit (p)</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Trefferwahrscheinlichkeit (p)</Label>
                     <NumberInput
                       min={0}
                       max={1}
@@ -415,9 +461,9 @@ export const BaumTabInhalt = ({
                   </div>
                 </div>
                 {!config.use_numeric_probs && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-line/50">
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase text-muted">Kanten-Label Treffer (optional, LaTeX)</Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-line/50">
+                    <div>
+                      <Label>Kanten-Label Treffer (optional)</Label>
                       <Input
                         value={config.hit_edge_label ?? ''}
                         onChange={e => updateConfig('hit_edge_label', e.target.value)}
@@ -425,8 +471,8 @@ export const BaumTabInhalt = ({
                         className="h-9 font-mono text-xs"
                       />
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase text-muted">Kanten-Label Niete (optional, LaTeX)</Label>
+                    <div>
+                      <Label>Kanten-Label Niete (optional)</Label>
                       <Input
                         value={config.miss_edge_label ?? ''}
                         onChange={e => updateConfig('miss_edge_label', e.target.value)}
@@ -438,26 +484,28 @@ export const BaumTabInhalt = ({
                 )}
               </div>
             ) : (
-              renderNodeInputs()
+              <div className="space-y-3">
+                {renderNodeInputs()}
+              </div>
             )}
           </div>
         )}
 
         {inhaltTab === 'stufen' && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <div className="flex items-center justify-between bg-raised/30 p-4 rounded-xl border border-line">
-              <div className="space-y-0.5">
+          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="flex items-center justify-between bg-raised/20 p-4 rounded-xl border border-line gap-4">
+              <div>
                 <SecHead>Stufen-Beschriftungen</SecHead>
-                <p className="text-[10px] text-muted">Beschrifte die Ebenen deines Baumes oberhalb oder unterhalb.</p>
+                <p className="text-xs text-muted -mt-2">Beschrifte die Ebenen oberhalb oder unterhalb des Baumes.</p>
               </div>
               <Chk checked={config.level_labels.enabled} onChange={v => updateConfig('level_labels', { ...config.level_labels, enabled: v })} label="Aktivieren" />
             </div>
 
             {config.level_labels.enabled && (
-              <div className="space-y-4 bg-raised/30 rounded-2xl p-5 border border-line">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <Label className="text-[10px] uppercase text-muted">Abstand (cm)</Label>
+              <div className="space-y-4 bg-raised/20 rounded-xl p-4 border border-line">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Abstand (cm)</Label>
                     <NumberInput
                       step="0.5"
                       value={config.level_labels.offset}
@@ -468,19 +516,19 @@ export const BaumTabInhalt = ({
                       className="h-9"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-[10px] uppercase text-muted">TikZ Stil</Label>
-                    <Input value={config.level_labels.style} onChange={e => updateConfig('level_labels', { ...config.level_labels, style: e.target.value })} className="h-9 font-mono text-[10px]" />
+                  <div>
+                    <Label>TikZ Stil</Label>
+                    <Input value={config.level_labels.style} onChange={e => updateConfig('level_labels', { ...config.level_labels, style: e.target.value })} className="h-9 font-mono text-xs" />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <Label className="text-[10px] uppercase text-muted">Start (Ebene 0)</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-line/50">
+                  <div>
+                    <Label>Start (Ebene 0)</Label>
                     <Input value={config.level_labels.texts[0] || ''} onChange={e => updateLevelLabelText(0, e.target.value)} className="h-9" />
                   </div>
                   {Array.from({ length: config.max_depth }).map((_, i) => (
-                    <div key={i + 1} className="space-y-1">
-                      <Label className="text-[10px] uppercase text-muted">Ebene {i + 1}</Label>
+                    <div key={i + 1}>
+                      <Label>Ebene {i + 1}</Label>
                       <Input value={config.level_labels.texts[i + 1] || ''} onChange={e => updateLevelLabelText(i + 1, e.target.value)} className="h-9" />
                     </div>
                   ))}
@@ -491,16 +539,16 @@ export const BaumTabInhalt = ({
         )}
 
         {inhaltTab === 'ergebnisse' && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <div className="bg-raised/30 p-5 rounded-2xl border border-line space-y-4">
+          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="bg-raised/20 p-4 rounded-xl border border-line space-y-3">
               <SecHead>Ergebnisse & Pfade</SecHead>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label className="text-[10px] uppercase text-muted">TikZ Stil (Global)</Label>
-                  <Input value={config.style_results ?? DEFAULT_CONFIG.style_results} onChange={e => updateConfig('style_results', e.target.value)} className="h-9 font-mono text-[10px]" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label>TikZ Stil (Global)</Label>
+                  <Input value={config.style_results ?? DEFAULT_CONFIG.style_results} onChange={e => updateConfig('style_results', e.target.value)} className="h-9 font-mono text-xs" />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-[10px] uppercase text-muted">Abstand (cm)</Label>
+                <div>
+                  <Label>Abstand (cm)</Label>
                   <NumberInput
                     step="0.1"
                     value={config.style_result_dist}
@@ -512,7 +560,7 @@ export const BaumTabInhalt = ({
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-4 pt-2">
+              <div className="flex flex-wrap gap-4 pt-1">
                 <Chk checked={config.show_path_prob_display} onChange={v => updateConfig('show_path_prob_display', v)} label="Wahrsch. anzeigen" />
                 <Chk checked={config.show_path_prob_in_result} onChange={v => updateConfig('show_path_prob_in_result', v)} label="Im Text anzeigen" />
               </div>
@@ -532,8 +580,8 @@ export const BaumTabInhalt = ({
                   const p = config.hit_prob ?? 0.5
                   const pVal = binom(config.max_depth, k) * Math.pow(p, k) * Math.pow(1 - p, config.max_depth - k)
                   return (
-                    <div key={key} className="border border-line rounded-xl p-3 flex flex-col md:flex-row gap-3 items-center bg-raised/20">
-                      <div className="flex-1 min-w-0 w-full flex items-center gap-3">
+                    <div key={key} className="border border-line rounded-xl px-3 py-2 flex flex-wrap gap-3 items-center bg-raised/20">
+                      <div className="flex-1 min-w-0 flex items-center gap-3">
                         <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
                           X = {k}
                         </span>
@@ -543,12 +591,12 @@ export const BaumTabInhalt = ({
                           </span>
                         )}
                       </div>
-                      <div className="w-full md:w-64">
+                      <div className="w-full sm:w-56">
                         <Input
                           value={config.results[key] || ''}
                           onChange={e => updateResult(key, e.target.value)}
                           placeholder="Zusatztext (optional)..."
-                          className="h-8 text-xs bg-panel/50"
+                          className="h-8 text-xs bg-panel/60"
                         />
                       </div>
                     </div>
@@ -556,96 +604,109 @@ export const BaumTabInhalt = ({
                 })}
               </div>
             ) : (
-            <>
-            {/* Path Search */}
-            <div className="relative">
-              <Input
-                value={resultSearch}
-                onChange={e => setResultSearch(e.target.value)}
-                placeholder="Nach Pfad oder Ergebnis suchen..."
-                className="pl-9 bg-raised/20 border-line/50 focus:bg-raised/40 transition-all rounded-xl"
-              />
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">
-                <GitGraph size={14} />
-              </div>
-              {resultSearch && (
-                <button onClick={() => setResultSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
-                  <RotateCcw size={14} />
-                </button>
-              )}
-            </div>
+              <>
+                {/* Path Search */}
+                <div className="relative">
+                  <Input
+                    value={resultSearch}
+                    onChange={e => setResultSearch(e.target.value)}
+                    placeholder="Nach Pfad oder Ergebnis suchen..."
+                    className="pl-9 bg-raised/20 border-line/60 focus:bg-raised/40 transition-all rounded-xl h-9 text-xs"
+                  />
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+                    <GitGraph size={14} />
+                  </div>
+                  {resultSearch && (
+                    <button onClick={() => setResultSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
+                      <RotateCcw size={14} />
+                    </button>
+                  )}
+                </div>
 
-            <div className="space-y-2">
-              {filteredPaths.length > 0 ? filteredPaths.map((path) => {
-                const leafId = path[path.length - 1]
-                const pathStr = path.map((pid, i) => {
-                  if (pid === 'root') return config.root_node.label
-                  return config.nodes[pid]?.label || (i === 0 ? '' : `Ast ${parseInt(pid.split('_').pop()!) + 1}`)
-                }).join(' → ')
+                <div className="space-y-2">
+                  {filteredPaths.length > 0 ? filteredPaths.map((path) => {
+                    const leafId = path[path.length - 1]
+                    const pathStr = path.map((pid, i) => {
+                      if (pid === 'root') return config.root_node.label
+                      return config.nodes[pid]?.label || (i === 0 ? '' : `Ast ${parseInt(pid.split('_').pop()!) + 1}`)
+                    }).join(' → ')
 
-                const hl = config.highlights[leafId] || { enabled: false, style: null }
-                const effectiveHighlightStyle = hl.style ?? config.style.highlight_style_default ?? DEFAULT_CONFIG.style.highlight_style_default
-                const pVal = calcPathProb(config, path)
+                    const hl = config.highlights[leafId] || { enabled: false, style: null }
+                    const effectiveHighlightStyle = hl.style ?? config.style.highlight_style_default ?? DEFAULT_CONFIG.style.highlight_style_default
+                    const pVal = calcPathProb(config, path)
 
-                return (
-                  <div key={leafId} className={`group border rounded-xl p-3 flex flex-col md:flex-row gap-3 items-center transition-all ${hl.enabled ? 'bg-primary/10 border-primary/50 ring-1 ring-primary/20 shadow-md shadow-primary/10' : 'bg-raised/20 border-line hover:border-rim'}`}>
-                    <div className="flex-1 min-w-0 w-full">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className="text-[9px] uppercase font-bold text-muted bg-panel px-1.5 rounded border border-line">Pfad {allPaths.indexOf(path) + 1}</span>
-                        {config.show_path_prob_display && pVal !== null && (
-                          <span className="text-[9px] font-mono text-primary font-bold">
-                            P = {formatProbDisplay(pVal, config.prob_format ?? 'fraction', config.prob_decimals ?? 2, false)}
-                          </span>
+                    return (
+                      <div
+                        key={leafId}
+                        className={`border rounded-xl px-3 py-2 space-y-2 transition-all ${hl.enabled ? 'bg-primary/10 border-primary/40 ring-1 ring-primary/15' : 'bg-raised/20 border-line hover:border-rim'}`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex-1 min-w-[140px]">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] uppercase font-bold text-muted bg-panel px-1.5 py-0.5 rounded border border-line shrink-0">
+                                Pfad {allPaths.indexOf(path) + 1}
+                              </span>
+                              {config.show_path_prob_display && pVal !== null && (
+                                <span className="text-xs font-mono text-primary font-semibold truncate">
+                                  P = {formatProbDisplay(pVal, config.prob_format ?? 'fraction', config.prob_decimals ?? 2, false)}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-ink truncate font-medium mt-0.5" title={pathStr}>{pathStr}</p>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0 w-full sm:w-auto">
+                            <Input
+                              value={config.results[leafId] || ''}
+                              onChange={e => updateResult(leafId, e.target.value)}
+                              placeholder="Ergebnis..."
+                              className="h-8 text-xs bg-panel/60 sm:w-44"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const parts = leafId.split('_')
+                                const k = parseInt(parts[parts.length - 1])
+                                fillAllLeafResultsAtBranch(k, config.results[leafId] || '')
+                              }}
+                              title={`Ergebnis auf alle Ast-${parseInt(leafId.split('_').pop()!) + 1}-Pfade übertragen`}
+                              className="shrink-0 h-8 w-8 flex items-center justify-center text-ghost hover:text-primary hover:bg-primary/10 rounded-md transition-all border border-transparent hover:border-primary/20"
+                            >
+                              <CopyPlus size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateHighlight(leafId, 'enabled', !hl.enabled)}
+                              className={`shrink-0 h-8 w-8 flex items-center justify-center rounded-md transition-all border ${hl.enabled ? 'bg-primary/20 text-primary border-primary/30' : 'bg-panel/60 text-ghost border-line hover:border-rim'}`}
+                              title="Hervorheben"
+                              aria-label="Hervorheben"
+                            >
+                              <Star size={14} fill={hl.enabled ? 'currentColor' : 'none'} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {hl.enabled && (
+                          <div className="flex items-center gap-2 pt-2 border-t border-primary/20">
+                            <span className="text-xs text-muted shrink-0">Highlight-Stil</span>
+                            <Input
+                              className="flex-1 text-xs h-8 font-mono bg-panel/70"
+                              value={effectiveHighlightStyle}
+                              onChange={e => updateHighlight(leafId, 'style', e.target.value)}
+                              title="Aktuell verwendeter Highlight-Stil"
+                            />
+                          </div>
                         )}
                       </div>
-                      <p className="text-xs text-ink truncate font-medium" title={pathStr}>{pathStr}</p>
+                    )
+                  }) : (
+                    <div className="py-10 flex flex-col items-center justify-center text-muted bg-raised/10 rounded-xl border border-dashed border-line">
+                      <Info size={22} className="mb-2 opacity-30" />
+                      <p className="text-sm">Keine Pfade gefunden.</p>
                     </div>
-                    {hl.enabled && (
-                      <Input
-                        className="w-full md:w-[28rem] text-[10px] h-8 font-mono shrink-0"
-                        value={effectiveHighlightStyle}
-                        onChange={e => updateHighlight(leafId, 'style', e.target.value)}
-                        title="Aktuell verwendeter Highlight-Stil"
-                      />
-                    )}
-                    <div className="w-full md:w-48 flex gap-1">
-                      <Input
-                        value={config.results[leafId] || ''}
-                        onChange={e => updateResult(leafId, e.target.value)}
-                        placeholder="Ergebnis..."
-                        className="h-8 text-xs bg-panel/50"
-                      />
-                      <button
-                        onClick={() => {
-                          const parts = leafId.split('_')
-                          const k = parseInt(parts[parts.length - 1])
-                          fillAllLeafResultsAtBranch(k, config.results[leafId] || '')
-                        }}
-                        title={`Ergebnis auf alle Ast-${parseInt(leafId.split('_').pop()!) + 1}-Pfade übertragen`}
-                        className="shrink-0 h-8 px-1.5 text-ghost hover:text-primary hover:bg-primary/10 rounded-lg transition-all border border-transparent hover:border-primary/20"
-                      >
-                        <CopyPlus size={12} />
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => updateHighlight(leafId, 'enabled', !hl.enabled)}
-                        className={`p-1.5 rounded-lg transition-all ${hl.enabled ? 'bg-primary/20 text-primary border border-primary/30' : 'bg-panel text-ghost border border-line hover:border-rim'}`}
-                        title="Hervorheben"
-                      >
-                        <Star size={14} fill={hl.enabled ? 'currentColor' : 'none'} />
-                      </button>
-                    </div>
-                  </div>
-                )
-              }) : (
-                <div className="py-12 flex flex-col items-center justify-center text-muted bg-raised/10 rounded-2xl border border-dashed border-line">
-                  <Info size={24} className="mb-2 opacity-20" />
-                  <p className="text-sm">Keine Pfade gefunden.</p>
+                  )}
                 </div>
-              )}
-            </div>
-            </>
+              </>
             )}
           </div>
         )}
