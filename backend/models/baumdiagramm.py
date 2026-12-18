@@ -93,6 +93,7 @@ class BaumdiagrammConfig(BaseGeneratorConfig):
     hit_edge_label: str = ""
     miss_edge_label: str = ""
     hide_hit_node_labels: bool = False
+    hit_on_right: bool = False
 
     style: TreeStyleConfig = TreeStyleConfig()
     

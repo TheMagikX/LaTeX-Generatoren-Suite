@@ -141,6 +141,11 @@ export const BaumTabStruktur = ({
               onChange={v => updateConfig('show_path_prob_in_result', v)}
               label="P(X=k) am Ergebnis anzeigen"
             />
+            <Chk
+              checked={config.hit_on_right ?? false}
+              onChange={v => updateConfig('hit_on_right', v)}
+              label="Spiegeln (Treffer rechts, 0 → n)"
+            />
           </div>
         )}
       </div>

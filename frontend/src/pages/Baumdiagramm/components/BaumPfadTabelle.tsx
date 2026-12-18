@@ -37,7 +37,7 @@ export const BaumPfadTabelle = ({ config }: BaumPfadTabelleProps) => {
 
   const hitRows = isHitCount
     ? Array.from({ length: config.max_depth + 1 }, (_, i) => {
-        const k = config.max_depth - i
+        const k = config.hit_on_right ? i : config.max_depth - i
         const count = binom(config.max_depth, k)
         const p = config.hit_prob ?? 0.5
         const pVal = count * Math.pow(p, k) * Math.pow(1 - p, config.max_depth - k)

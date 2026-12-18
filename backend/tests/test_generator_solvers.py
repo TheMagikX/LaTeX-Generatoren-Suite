@@ -1079,5 +1079,25 @@ def test_baumdiagramm_hit_count_mode():
     assert "{$1-p$}" in tex_sym
     assert "$P(X=2) = 0{,}0625$" in tex_sym
 
+    # Mirrored (hit_on_right=True): left=miss, right=hit, 0..n from left to right
+    cfg_mirrored = BaumdiagrammConfig(
+        mode=TreeMode.hit_count,
+        max_depth=3,
+        use_numeric_probs=False,
+        hit_prob=0.25,
+        hit_edge_label="$p$",
+        miss_edge_label="$1-p$",
+        hit_on_right=True,
+        show_path_prob_in_result=True,
+    )
+    tex_mir = generate_baumdiagramm_latex(cfg_mirrored)
+    assert "(n1-1) --" in tex_mir and "(n2-1)" in tex_mir
+    assert "(n2-1) --" in tex_mir and "(n3-1)" in tex_mir
+    assert "(n2-2) --" in tex_mir and "(n3-2)" in tex_mir
+    # Leftmost spine has n1-0 -> n2-0 -> n3-0 before n3-3
+    assert tex_mir.index("name=n3-0") < tex_mir.index("name=n3-1") < tex_mir.index("name=n3-2") < tex_mir.index("name=n3-3")
+    # Merge edges carry miss label ($1-p$)
+    assert r"\draw (n1-1) -- node[midway, font=\scriptsize, inner sep=1pt, auto, swap] {$1-p$} (n2-1);" in tex_mir
+
 
 

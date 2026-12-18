@@ -401,11 +401,16 @@ export const BaumTabInhalt = ({
                       className="h-9"
                     />
                   </div>
-                  <div className="flex items-end pb-1">
+                  <div className="flex flex-col gap-2 justify-end pb-1">
                     <Chk
                       checked={config.hide_hit_node_labels ?? false}
                       onChange={v => updateConfig('hide_hit_node_labels', v)}
                       label="Trefferzahlen in Knoten ausblenden"
+                    />
+                    <Chk
+                      checked={config.hit_on_right ?? false}
+                      onChange={v => updateConfig('hit_on_right', v)}
+                      label="Spiegeln (Treffer rechts, 0 → n)"
                     />
                   </div>
                 </div>
@@ -515,7 +520,9 @@ export const BaumTabInhalt = ({
 
             {config.mode === 'Anzahl Treffer' ? (
               <div className="space-y-2">
-                {Array.from({ length: config.max_depth + 1 }, (_, i) => config.max_depth - i).map(k => {
+                {Array.from({ length: config.max_depth + 1 }, (_, i) =>
+                  config.hit_on_right ? i : config.max_depth - i
+                ).map(k => {
                   const key = String(k)
                   const binom = (n: number, r: number): number => {
                     let res = 1

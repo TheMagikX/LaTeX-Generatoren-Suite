@@ -215,16 +215,23 @@ def _build_hit_count_tikz(cfg: BaumdiagrammConfig, edges_style_safe: str) -> tup
         inner = ""
 
         if level < n:
-            if hits == level:
-                left_child = _emit_node(level + 1, hits + 1)
-                left_edge = _edge_clause(left_edge_style, hit_edge_txt)
+            if cfg.hit_on_right:
+                left_hits, left_txt, is_spine = hits, miss_edge_txt, (hits == 0)
+                right_hits, right_txt = hits + 1, hit_edge_txt
+            else:
+                left_hits, left_txt, is_spine = hits + 1, hit_edge_txt, (hits == level)
+                right_hits, right_txt = hits, miss_edge_txt
+
+            if is_spine:
+                left_child = _emit_node(level + 1, left_hits)
+                left_edge = _edge_clause(left_edge_style, left_txt)
                 inner += f"child {{ {left_child} {left_edge} }} "
             else:
                 inner += "child[missing] "
-                merge_edges.append((level, hits, level + 1, hits + 1))
+                merge_edges.append((level, hits, level + 1, left_hits))
 
-            right_child = _emit_node(level + 1, hits)
-            right_edge = _edge_clause(right_edge_style, miss_edge_txt)
+            right_child = _emit_node(level + 1, right_hits)
+            right_edge = _edge_clause(right_edge_style, right_txt)
             inner += f"child {{ {right_child} {right_edge} }} "
         else:
             result_txt = (cfg.results.get(str(hits), "") or "").strip()
@@ -248,19 +255,26 @@ def _build_hit_count_tikz(cfg: BaumdiagrammConfig, edges_style_safe: str) -> tup
 
         return f"node [name={node_name}] {{{node_txt}}} {inner}".strip()
 
-    root_left = _emit_node(1, 1)
-    root_right = _emit_node(1, 0)
-    left_root_edge = _edge_clause(left_edge_style, hit_edge_txt)
-    right_root_edge = _edge_clause(right_edge_style, miss_edge_txt)
+    if cfg.hit_on_right:
+        root_left = _emit_node(1, 0)
+        root_right = _emit_node(1, 1)
+        left_root_edge = _edge_clause(left_edge_style, miss_edge_txt)
+        right_root_edge = _edge_clause(right_edge_style, hit_edge_txt)
+    else:
+        root_left = _emit_node(1, 1)
+        root_right = _emit_node(1, 0)
+        left_root_edge = _edge_clause(left_edge_style, hit_edge_txt)
+        right_root_edge = _edge_clause(right_edge_style, miss_edge_txt)
     children_code = (
         f"child {{ {root_left} {left_root_edge} }} "
         f"child {{ {root_right} {right_root_edge} }} "
     )
 
+    merge_edge_txt = miss_edge_txt if cfg.hit_on_right else hit_edge_txt
     merge_code = ""
     for l1, k1, l2, k2 in merge_edges:
-        if hit_edge_txt and not cfg.style.hide_edge_labels:
-            merge_code += f"    \\draw (n{l1}-{k1}) -- node[{left_edge_style}] {{{hit_edge_txt}}} (n{l2}-{k2});\n"
+        if merge_edge_txt and not cfg.style.hide_edge_labels:
+            merge_code += f"    \\draw (n{l1}-{k1}) -- node[{left_edge_style}] {{{merge_edge_txt}}} (n{l2}-{k2});\n"
         else:
             merge_code += f"    \\draw (n{l1}-{k1}) -- (n{l2}-{k2});\n"
 

@@ -37,6 +37,7 @@ export const DEFAULT_CONFIG: Config = {
   hit_edge_label: '',
   miss_edge_label: '',
   hide_hit_node_labels: false,
+  hit_on_right: false,
   style: {
     level_distance: 1.5,
     sibling_distance_base: 2.5,

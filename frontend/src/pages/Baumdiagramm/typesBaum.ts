@@ -62,6 +62,7 @@ export interface Config {
   hit_edge_label: string;
   miss_edge_label: string;
   hide_hit_node_labels: boolean;
+  hit_on_right: boolean;
   style: TreeStyleConfig;
   pakete_laden: boolean;
   command_laden: boolean;
