@@ -2,6 +2,7 @@
 
 import { Triangle } from 'lucide-react'
 import { CodeSection, PreviewCard, FloatingToolbar } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 
 interface GeoPreviewProps {
   latexCode?: string
@@ -56,6 +57,7 @@ export const GeoPreview = ({
         onDownloadPdf={onDownloadPdf}
         onDownloadSvg={onDownloadSvg}
         onCopyPng={onCopyPng}
+        onCopySvg={compileResult?.svg_base64 ? () => copySvgToClipboard(compileResult.svg_base64!) : undefined}
       />
     </div>
   )

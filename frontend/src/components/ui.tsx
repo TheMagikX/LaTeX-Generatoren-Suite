@@ -604,18 +604,35 @@ const ToolbarActionBtn = ({ onClick, disabled = false, title, icon, label, prima
 
 /* ─── FloatingToolbar ────────────────────────────────────────────────────────── */
 
-export const FloatingToolbar = ({ dpi, setDpi, isReady, onDownloadPng, onDownloadPdf, onCopyPng, onDownloadSvg }: {
+export const FloatingToolbar = ({ dpi, setDpi, isReady, onDownloadPng, onDownloadPdf, onCopyPng, onCopySvg, onDownloadSvg }: {
   dpi: number; setDpi: (v: number) => void; isReady: boolean;
   onDownloadPng: () => void; onDownloadPdf?: () => void;
-  onCopyPng?: () => void | Promise<void>; onDownloadSvg?: () => void
+  onCopyPng?: () => void | boolean | Promise<void | boolean>;
+  onCopySvg?: () => void | boolean | Promise<void | boolean>;
+  onDownloadSvg?: () => void
 }) => {
   const [show, setShow] = React.useState(false)
-  const [copied, setCopied] = React.useState(false)
+  const [copiedPng, setCopiedPng] = React.useState(false)
+  const [copiedSvg, setCopiedSvg] = React.useState(false)
 
-  const handleCopy = async () => {
+  const handleCopyPng = async () => {
     if (!onCopyPng || !isReady) return
-    try { await onCopyPng(); setCopied(true); setTimeout(() => setCopied(false), 2000) }
-    catch (e) { console.error(e) }
+    try {
+      const res = await onCopyPng()
+      if (res === false) return
+      setCopiedPng(true)
+      setTimeout(() => setCopiedPng(false), 2000)
+    } catch (e) { console.error(e) }
+  }
+
+  const handleCopySvg = async () => {
+    if (!onCopySvg || !isReady) return
+    try {
+      const res = await onCopySvg()
+      if (res === false) return
+      setCopiedSvg(true)
+      setTimeout(() => setCopiedSvg(false), 2000)
+    } catch (e) { console.error(e) }
   }
 
   return (
@@ -642,8 +659,8 @@ export const FloatingToolbar = ({ dpi, setDpi, isReady, onDownloadPng, onDownloa
             <FileText size={12} className={onDownloadPdf && isReady ? 'text-muted' : 'text-ghost'} />
             <span className={`text-caption ${onDownloadPdf && isReady ? 'text-muted' : 'text-ghost'}`}>PDF</span>
           </div>
-          {onCopyPng && (
-            <div className="flex flex-col items-center gap-0.5" title="Kopieren">
+          {(onCopyPng || onCopySvg) && (
+            <div className="flex flex-col items-center gap-0.5" title="Kopieren (PNG / SVG)">
               <Clipboard size={11} className={isReady ? 'text-ghost' : 'text-ghost/50'} />
             </div>
           )}
@@ -661,11 +678,20 @@ export const FloatingToolbar = ({ dpi, setDpi, isReady, onDownloadPng, onDownloa
             />
           </div>
           <ToolbarActionBtn
-            onClick={handleCopy}
+            onClick={handleCopyPng}
             disabled={!onCopyPng || !isReady}
-            icon={copied ? <Check size={13} className="text-success" /> : <Clipboard size={13} />}
-            label={copied ? 'Kopiert!' : 'Kopieren'}
-            active={copied}
+            title="Als PNG in die Zwischenablage kopieren"
+            icon={copiedPng ? <Check size={13} className="text-success" /> : <Clipboard size={13} />}
+            label={copiedPng ? 'Kopiert!' : 'PNG kopieren'}
+            active={copiedPng}
+          />
+          <ToolbarActionBtn
+            onClick={handleCopySvg}
+            disabled={!onCopySvg || !isReady}
+            title="Als Vektorgrafik (SVG) in die Zwischenablage kopieren"
+            icon={copiedSvg ? <Check size={13} className="text-success" /> : <Clipboard size={13} className="text-secondary" />}
+            label={copiedSvg ? 'Kopiert!' : 'SVG kopieren'}
+            active={copiedSvg}
           />
           <ToolbarActionBtn
             onClick={isReady ? onDownloadPng : undefined}

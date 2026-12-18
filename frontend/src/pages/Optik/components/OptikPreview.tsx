@@ -2,6 +2,7 @@
 
 import { Layers, Microscope } from 'lucide-react'
 import { Card, CodeSection, PreviewCard, FloatingToolbar } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 
 interface OptikPreviewProps {
   latexCode?: string
@@ -95,6 +96,7 @@ export const OptikPreview = ({
           onDownloadPdf={downloadPdf}
           onDownloadSvg={downloadSvg}
           onCopyPng={onCopyPng}
+          onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         />
       </Card>
     </div>

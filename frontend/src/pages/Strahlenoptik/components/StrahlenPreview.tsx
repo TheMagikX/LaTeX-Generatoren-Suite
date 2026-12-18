@@ -2,6 +2,7 @@
 
 import { Layers, Flashlight } from 'lucide-react'
 import { Card, CodeSection, PreviewCard, FloatingToolbar } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 
 interface StrahlenPreviewProps {
   latexCode: string | null
@@ -92,6 +93,7 @@ export const StrahlenPreview = ({
           onDownloadPdf={downloadPdf}
           onDownloadSvg={downloadSvg}
           onCopyPng={onCopyPng}
+          onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         />
       </Card>
     </div>

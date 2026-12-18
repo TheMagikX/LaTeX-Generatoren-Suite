@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Card, CodeSection, PreviewCard, FloatingToolbar } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import { Layers } from 'lucide-react'
 
 interface StellenwertPreviewProps {
@@ -86,6 +87,7 @@ export const StellenwertPreview = ({
           onDownloadPdf={compileData?.pdf_base64 ? downloadPdf : undefined}
           onDownloadSvg={compileData?.svg_base64 ? downloadSvg : undefined}
           onCopyPng={copyToClipboard}
+          onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         />
       </Card>
     </div>

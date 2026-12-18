@@ -2,6 +2,7 @@
 
 import { PieChart, Plus } from 'lucide-react'
 import { Card, PreviewCard, FloatingToolbar, CodeSection } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import type { BruchConfig, CompileResult } from '../typesBruch'
 
 interface BruchPreviewProps {
@@ -118,6 +119,7 @@ export function BruchPreview({
         onDownloadPdf={downloadPdf}
         onDownloadSvg={downloadSvg}
         onCopyPng={onCopyPng}
+        onCopySvg={mainPreview?.svg_base64 ? () => copySvgToClipboard(mainPreview.svg_base64!) : undefined}
       />
     </div>
   )

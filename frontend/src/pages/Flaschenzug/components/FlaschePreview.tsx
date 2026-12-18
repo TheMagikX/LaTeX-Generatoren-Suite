@@ -3,6 +3,7 @@
 import React from 'react'
 import { Wrench } from 'lucide-react'
 import { PreviewCard, FloatingToolbar, CodeSection } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import { triggerFileDownload } from '../../../api/client'
 
 interface Props {
@@ -56,6 +57,7 @@ export const FlaschePreview: React.FC<Props> = ({
         onDownloadSvg={compileResult?.svg_base64 ? () => {
           triggerFileDownload(`data:image/svg+xml;base64,${compileResult.svg_base64}`, 'flaschenzug.svg')
         } : undefined}
+        onCopySvg={compileResult?.svg_base64 ? () => copySvgToClipboard(compileResult.svg_base64!) : undefined}
         onCopyPng={async () => {
           if (compileResult?.png_base64) {
             const blob = await (await fetch(`data:image/png;base64,${compileResult.png_base64}`)).blob()

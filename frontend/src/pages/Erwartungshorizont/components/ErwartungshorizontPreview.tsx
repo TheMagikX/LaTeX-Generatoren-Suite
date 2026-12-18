@@ -281,6 +281,7 @@ const ErwartungshorizontPreview: React.FC<Props> = ({
         onDownloadPng={handleDownloadActivePng}
         onDownloadPdf={handleDownloadActivePdf}
         onCopyPng={handleCopyPng}
+        onCopySvg={currentSvg ? handleCopySvg : undefined}
         onDownloadSvg={handleDownloadActiveSvg}
       />
 

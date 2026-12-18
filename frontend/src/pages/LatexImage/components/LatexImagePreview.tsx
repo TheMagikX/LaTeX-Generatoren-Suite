@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { PreviewCard, FloatingToolbar, CodeSection } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import { Code } from 'lucide-react'
 import type { ErrorAnnotation } from '../../../utils/parseLatexLog'
 
@@ -83,6 +84,7 @@ const LatexImagePreview: React.FC<Props> = ({
         onDownloadPng={downloadPng}
         onDownloadPdf={downloadPdf}
         onCopyPng={copyPngToClipboard}
+        onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         onDownloadSvg={downloadSvg}
       />
 

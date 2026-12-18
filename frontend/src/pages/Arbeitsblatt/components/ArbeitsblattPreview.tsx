@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { FileText, CheckCircle2, Printer, X } from 'lucide-react'
 import { Button, FloatingToolbar, CodeSection } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import { downloadFile, downloadPdf, handlePrint, handleCopy, sanitizeWorksheetFilename } from '../utilsArbeitsblatt'
 import type { ArbeitsblattConfig } from '../typesArbeitsblatt'
 import MultiPageViewer from './MultiPageViewer'
@@ -133,6 +134,7 @@ export default function ArbeitsblattPreview({
         onDownloadSvg={compileTasks?.svg_base64 ? () => {
           downloadFile(compileTasks!.svg_base64!, 'arbeitsblatt.svg', 'image/svg+xml')
         } : undefined}
+        onCopySvg={compileTasks?.svg_base64 ? () => copySvgToClipboard(compileTasks.svg_base64!) : undefined}
         onCopyPng={async () => {
           if (!compileTasks?.png_base64) return
           const blob = await (await fetch(`data:image/png;base64,${compileTasks.png_base64}`)).blob()

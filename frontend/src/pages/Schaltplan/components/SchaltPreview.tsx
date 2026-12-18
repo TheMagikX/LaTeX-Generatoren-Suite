@@ -3,6 +3,7 @@
 import React from 'react'
 import { Play, MapPin, Grid3X3, Zap } from 'lucide-react'
 import { PreviewCard, FloatingToolbar, CodeSection, Card } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import type { SchaltplanConfig } from '../typesSchalt'
 
 interface SchaltPreviewProps {
@@ -87,6 +88,7 @@ export const SchaltPreview: React.FC<SchaltPreviewProps> = ({
         onDownloadPng={downloadPng}
         onDownloadPdf={downloadPdf}
         onCopyPng={copyToClipboard}
+        onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         onDownloadSvg={compileData?.svg_base64 ? downloadSvg : undefined}
       />
 

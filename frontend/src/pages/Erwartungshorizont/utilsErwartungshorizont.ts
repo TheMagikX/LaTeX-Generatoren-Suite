@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import JSZip from 'jszip'
+import { b64ToUint8Array, copyPngToClipboard, copySvgToClipboard } from '../../utils/clipboard'
 
-export const b64ToUint8Array = (base64: string): Uint8Array => {
-  const binaryString = window.atob(base64)
-  const len = binaryString.length
-  const bytes = new Uint8Array(len)
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binaryString.charCodeAt(i)
-  }
-  return bytes
-}
+export { b64ToUint8Array, copyPngToClipboard, copySvgToClipboard }
 
 export const downloadBlob = (blob: Blob, filename: string): void => {
   const url = URL.createObjectURL(blob)
@@ -27,46 +20,6 @@ export const downloadFileFromBase64 = (base64: string, filename: string, mimeTyp
   const bytes = b64ToUint8Array(base64)
   const blob = new Blob([bytes.buffer as ArrayBuffer], { type: mimeType })
   downloadBlob(blob, filename)
-}
-
-export const copyPngToClipboard = async (base64: string): Promise<boolean> => {
-  try {
-    const bytes = b64ToUint8Array(base64)
-    const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' })
-    await navigator.clipboard.write([
-      new ClipboardItem({ 'image/png': blob })
-    ])
-    return true
-  } catch (err) {
-    console.error('Failed to copy PNG to clipboard:', err)
-    return false
-  }
-}
-
-export const copySvgToClipboard = async (svgBase64: string): Promise<boolean> => {
-  try {
-    const bytes = b64ToUint8Array(svgBase64)
-    const svgText = new TextDecoder('utf-8').decode(bytes)
-    const svgBlob = new Blob([bytes.buffer as ArrayBuffer], { type: 'image/svg+xml' })
-    const textBlob = new Blob([svgText], { type: 'text/plain' })
-
-    try {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          'image/svg+xml': svgBlob,
-          'text/plain': textBlob,
-        })
-      ])
-      return true
-    } catch {
-      // Fallback: write text directly
-      await navigator.clipboard.writeText(svgText)
-      return true
-    }
-  } catch (err) {
-    console.error('Failed to copy SVG to clipboard:', err)
-    return false
-  }
 }
 
 export interface ZipExportData {

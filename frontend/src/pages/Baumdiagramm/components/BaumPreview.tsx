@@ -2,6 +2,7 @@
 
 import { GitGraph, Layers } from 'lucide-react'
 import { Card, CodeSection, PreviewCard, FloatingToolbar } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 
 interface BaumPreviewProps {
   latexCode: string | null;
@@ -74,6 +75,7 @@ export const BaumPreview = ({
           onDownloadPdf={compileData?.pdf_base64 ? downloadPdf : undefined}
           onDownloadSvg={compileData?.svg_base64 ? downloadSvg : undefined}
           onCopyPng={copyToClipboard}
+          onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         />
       </Card>
     </div>

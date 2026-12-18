@@ -2,6 +2,7 @@
 
 import { Triangle } from 'lucide-react'
 import { PreviewCard, FloatingToolbar, CodeSection } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import type { ErrorAnnotation } from '../../../utils/parseLatexLog'
 
 interface Props {
@@ -74,6 +75,7 @@ export const TikzPreview = ({ latexCode, compileData, isCompiling, previewDpi, s
         onDownloadPng={downloadPng}
         onDownloadPdf={downloadPdf}
         onCopyPng={copyPngToClipboard}
+        onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         onDownloadSvg={downloadSvg}
       />
 

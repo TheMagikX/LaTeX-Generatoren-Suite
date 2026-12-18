@@ -2,6 +2,7 @@
 
 import { BarChart2, Layers, Hash } from 'lucide-react'
 import { Card, CodeSection, PreviewCard, FloatingToolbar } from '../../../components/ui'
+import { copySvgToClipboard } from '../../../utils/clipboard'
 import type { CompileResponse } from '../../../api/client'
 import type { StatistikResult } from '../typesStatistik'
 
@@ -96,6 +97,7 @@ export const StatistikPreview = ({
           onDownloadPdf={downloadPdf}
           onDownloadSvg={downloadSvg}
           onCopyPng={onCopyPng}
+          onCopySvg={compileData?.svg_base64 ? () => copySvgToClipboard(compileData.svg_base64!) : undefined}
         />
       </Card>
 
