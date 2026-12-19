@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AlertCircle, ArrowLeftRight, Divide, PieChart, Plus } from 'lucide-react'
 import { Card, PreviewCard, FloatingToolbar, CodeSection } from '../../../components/ui'
 import { copySvgToClipboard } from '../../../utils/clipboard'
@@ -44,48 +44,49 @@ export function BruchPreview({
   const showKuerzenTab = config.show_kuerzen || !!kuerzenPreview
   const hasMultipleViews = showErweiternTab || showKuerzenTab
 
-  useEffect(() => {
-    if (activeView === 'erweitern' && !showErweiternTab) setActiveView('main')
-    if (activeView === 'kuerzen' && !showKuerzenTab) setActiveView('main')
-  }, [activeView, showErweiternTab, showKuerzenTab])
+  const effectiveView: PreviewMode =
+    (activeView === 'erweitern' && !showErweiternTab) ||
+    (activeView === 'kuerzen' && !showKuerzenTab)
+      ? 'main'
+      : activeView
 
   const labelCfg = compiledConfig ?? config
   const labelSummary = getBruchSummary(labelCfg.zaehler, labelCfg.nenner)
 
   const currentPreview =
-    activeView === 'erweitern'
+    effectiveView === 'erweitern'
       ? erweiternPreview
-      : activeView === 'kuerzen'
+      : effectiveView === 'kuerzen'
         ? kuerzenPreview
         : mainPreview
 
   const currentLatex =
-    activeView === 'erweitern'
+    effectiveView === 'erweitern'
       ? erweiternLatex
-      : activeView === 'kuerzen'
+      : effectiveView === 'kuerzen'
         ? kuerzenLatex
         : latexCode
 
   const fileSuffix =
-    activeView === 'erweitern'
+    effectiveView === 'erweitern'
       ? `bruch_${labelCfg.zaehler}_${labelCfg.nenner}_erweitert_${labelCfg.erweiter_faktor}`
-      : activeView === 'kuerzen'
+      : effectiveView === 'kuerzen'
         ? `bruch_${labelCfg.zaehler}_${labelCfg.nenner}_gekuerzt`
         : `bruch_${labelCfg.zaehler}_${labelCfg.nenner}`
 
   const currentTitle =
-    activeView === 'erweitern'
+    effectiveView === 'erweitern'
       ? `Erweitern: ${labelCfg.zaehler}/${labelCfg.nenner} → ${labelCfg.zaehler * labelCfg.erweiter_faktor}/${labelCfg.nenner * labelCfg.erweiter_faktor}`
-      : activeView === 'kuerzen'
+      : effectiveView === 'kuerzen'
         ? labelSummary.canReduce
           ? `Kürzen: ${labelCfg.zaehler}/${labelCfg.nenner} → ${labelSummary.reducedZ}/${labelSummary.reducedN}`
           : `Kürzen: ${labelCfg.zaehler}/${labelCfg.nenner}`
         : `Hauptansicht: ${labelCfg.zaehler}/${labelCfg.nenner}`
 
   const emptyIcon =
-    activeView === 'erweitern' ? (
+    effectiveView === 'erweitern' ? (
       <Plus size={48} />
-    ) : activeView === 'kuerzen' ? (
+    ) : effectiveView === 'kuerzen' ? (
       <Divide size={48} />
     ) : (
       <PieChart size={48} />
@@ -140,7 +141,7 @@ export function BruchPreview({
                 type="button"
                 onClick={() => setActiveView(tab.id)}
                 className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  activeView === tab.id
+                  effectiveView === tab.id
                     ? 'bg-primary text-canvas shadow-sm'
                     : 'text-muted hover:text-ink hover:bg-overlay/60'
                 }`}

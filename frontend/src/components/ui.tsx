@@ -200,18 +200,26 @@ export const FontSelector = ({ value, onChange, label = "Schriftart" }: { value:
 
 /* ─── Switch ─────────────────────────────────────────────────────────────────── */
 
-export const Switch = ({ checked, onChange, label, description, className = '', title }: {
-  checked: boolean; onChange: (v: boolean) => void; label?: string; description?: string; className?: string; title?: string
+export const Switch = ({ checked, onChange, label, description, className = '', title, disabled = false }: {
+  checked: boolean; onChange: (v: boolean) => void; label?: string; description?: string; className?: string; title?: string; disabled?: boolean
 }) => (
-  <label className={`flex items-center justify-between cursor-pointer group py-0.5 shrink-0 ${className}`} title={title}>
+  <label className={`flex items-center justify-between py-0.5 shrink-0 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer group'} ${className}`} title={title}>
     {(label || description) && (
       <div className="flex flex-col gap-0.5 pr-4">
-        {label && <span className="text-sm font-medium text-ink group-hover:text-ink/90 transition-colors">{label}</span>}
+        {label && <span className={`text-sm font-medium text-ink transition-colors ${disabled ? '' : 'group-hover:text-ink/90'}`}>{label}</span>}
         {description && <span className="text-xs text-muted">{description}</span>}
       </div>
     )}
     <div className="relative inline-flex items-center flex-shrink-0">
-      <input type="checkbox" className="sr-only peer" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        className="sr-only peer"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => {
+          if (!disabled) onChange(e.target.checked)
+        }}
+      />
       <div className="w-10 h-5 bg-overlay peer-focus:outline-none rounded-full peer
         peer-checked:after:translate-x-5 peer-checked:after:border-white
         after:content-[''] after:absolute after:top-[2px] after:left-[2px]
