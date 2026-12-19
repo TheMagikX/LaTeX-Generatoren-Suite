@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Eye, EyeOff, Info, ChartSpline, Plus, ChartScatter, TrendingUp, MapPin, Pin, Sparkles } from 'lucide-react'
-import { Accordion, Button, ReorderList } from '../../../components/ui'
+import { Accordion, Button } from '../../../components/ui'
 import { KoordPlotCard } from './items/KoordPlotCard'
 import { KoordCSVCard } from './items/KoordCSVCard'
 import { KoordParamCard } from './items/KoordParamCard'
@@ -422,41 +422,32 @@ export const KoordTabLayers = ({
             </div>
           </div>
           <div className="space-y-3">
-            <ReorderList
-              items={config.plots}
-              getId={(plot) => getPlotKey(plot)}
-              getLabel={(plot) => `Funktion ${plot.func || ''}`}
-              onReorder={(next) => updateConfig('plots', next)}
-              label="Funktionsgraphen"
-            >
-              {(plot, i) => (
-                <div className="w-full">
-                  <KoordPlotCard
-                    plot={plot}
-                    index={i}
-                    config={config}
-                    expanded={isExpanded(`plots-${i}`)}
-                    onToggleExpand={() => toggleExpand(`plots-${i}`)}
-                    onUpdate={(key, val) => updatePlot(i, key, val)}
-                    onDuplicate={() => {
-                    const clone: Plot = {
-                      ...JSON.parse(JSON.stringify(plot)),
-                      id: createPlotId(),
-                    }
-                    updateConfig('plots', [...config.plots, clone])
-                  }}
-                    onRemove={() => updateConfig('plots', config.plots.filter((_, idx) => idx !== i))}
-                    onAddPlot={addPlot}
-                    subTab={plotSubTabs[i] ?? 'label'}
-                    onSetSubTab={(tab) => setPlotSubTabs(prev => ({ ...prev, [i]: tab }))}
-                    onCopyStyle={() => copyPlotStyle(plot)}
-                    onPasteStyle={() => pastePlotStyle(i)}
-                    onApplyStyleToAll={() => applyPlotStyleToAll(plot)}
-                    hasCopiedStyle={!!copiedStyles.plots}
-                  />
-                </div>
-              )}
-            </ReorderList>
+            {config.plots.map((plot, i) => (
+              <KoordPlotCard
+                key={getPlotKey(plot)}
+                plot={plot}
+                index={i}
+                config={config}
+                expanded={isExpanded(`plots-${i}`)}
+                onToggleExpand={() => toggleExpand(`plots-${i}`)}
+                onUpdate={(key, val) => updatePlot(i, key, val)}
+                onDuplicate={() => {
+                  const clone: Plot = {
+                    ...JSON.parse(JSON.stringify(plot)),
+                    id: createPlotId(),
+                  }
+                  updateConfig('plots', [...config.plots, clone])
+                }}
+                onRemove={() => updateConfig('plots', config.plots.filter((_, idx) => idx !== i))}
+                onAddPlot={addPlot}
+                subTab={plotSubTabs[i] ?? 'label'}
+                onSetSubTab={(tab) => setPlotSubTabs(prev => ({ ...prev, [i]: tab }))}
+                onCopyStyle={() => copyPlotStyle(plot)}
+                onPasteStyle={() => pastePlotStyle(i)}
+                onApplyStyleToAll={() => applyPlotStyleToAll(plot)}
+                hasCopiedStyle={!!copiedStyles.plots}
+              />
+            ))}
           </div>
         </div>
       </Accordion>
