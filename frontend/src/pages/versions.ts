@@ -21,7 +21,7 @@ export const COMPONENT_VERSIONS = {
     flaschenzug: "5.1.0",
     zahlenstrahlgenerator: "5.0.8",
     optikgenerator: "5.0.5",
-    bruchgenerator: "5.0.6",
+    bruchgenerator: "5.1.0",
     glucksradgenerator: "5.0.7",
     sitzplangenerator: "5.2.0",
     strahlenoptik: "5.0.5",

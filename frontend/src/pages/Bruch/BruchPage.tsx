@@ -24,26 +24,41 @@ export default function BruchPage() {
   const [activeTab, setActiveTab] = useState('bruch')
 
   const [latexCode, setLatexCode] = useState<string | null>(null)
+  const [erweiternLatex, setErweiternLatex] = useState<string | null>(null)
+  const [kuerzenLatex, setKuerzenLatex] = useState<string | null>(null)
   const [mainPreview, setMainPreview] = useState<CompileResult | null>(null)
   const [erweiternPreview, setErweiternPreview] = useState<CompileResult | null>(null)
   const [kuerzenPreview, setKuerzenPreview] = useState<CompileResult | null>(null)
+  const [compiledConfig, setCompiledConfig] = useState<BruchConfig | null>(null)
   const [isCompiling, setIsCompiling] = useState(false)
 
   const handleCompile = async () => {
     setIsCompiling(true)
+    const snapshot: BruchConfig = { ...config }
     try {
-      const gen = await generateBruch(config)
+      const gen = await generateBruch(snapshot)
       setLatexCode(gen.latex)
+      setErweiternLatex(gen.erweitern_latex ?? null)
+      setKuerzenLatex(gen.kuerzen_latex ?? null)
+
       const main = await compileLatex(gen.latex, dpi)
       setMainPreview(main)
-      if (gen.erweitern_latex && config.show_erweitern) {
+
+      if (gen.erweitern_latex && snapshot.show_erweitern) {
         const erw = await compileLatex(gen.erweitern_latex, dpi)
         setErweiternPreview(erw)
+      } else {
+        setErweiternPreview(null)
       }
-      if (gen.kuerzen_latex && config.show_kuerzen) {
+
+      if (gen.kuerzen_latex && snapshot.show_kuerzen) {
         const ku = await compileLatex(gen.kuerzen_latex, dpi)
         setKuerzenPreview(ku)
+      } else {
+        setKuerzenPreview(null)
       }
+
+      setCompiledConfig(snapshot)
     } catch (err: unknown) {
       const msg = extractApiErrorMessage(err, 'Fehler bei der Code-Generierung')
       setMainPreview({ ok: false, log: msg })
@@ -53,12 +68,10 @@ export default function BruchPage() {
   }
 
   const updateConfig = (patch: Partial<BruchConfig>) => {
-    setConfig((prev) => {
-      const next = { ...prev, ...patch }
-      return next
-    })
+    setConfig((prev) => ({ ...prev, ...patch }))
   }
 
+  const isStale = compiledConfig !== null && JSON.stringify(compiledConfig) !== JSON.stringify(config)
   const tabs = getBruchTabs()
 
   return (
@@ -74,18 +87,26 @@ export default function BruchPage() {
 
       <div className="flex-1 flex gap-6 overflow-hidden pb-4">
         {/* Left Panel: Settings */}
-        <div className="flex-1 min-w-0 overflow-y-auto pr-2">
+        <div className="flex-1 min-w-0 overflow-hidden flex flex-col">
           <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab}>
             <TabContent id="bruch" activeTab={activeTab}>
               <BruchTabBasis config={config} updateConfig={updateConfig} />
             </TabContent>
 
-            <TabContent id="form" activeTab={activeTab}>
-              <BruchTabForm config={config} updateConfig={updateConfig} />
-            </TabContent>
-
             <TabContent id="erweitern" activeTab={activeTab}>
               <BruchTabErweitern config={config} updateConfig={updateConfig} />
+            </TabContent>
+
+            <TabContent id="stil" activeTab={activeTab}>
+              <div className="space-y-6">
+                <BruchTabForm config={config} updateConfig={updateConfig} />
+                <Accordion title="Erweiterte LaTeX-Optionen" icon={<Settings2 size={18} />}>
+                  <FontSelector
+                    value={config.font_family}
+                    onChange={(v: string) => updateConfig({ font_family: v })}
+                  />
+                </Accordion>
+              </div>
             </TabContent>
 
             <TabContent id="presets" activeTab={activeTab}>
@@ -97,22 +118,17 @@ export default function BruchPage() {
               />
             </TabContent>
           </Tabs>
-
-          <div className="mt-8 space-y-4">
-            <Accordion title="Erweiterte LaTeX-Optionen" icon={<Settings2 size={18} />}>
-              <FontSelector
-                value={config.font_family}
-                onChange={(v: string) => updateConfig({ font_family: v })}
-              />
-            </Accordion>
-          </div>
         </div>
 
         {/* Right Panel: Preview */}
         <BruchPreview
           config={config}
+          compiledConfig={compiledConfig}
+          isStale={isStale}
           isCompiling={isCompiling}
           latexCode={latexCode}
+          erweiternLatex={erweiternLatex}
+          kuerzenLatex={kuerzenLatex}
           mainPreview={mainPreview}
           erweiternPreview={erweiternPreview}
           kuerzenPreview={kuerzenPreview}

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Field, NumberInput, Slider } from '../../../components/ui'
+import { Field, NumberInput, Select, Slider } from '../../../components/ui'
 import type { BruchConfig } from '../typesBruch'
+import { clampInt, FILL_PATTERN_OPTIONS } from '../utilsBruch'
 
 interface BruchTabFormProps {
   config: BruchConfig
@@ -11,15 +12,36 @@ interface BruchTabFormProps {
 export function BruchTabForm({ config, updateConfig }: BruchTabFormProps) {
   return (
     <div className="space-y-6">
-      <Field label="Darstellungsform">
-        <select
-          value={config.form}
-          onChange={(e) => updateConfig({ form: e.target.value })}
-          className="w-full bg-panel border border-line rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Füllfarbe">
+          <input
+            type="color"
+            value={config.fill_color}
+            onChange={(e) => updateConfig({ fill_color: e.target.value })}
+            className="w-full h-10 bg-raised border border-line rounded-lg p-1 cursor-pointer"
+          />
+        </Field>
+        <Field label="Rahmenfarbe">
+          <input
+            type="color"
+            value={config.border_color}
+            onChange={(e) => updateConfig({ border_color: e.target.value })}
+            className="w-full h-10 bg-raised border border-line rounded-lg p-1 cursor-pointer"
+          />
+        </Field>
+      </div>
+
+      <Field label="Füllmuster">
+        <Select
+          value={config.fill_pattern}
+          onChange={(e) => updateConfig({ fill_pattern: e.target.value })}
         >
-          <option value="Rechteck">Rechteck</option>
-          <option value="Kreis">Kreis</option>
-        </select>
+          {FILL_PATTERN_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </Select>
       </Field>
 
       <Slider
@@ -31,64 +53,39 @@ export function BruchTabForm({ config, updateConfig }: BruchTabFormProps) {
         onChange={(v) => updateConfig({ border_width: v })}
       />
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="Füllfarbe">
-          <input
-            type="color"
-            value={config.fill_color}
-            onChange={(e) => updateConfig({ fill_color: e.target.value })}
-            className="w-full h-10 bg-panel border border-line rounded-md p-1 cursor-pointer"
-          />
-        </Field>
-        <Field label="Rahmenfarbe">
-          <input
-            type="color"
-            value={config.border_color}
-            onChange={(e) => updateConfig({ border_color: e.target.value })}
-            className="w-full h-10 bg-panel border border-line rounded-md p-1 cursor-pointer"
-          />
-        </Field>
-      </div>
-
-      <Field label="Füllmuster">
-        <select
-          value={config.fill_pattern}
-          onChange={(e) => updateConfig({ fill_pattern: e.target.value })}
-          className="w-full bg-panel border border-line rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
-        >
-          <option value="solid">Vollton (Standard)</option>
-          <option value="north east lines">Schraffur ↗</option>
-          <option value="north west lines">Schraffur ↖</option>
-          <option value="crosshatch">Kreuzschraffur</option>
-          <option value="dots">Punkte</option>
-          <option value="horizontal lines">Horizontale Linien</option>
-          <option value="vertical lines">Vertikale Linien</option>
-        </select>
-      </Field>
-
       {config.form === 'Rechteck' && (
-        <>
-          <Field label="Aufteilung">
-            <select
+        <div className="space-y-4 pt-2 border-t border-line">
+          <Field label="Rechteck-Aufteilung">
+            <Select
               value={config.rect_mode}
-              onChange={(e) => updateConfig({ rect_mode: e.target.value })}
-              className="w-full bg-panel border border-line rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+              onChange={(e) => {
+                const nextMode = e.target.value
+                updateConfig({
+                  rect_mode: nextMode,
+                  rect_rows: nextMode === 'Manuell' ? Math.max(1, config.rect_rows || 1) : 0,
+                })
+              }}
             >
-              <option value="Automatisch">Automatisch</option>
-              <option value="Manuell">Manuell</option>
-            </select>
+              <option value="Automatisch">Automatisch (möglichst quadratisch)</option>
+              <option value="Manuell">Manuell (Zeilen vorgeben)</option>
+            </Select>
           </Field>
+
           {config.rect_mode === 'Manuell' && (
-            <Field label="Höhe (Zeilen)">
+            <Field label="Anzahl Zeilen">
               <NumberInput
-                value={config.rect_rows}
+                value={Math.max(1, config.rect_rows || 1)}
                 min={1}
                 max={200}
-                onChange={(e) => updateConfig({ rect_rows: parseInt(e.target.value) })}
+                onChange={(e) =>
+                  updateConfig({
+                    rect_rows: clampInt(e.target.value, Math.max(1, config.rect_rows || 1), 1, 200),
+                  })
+                }
               />
             </Field>
           )}
-        </>
+        </div>
       )}
     </div>
   )
