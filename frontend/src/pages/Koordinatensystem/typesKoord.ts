@@ -2,21 +2,26 @@
 
 export interface ShadeConfig {
     show: boolean; a: number | null; b: number | null
-    fill: string; pattern: string; alpha: number; draw: string
+    fill: string; pattern: string; pattern_distance?: number; alpha: number
+    draw: string; draw_show?: boolean; draw_color?: string | null
 }
 
 export interface BetweenConfig {
     show: boolean; other_index: number; a: number | null; b: number | null
-    fill: string; pattern: string; alpha: number; draw: string
+    fill: string; pattern: string; pattern_distance?: number; alpha: number
+    draw: string; draw_show?: boolean; draw_color?: string | null
 }
 
 export interface SlopeConfig {
-    show: boolean; x0: number; dx: number; style: string
+    show: boolean; x0: number; dx: number
+    color?: string; line_width?: string; line_style?: string; custom_style?: string
+    style: string
     label_show: boolean; label_x: string; label_y: string; label_style: string
 }
 
 export interface TangentConfig {
     show: boolean; x0: number; xmin: number | null; xmax: number | null
+    color?: string; line_width?: string; line_style?: string; custom_style?: string
     style: string; is_normal: boolean
     label_show: boolean; label_text: string; label_pos: number
 }
@@ -27,7 +32,15 @@ export interface Plot {
     color: string; line_width: string; line_style: string; custom_style?: string
     settings?: string
     xmin: number | null; xmax: number | null
-    label_text: string; label_pos: number; label_style: string
+    label_show?: boolean
+    label_text: string; label_pos: number
+    label_anchor?: string
+    label_sloped?: boolean
+    label_font_size?: string
+    label_bg_white?: boolean
+    label_inner_sep?: number
+    label_custom_style?: string
+    label_style: string
     shades: ShadeConfig[]; betweens: BetweenConfig[]; slopes: SlopeConfig[]; tangents: TangentConfig[]
 }
 

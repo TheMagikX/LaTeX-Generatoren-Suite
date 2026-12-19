@@ -1,11 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useState } from 'react'
 import { ChevronDown, ChevronRight, Copy, Trash2, RotateCcw, Check, Pipette } from 'lucide-react'
 import { Card, Switch, Button, Field, Input, NumberInput, Collapsible } from '../../../../components/ui'
-import { PatternSel, IntegralHelper } from '../KoordControls'
+import { IntegralHelper, ShadeStyleEditor, StrokeStyleBar, resolveDisplayHex } from '../KoordControls'
+import { NODE_FONT_SIZES } from './KoordNodeCard'
 import { StyleCopyMenu } from '../StyleCopyMenu'
 import { COLOR_PRESETS, LINE_STYLE_PRESETS, LINE_WIDTH_OPTIONS } from '../../constantsStylePresets'
 import type { Config, Plot, ShadeConfig, BetweenConfig, SlopeConfig, TangentConfig } from '../../typesKoord'
+
+const PLOT_LABEL_ANCHOR_OPTIONS = [
+  { value: 'above', label: 'Oben (above)' },
+  { value: 'below', label: 'Unten (below)' },
+  { value: 'left', label: 'Links (left)' },
+  { value: 'right', label: 'Rechts (right)' },
+  { value: 'above left', label: 'Oben links (above left)' },
+  { value: 'above right', label: 'Oben rechts (above right)' },
+  { value: 'below left', label: 'Unten links (below left)' },
+  { value: 'below right', label: 'Unten rechts (below right)' },
+  { value: 'center', label: 'Zentriert (center)' },
+]
 
 interface KoordPlotCardProps {
   plot: Plot
@@ -30,10 +44,24 @@ export const KoordPlotCard = ({
   onCopyStyle, onPasteStyle, onApplyStyleToAll, hasCopiedStyle
 }: KoordPlotCardProps) => {
 
+  const [collapsedShades, setCollapsedShades] = useState<Record<number, boolean>>({})
+  const [collapsedBetweens, setCollapsedBetweens] = useState<Record<number, boolean>>({})
+  const [collapsedSlopes, setCollapsedSlopes] = useState<Record<number, boolean>>({})
+  const [collapsedTangents, setCollapsedTangents] = useState<Record<number, boolean>>({})
+
+  const toggleShadeCollapse = (si: number) =>
+    setCollapsedShades(prev => ({ ...prev, [si]: !prev[si] }))
+  const toggleBetweenCollapse = (bi: number) =>
+    setCollapsedBetweens(prev => ({ ...prev, [bi]: !prev[bi] }))
+  const toggleSlopeCollapse = (si: number) =>
+    setCollapsedSlopes(prev => ({ ...prev, [si]: !prev[si] }))
+  const toggleTangentCollapse = (ti: number) =>
+    setCollapsedTangents(prev => ({ ...prev, [ti]: !prev[ti] }))
+
   const updateShade = (si: number, key: keyof ShadeConfig, value: unknown) => {
     const sh = [...plot.shades]; sh[si] = { ...sh[si], [key]: value }; onUpdate('shades', sh)
   }
-  const addShade = () => onUpdate('shades', [...plot.shades, { show: true, a: config.xmin, b: config.xmax, fill: 'blue!40', pattern: 'none', alpha: 0.5, draw: 'none' }])
+  const addShade = () => onUpdate('shades', [...plot.shades, { show: true, a: config.xmin, b: config.xmax, fill: '#2563eb', pattern: 'none', pattern_distance: 3.0, alpha: 0.35, draw: 'none', draw_show: false, draw_color: null }])
   const removeShade = (si: number) => onUpdate('shades', plot.shades.filter((_, i) => i !== si))
 
   const updateBetween = (bi: number, key: keyof BetweenConfig, value: unknown) => {
@@ -41,20 +69,20 @@ export const KoordPlotCard = ({
   }
   const addBetween = () => {
     const other = config.plots.findIndex((_, i) => i !== index); if (other === -1) return
-    onUpdate('betweens', [...plot.betweens, { show: true, other_index: other, a: config.xmin, b: config.xmax, fill: 'blue!35', pattern: 'none', alpha: 0.5, draw: 'none' }])
+    onUpdate('betweens', [...plot.betweens, { show: true, other_index: other, a: config.xmin, b: config.xmax, fill: '#10b981', pattern: 'none', pattern_distance: 3.0, alpha: 0.35, draw: 'none', draw_show: false, draw_color: null }])
   }
   const removeBetween = (bi: number) => onUpdate('betweens', plot.betweens.filter((_, i) => i !== bi))
 
   const updateSlope = (si: number, key: keyof SlopeConfig, value: unknown) => {
     const sl = [...plot.slopes]; sl[si] = { ...sl[si], [key]: value }; onUpdate('slopes', sl)
   }
-  const addSlope = () => onUpdate('slopes', [...plot.slopes, { show: true, x0: 1.0, dx: 1.0, style: 'black, thin', label_show: true, label_x: '$\\Delta x$', label_y: '$\\Delta y$', label_style: 'font=\\scriptsize' }])
+  const addSlope = () => onUpdate('slopes', [...plot.slopes, { show: true, x0: 1.0, dx: 1.0, color: '#1e293b', line_width: 'thick', line_style: 'solid', custom_style: '', style: 'black, thick', label_show: true, label_x: '$\\Delta x$', label_y: '$\\Delta y$', label_style: 'font=\\scriptsize' }])
   const removeSlope = (si: number) => onUpdate('slopes', plot.slopes.filter((_, i) => i !== si))
 
   const updateTangent = (ti: number, key: keyof TangentConfig, value: unknown) => {
     const ta = [...(plot.tangents ?? [])]; ta[ti] = { ...ta[ti], [key]: value }; onUpdate('tangents', ta)
   }
-  const addTangent = () => onUpdate('tangents', [...(plot.tangents ?? []), { show: true, x0: 1.0, xmin: null, xmax: null, style: 'red, thick', is_normal: false, label_show: false, label_text: '', label_pos: 0.5 }])
+  const addTangent = () => onUpdate('tangents', [...(plot.tangents ?? []), { show: true, x0: 1.0, xmin: null, xmax: null, color: '#ef4444', line_width: 'thick', line_style: 'solid', custom_style: '', style: 'red, thick', is_normal: false, label_show: false, label_text: '', label_pos: 0.5 }])
   const removeTangent = (ti: number) => onUpdate('tangents', (plot.tangents ?? []).filter((_, i) => i !== ti))
 
   const copyTangentToPlot = (ti: number) => {
@@ -73,14 +101,21 @@ export const KoordPlotCard = ({
     onAddPlot({
       show: true,
       func: finalFunc,
-      color: '#ef4444',
-      line_width: 'thick',
-      line_style: 'solid',
-      custom_style: '',
+      color: t.color || '#ef4444',
+      line_width: t.line_width || 'thick',
+      line_style: t.line_style || 'solid',
+      custom_style: t.custom_style || '',
       xmin: t.xmin,
       xmax: t.xmax,
+      label_show: Boolean(t.label_show && t.label_text),
       label_text: t.label_text,
       label_pos: t.label_pos,
+      label_anchor: 'above',
+      label_sloped: true,
+      label_font_size: '\\small',
+      label_bg_white: true,
+      label_inner_sep: 1.0,
+      label_custom_style: '',
       label_style: 'above, sloped, font=\\small, fill=white, inner sep=1pt',
       shades: [],
       betweens: [],
@@ -304,7 +339,7 @@ export const KoordPlotCard = ({
                           : 'text-ghost hover:text-ink hover:bg-raised/40'
                       }`}>
                       {t === 'label'
-                        ? (plot.label_text ? 'Label •' : 'Label')
+                        ? ((plot.label_show ?? Boolean(plot.label_text)) && plot.label_text ? 'Label •' : 'Label')
                         : t === 'shades'
                         ? `Flächen (${plot.shades.length})`
                         : t === 'betweens'
@@ -316,129 +351,401 @@ export const KoordPlotCard = ({
                   ))}
                 </div>
 
-                <div className="p-3 space-y-3">
-                  {subTab === 'label' && (
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-2 gap-3">
-                        <Field label="Text (LaTeX)"><Input value={plot.label_text} onChange={e => onUpdate('label_text', e.target.value)} className="h-8 text-xs font-mono" /></Field>
-                        <Field label="Rel. Pos. (0–1)"><NumberInput step="0.05" min="0" max="1" value={plot.label_pos} onChange={e => onUpdate('label_pos', parseFloat(e.target.value))} className="h-8" /></Field>
+                <div className="p-3 space-y-3 [overflow-anchor:none]">
+                  {subTab === 'label' && (() => {
+                    const labelShow = plot.label_show ?? Boolean(plot.label_text)
+                    const labelAnchor = plot.label_anchor ?? 'above'
+                    const labelSloped = plot.label_sloped ?? true
+                    const labelFontSize = plot.label_font_size ?? '\\small'
+                    const labelBgWhite = plot.label_bg_white ?? true
+                    const labelInnerSep = plot.label_inner_sep ?? 1.0
+                    const isCustomFont = !NODE_FONT_SIZES.some(opt => opt.value === labelFontSize)
+                    const isCustomAnchor = !PLOT_LABEL_ANCHOR_OPTIONS.some(opt => opt.value === labelAnchor)
+
+                    return (
+                      <div className="space-y-3">
+                        <Switch
+                          checked={labelShow}
+                          onChange={(v: boolean) => onUpdate('label_show', v)}
+                          label="Beschriftung anzeigen"
+                          description="Funktionslabel direkt an der Kurve einblenden"
+                        />
+
+                        {labelShow && (
+                          <div className="space-y-3 pt-1">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              <Field label="Text (LaTeX)" className="sm:col-span-2">
+                                <Input
+                                  value={plot.label_text}
+                                  onChange={e => onUpdate('label_text', e.target.value)}
+                                  placeholder="z. B. $f(x)$"
+                                  className="h-8 text-xs font-mono"
+                                />
+                              </Field>
+                              <Field label="Rel. Pos. (0–1)">
+                                <NumberInput
+                                  step="0.05"
+                                  min="0"
+                                  max="1"
+                                  value={plot.label_pos}
+                                  onChange={e => {
+                                    const v = parseFloat(e.target.value)
+                                    onUpdate('label_pos', Number.isNaN(v) ? 0.6 : Math.max(0, Math.min(1, v)))
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                              </Field>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-raised/20 p-2.5 rounded-xl border border-line/40">
+                              <Field label="Positionierung">
+                                <select
+                                  value={labelAnchor}
+                                  onChange={e => onUpdate('label_anchor', e.target.value)}
+                                  className="w-full h-8 px-2 bg-panel border border-line rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                                >
+                                  {PLOT_LABEL_ANCHOR_OPTIONS.map(opt => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                  ))}
+                                  {isCustomAnchor && labelAnchor && (
+                                    <option value={labelAnchor}>{labelAnchor} (Benutzerdefiniert)</option>
+                                  )}
+                                </select>
+                              </Field>
+                              <Field label="Schriftgröße">
+                                <select
+                                  value={labelFontSize}
+                                  onChange={e => onUpdate('label_font_size', e.target.value)}
+                                  className="w-full h-8 px-2 bg-panel border border-line rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                                >
+                                  {NODE_FONT_SIZES.map(opt => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                  ))}
+                                  {isCustomFont && labelFontSize && (
+                                    <option value={labelFontSize}>{labelFontSize} (Benutzerdefiniert)</option>
+                                  )}
+                                </select>
+                              </Field>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-3 bg-raised/20 p-2.5 rounded-xl border border-line/40">
+                              <Switch
+                                checked={labelSloped}
+                                onChange={(v: boolean) => onUpdate('label_sloped', v)}
+                                label="An Kurve neigen"
+                              />
+                              <div className="flex items-center gap-3">
+                                <Switch
+                                  checked={labelBgWhite}
+                                  onChange={(v: boolean) => onUpdate('label_bg_white', v)}
+                                  label="Weißer Hintergrund"
+                                />
+                                {labelBgWhite && (
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] uppercase tracking-wider text-ghost font-semibold whitespace-nowrap">Abstand (pt)</span>
+                                    <NumberInput
+                                      step="0.5"
+                                      min="0"
+                                      value={labelInnerSep}
+                                      onChange={e => {
+                                        const v = parseFloat(e.target.value)
+                                        onUpdate('label_inner_sep', Number.isNaN(v) ? 1.0 : Math.max(0, v))
+                                      }}
+                                      className="h-7 w-[74px] text-xs"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <Field label="Zusätzliche TikZ-Optionen (optional)">
+                              <Input
+                                value={plot.label_custom_style ?? ''}
+                                onChange={e => onUpdate('label_custom_style', e.target.value)}
+                                placeholder="z. B. yshift=2pt, text=red"
+                                className="h-8 text-xs font-mono"
+                              />
+                            </Field>
+                          </div>
+                        )}
                       </div>
-                      <Field label="Node-Style (LaTeX)"><Input value={plot.label_style} onChange={e => onUpdate('label_style', e.target.value)} className="h-8 text-xs font-mono" /></Field>
-                    </div>
-                  )}
+                    )
+                  })()}
 
                   {subTab === 'shades' && (
                     <div className="space-y-3">
                       <Button onClick={addShade} className="w-full py-1.5 bg-raised hover:bg-overlay text-caption tracking-wider text-ink border border-line/50">Fläche +</Button>
-                      {plot.shades.map((sh, j) => (
-                        <div key={j} className="bg-raised/30 p-3 rounded-xl border border-line/40 space-y-2">
-                          <div className="flex-label-row">
-                            <span className="text-caption tracking-widest">Fläche {j + 1}</span>
-                            <button onClick={() => removeShade(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
+                      {plot.shades.map((sh, j) => {
+                        const isCollapsed = !!collapsedShades[j]
+                        const aDisp = String(sh.a ?? config.xmin).replace('.', ',')
+                        const bDisp = String(sh.b ?? config.xmax).replace('.', ',')
+                        const alphaPct = Math.round((Number.isNaN(Number(sh.alpha)) ? 0.5 : Math.max(0, Math.min(1, Number(sh.alpha)))) * 100)
+                        return (
+                          <div key={j} className={`bg-raised/30 rounded-xl border border-line/40 overflow-hidden transition-opacity ${sh.show ? '' : 'opacity-65'}`}>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleShadeCollapse(j)}
+                              onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && toggleShadeCollapse(j)}
+                              className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-raised/40 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCollapsed ? <ChevronRight size={13} className="text-ghost shrink-0" /> : <ChevronDown size={13} className="text-primary shrink-0" />}
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                                  style={{ backgroundColor: resolveDisplayHex(sh.fill) }}
+                                />
+                                <span className="text-caption tracking-widest shrink-0">Fläche {j + 1}</span>
+                                {isCollapsed && (
+                                  <span className="text-[11px] text-ghost truncate">
+                                    [{aDisp}; {bDisp}] · {alphaPct} %{sh.pattern && sh.pattern !== 'none' ? ` · ${sh.pattern}` : ''}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
+                                <Switch checked={sh.show} onChange={(v: boolean) => updateShade(j, 'show', v)} className="scale-90 origin-right" />
+                                <button onClick={() => removeShade(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
+                              </div>
+                            </div>
+                            {!isCollapsed && (
+                              <div className="px-3 pb-3 pt-2 border-t border-line/30 space-y-2.5">
+                                <div className="grid grid-cols-2 gap-2">
+                                  <Field label="a"><NumberInput step="0.1" value={sh.a ?? config.xmin} onChange={e => updateShade(j, 'a', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
+                                  <Field label="b"><NumberInput step="0.1" value={sh.b ?? config.xmax} onChange={e => updateShade(j, 'b', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
+                                </div>
+                                <ShadeStyleEditor
+                                  fill={sh.fill}
+                                  alpha={sh.alpha}
+                                  pattern={sh.pattern}
+                                  patternDistance={sh.pattern_distance}
+                                  draw={sh.draw}
+                                  drawShow={sh.draw_show}
+                                  drawColor={sh.draw_color}
+                                  onChangeFill={v => updateShade(j, 'fill', v)}
+                                  onChangeAlpha={v => updateShade(j, 'alpha', v)}
+                                  onChangePattern={v => updateShade(j, 'pattern', v)}
+                                  onChangePatternDistance={v => updateShade(j, 'pattern_distance', v)}
+                                  onChangeDrawShow={v => updateShade(j, 'draw_show', v)}
+                                  onChangeDrawColor={v => updateShade(j, 'draw_color', v)}
+                                />
+                                <IntegralHelper func={plot.func} a={sh.a ?? config.xmin} b={sh.b ?? config.xmax} />
+                              </div>
+                            )}
                           </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Field label="a"><NumberInput step="0.1" value={sh.a ?? config.xmin} onChange={e => updateShade(j, 'a', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="b"><NumberInput step="0.1" value={sh.b ?? config.xmax} onChange={e => updateShade(j, 'b', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="Füllung"><Input value={sh.fill} onChange={e => updateShade(j, 'fill', e.target.value)} className="h-7 text-xs" /></Field>
-                            <PatternSel value={sh.pattern} onChange={v => updateShade(j, 'pattern', v)} />
-                            <Field label="Alpha"><NumberInput step="0.1" min="0" max="1" value={sh.alpha} onChange={e => updateShade(j, 'alpha', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="Rand"><Input value={sh.draw} onChange={e => updateShade(j, 'draw', e.target.value)} className="h-7 text-xs" /></Field>
-                          </div>
-                          <IntegralHelper func={plot.func} a={sh.a ?? config.xmin} b={sh.b ?? config.xmax} />
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   )}
 
                   {subTab === 'betweens' && (
                     <div className="space-y-3">
                       <Button onClick={addBetween} disabled={others.length === 0} className="w-full py-1.5 bg-raised hover:bg-overlay text-caption tracking-wider disabled:opacity-30 text-ink border border-line/50">Zwischen-Fläche +</Button>
-                      {plot.betweens.map((bt, j) => (
-                        <div key={j} className="bg-raised/30 p-3 rounded-xl border border-line/40 space-y-2">
-                          <div className="flex-label-row">
-                            <span className="text-caption tracking-widest">Zw.-Fläche {j + 1}</span>
-                            <button onClick={() => removeBetween(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
+                      {plot.betweens.map((bt, j) => {
+                        const isCollapsed = !!collapsedBetweens[j]
+                        const aDisp = String(bt.a ?? config.xmin).replace('.', ',')
+                        const bDisp = String(bt.b ?? config.xmax).replace('.', ',')
+                        const alphaPct = Math.round((Number.isNaN(Number(bt.alpha ?? 0.5)) ? 0.5 : Math.max(0, Math.min(1, Number(bt.alpha ?? 0.5)))) * 100)
+                        return (
+                          <div key={j} className={`bg-raised/30 rounded-xl border border-line/40 overflow-hidden transition-opacity ${bt.show ? '' : 'opacity-65'}`}>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleBetweenCollapse(j)}
+                              onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && toggleBetweenCollapse(j)}
+                              className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-raised/40 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCollapsed ? <ChevronRight size={13} className="text-ghost shrink-0" /> : <ChevronDown size={13} className="text-primary shrink-0" />}
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                                  style={{ backgroundColor: resolveDisplayHex(bt.fill) }}
+                                />
+                                <span className="text-caption tracking-widest shrink-0">Zw.-Fläche {j + 1}</span>
+                                {isCollapsed && (
+                                  <span className="text-[11px] text-ghost truncate">
+                                    Plot {bt.other_index + 1} · [{aDisp}; {bDisp}] · {alphaPct} %
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
+                                <Switch checked={bt.show} onChange={(v: boolean) => updateBetween(j, 'show', v)} className="scale-90 origin-right" />
+                                <button onClick={() => removeBetween(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
+                              </div>
+                            </div>
+                            {!isCollapsed && (
+                              <div className="px-3 pb-3 pt-2 border-t border-line/30 space-y-2.5">
+                                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                                  <Field label="Gegen Plot" className="sm:col-span-2">
+                                    <select value={bt.other_index} onChange={e => updateBetween(j, 'other_index', parseInt(e.target.value))}
+                                      className="w-full px-2 py-1 bg-canvas border border-line rounded-md text-metadata text-ink focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer h-7">
+                                      {others.map(p => <option key={p.idx} value={p.idx}>Plot {p.idx + 1}: {p.func || '(leer)'}</option>)}
+                                    </select>
+                                  </Field>
+                                  <Field label="a"><NumberInput step="0.1" value={bt.a ?? config.xmin} onChange={e => updateBetween(j, 'a', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
+                                  <Field label="b"><NumberInput step="0.1" value={bt.b ?? config.xmax} onChange={e => updateBetween(j, 'b', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
+                                </div>
+                                <ShadeStyleEditor
+                                  fill={bt.fill}
+                                  alpha={bt.alpha ?? 0.5}
+                                  pattern={bt.pattern}
+                                  patternDistance={bt.pattern_distance}
+                                  draw={bt.draw}
+                                  drawShow={bt.draw_show}
+                                  drawColor={bt.draw_color}
+                                  onChangeFill={v => updateBetween(j, 'fill', v)}
+                                  onChangeAlpha={v => updateBetween(j, 'alpha', v)}
+                                  onChangePattern={v => updateBetween(j, 'pattern', v)}
+                                  onChangePatternDistance={v => updateBetween(j, 'pattern_distance', v)}
+                                  onChangeDrawShow={v => updateBetween(j, 'draw_show', v)}
+                                  onChangeDrawColor={v => updateBetween(j, 'draw_color', v)}
+                                />
+                                <IntegralHelper
+                                  func={`abs((${plot.func}) - (${config.plots[bt.other_index]?.func || '0'}))`}
+                                  a={bt.a ?? config.xmin}
+                                  b={bt.b ?? config.xmax}
+                                />
+                              </div>
+                            )}
                           </div>
-                          <Field label="Gegen Plot">
-                            <select value={bt.other_index} onChange={e => updateBetween(j, 'other_index', parseInt(e.target.value))}
-                              className="w-full px-2 py-1 bg-canvas border border-line rounded-md text-metadata text-ink focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer h-7">
-                              {others.map(p => <option key={p.idx} value={p.idx}>Plot {p.idx + 1}: {p.func || '(leer)'}</option>)}
-                            </select>
-                          </Field>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Field label="a"><NumberInput step="0.1" value={bt.a ?? config.xmin} onChange={e => updateBetween(j, 'a', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="b"><NumberInput step="0.1" value={bt.b ?? config.xmax} onChange={e => updateBetween(j, 'b', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="Füllung"><Input value={bt.fill} onChange={e => updateBetween(j, 'fill', e.target.value)} className="h-7 text-xs" /></Field>
-                            <PatternSel value={bt.pattern} onChange={v => updateBetween(j, 'pattern', v)} />
-                            <Field label="Alpha"><NumberInput step="0.1" min="0" max="1" value={bt.alpha ?? 0.5} onChange={e => { const v = parseFloat(e.target.value); updateBetween(j, 'alpha', Number.isNaN(v) ? 0.5 : Math.max(0, Math.min(1, v))) }} className="h-7 text-xs" /></Field>
-                            <Field label="Rand"><Input value={bt.draw ?? 'none'} onChange={e => updateBetween(j, 'draw', e.target.value)} className="h-7 text-xs" /></Field>
-                          </div>
-                          <IntegralHelper
-                            func={`abs((${plot.func}) - (${config.plots[bt.other_index]?.func || '0'}))`}
-                            a={bt.a ?? config.xmin}
-                            b={bt.b ?? config.xmax}
-                          />
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   )}
 
                   {subTab === 'slopes' && (
                     <div className="space-y-3">
                       <Button onClick={addSlope} className="w-full py-1.5 bg-raised hover:bg-overlay text-caption tracking-wider text-ink border border-line/50">Steigungsdreieck +</Button>
-                      {plot.slopes.map((sl, j) => (
-                        <div key={j} className="bg-raised/30 p-3 rounded-xl border border-line/40 space-y-2">
-                          <div className="flex-label-row">
-                            <span className="text-caption tracking-widest">Dreieck {j + 1}</span>
-                            <button onClick={() => removeSlope(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
-                          </div>
-                          <div className="grid grid-cols-3 gap-2">
-                            <Field label="x0"><NumberInput step="0.5" value={sl.x0} onChange={e => updateSlope(j, 'x0', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="dx"><NumberInput step="0.5" value={sl.dx} onChange={e => updateSlope(j, 'dx', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="Stil"><Input value={sl.style} onChange={e => updateSlope(j, 'style', e.target.value)} className="h-7 text-xs font-mono" /></Field>
-                          </div>
-                          <div className="flex items-center justify-between pt-1">
-                            <Switch checked={sl.label_show ?? true} onChange={(v: boolean) => updateSlope(j, 'label_show', v)} label="Beschriftung anzeigen" />
-                          </div>
-                          {(sl.label_show ?? true) && (
-                            <div className="grid grid-cols-3 gap-2 pt-1">
-                              <Field label="Label Δx (LaTeX)"><Input value={sl.label_x ?? '$\\Delta x$'} onChange={e => updateSlope(j, 'label_x', e.target.value)} placeholder="z. B. $\Delta x$" className="h-7 text-xs font-mono" /></Field>
-                              <Field label="Label Δy (LaTeX)"><Input value={sl.label_y ?? '$\\Delta y$'} onChange={e => updateSlope(j, 'label_y', e.target.value)} placeholder="z. B. $\Delta y$" className="h-7 text-xs font-mono" /></Field>
-                              <Field label="Label-Stil"><Input value={sl.label_style ?? 'font=\\scriptsize'} onChange={e => updateSlope(j, 'label_style', e.target.value)} placeholder="font=\scriptsize" className="h-7 text-xs font-mono" /></Field>
+                      {plot.slopes.map((sl, j) => {
+                        const isCollapsed = !!collapsedSlopes[j]
+                        const slColor = sl.color || '#1e293b'
+                        return (
+                          <div key={j} className={`bg-raised/30 rounded-xl border border-line/40 overflow-hidden transition-opacity ${sl.show ? '' : 'opacity-65'}`}>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleSlopeCollapse(j)}
+                              onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && toggleSlopeCollapse(j)}
+                              className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-raised/40 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCollapsed ? <ChevronRight size={13} className="text-ghost shrink-0" /> : <ChevronDown size={13} className="text-primary shrink-0" />}
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                                  style={{ backgroundColor: resolveDisplayHex(slColor, '#1e293b') }}
+                                />
+                                <span className="text-caption tracking-widest shrink-0">Dreieck {j + 1}</span>
+                                {isCollapsed && (
+                                  <span className="text-[11px] text-ghost truncate">
+                                    x₀ = {String(sl.x0).replace('.', ',')} · Δx = {String(sl.dx).replace('.', ',')}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
+                                <Switch checked={sl.show} onChange={(v: boolean) => updateSlope(j, 'show', v)} className="scale-90 origin-right" />
+                                <button onClick={() => removeSlope(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      ))}
+                            {!isCollapsed && (
+                              <div className="px-3 pb-3 pt-2 border-t border-line/30 space-y-2.5">
+                                <div className="grid grid-cols-2 gap-2">
+                                  <Field label="x0"><NumberInput step="0.5" value={sl.x0} onChange={e => updateSlope(j, 'x0', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
+                                  <Field label="dx"><NumberInput step="0.5" value={sl.dx} onChange={e => updateSlope(j, 'dx', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
+                                </div>
+                                <StrokeStyleBar
+                                  color={slColor}
+                                  lineWidth={sl.line_width || 'thick'}
+                                  lineStyle={sl.line_style || 'solid'}
+                                  onChangeColor={v => updateSlope(j, 'color', v)}
+                                  onChangeLineWidth={v => updateSlope(j, 'line_width', v)}
+                                  onChangeLineStyle={v => updateSlope(j, 'line_style', v)}
+                                />
+                                <Field label="Zusätzliche TikZ-Optionen (optional)">
+                                  <Input value={sl.custom_style ?? ''} onChange={e => updateSlope(j, 'custom_style', e.target.value)} placeholder="z. B. opacity=0.8" className="h-7 text-xs font-mono" />
+                                </Field>
+                                <div className="flex items-center justify-between pt-1">
+                                  <Switch checked={sl.label_show ?? true} onChange={(v: boolean) => updateSlope(j, 'label_show', v)} label="Beschriftung anzeigen" />
+                                </div>
+                                {(sl.label_show ?? true) && (
+                                  <div className="grid grid-cols-3 gap-2 pt-1">
+                                    <Field label="Label Δx (LaTeX)"><Input value={sl.label_x ?? '$\\Delta x$'} onChange={e => updateSlope(j, 'label_x', e.target.value)} placeholder="z. B. $\Delta x$" className="h-7 text-xs font-mono" /></Field>
+                                    <Field label="Label Δy (LaTeX)"><Input value={sl.label_y ?? '$\\Delta y$'} onChange={e => updateSlope(j, 'label_y', e.target.value)} placeholder="z. B. $\Delta y$" className="h-7 text-xs font-mono" /></Field>
+                                    <Field label="Label-Stil"><Input value={sl.label_style ?? 'font=\\scriptsize'} onChange={e => updateSlope(j, 'label_style', e.target.value)} placeholder="font=\scriptsize" className="h-7 text-xs font-mono" /></Field>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
                   )}
 
                   {subTab === 'tangents' && (
                     <div className="space-y-3">
                       <Button onClick={addTangent} className="w-full py-1.5 bg-raised hover:bg-overlay text-caption tracking-wider text-ink border border-line/50">Tangente/Normale +</Button>
-                      {(plot.tangents ?? []).map((ta, j) => (
-                        <div key={j} className="bg-raised/30 p-3 rounded-xl border border-line/40 space-y-2">
-                          <div className="flex-label-row">
-                            <div className="flex items-center gap-2">
-                              <span className="text-caption tracking-widest">{ta.is_normal ? 'Normale' : 'Tangente'} {j + 1}</span>
-                              <Switch checked={ta.is_normal} onChange={(v: boolean) => updateTangent(j, 'is_normal', v)} label="Ist Normale" className="scale-75 origin-left" />
+                      {(plot.tangents ?? []).map((ta, j) => {
+                        const isCollapsed = !!collapsedTangents[j]
+                        const taColor = ta.color || '#ef4444'
+                        return (
+                          <div key={j} className={`bg-raised/30 rounded-xl border border-line/40 overflow-hidden transition-opacity ${ta.show ? '' : 'opacity-65'}`}>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleTangentCollapse(j)}
+                              onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && toggleTangentCollapse(j)}
+                              className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-raised/40 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCollapsed ? <ChevronRight size={13} className="text-ghost shrink-0" /> : <ChevronDown size={13} className="text-primary shrink-0" />}
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                                  style={{ backgroundColor: resolveDisplayHex(taColor, '#ef4444') }}
+                                />
+                                <span className="text-caption tracking-widest shrink-0">{ta.is_normal ? 'Normale' : 'Tangente'} {j + 1}</span>
+                                {isCollapsed && (
+                                  <span className="text-[11px] text-ghost truncate">
+                                    x₀ = {String(ta.x0).replace('.', ',')}{ta.label_show && ta.label_text ? ` · ${ta.label_text}` : ''}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
+                                <Switch checked={ta.show} onChange={(v: boolean) => updateTangent(j, 'show', v)} className="scale-90 origin-right" />
+                                <button onClick={() => removeTangent(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
+                              </div>
                             </div>
-                            <button onClick={() => removeTangent(j)} className="text-caption text-red-400/60 hover:text-red-400 p-1 cursor-pointer">Löschen</button>
+                            {!isCollapsed && (
+                              <div className="px-3 pb-3 pt-2 border-t border-line/30 space-y-2.5">
+                                <div className="grid grid-cols-3 gap-2">
+                                  <Field label="x0"><NumberInput step="0.5" value={ta.x0} onChange={e => updateTangent(j, 'x0', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
+                                  <Field label="Von x (opt.)"><NumberInput step="0.5" value={ta.xmin ?? ''} onChange={e => updateTangent(j, 'xmin', e.target.value ? parseFloat(e.target.value) : null)} className="h-7 text-xs" placeholder="Auto" /></Field>
+                                  <Field label="Bis x (opt.)"><NumberInput step="0.5" value={ta.xmax ?? ''} onChange={e => updateTangent(j, 'xmax', e.target.value ? parseFloat(e.target.value) : null)} className="h-7 text-xs" placeholder="Auto" /></Field>
+                                </div>
+                                <StrokeStyleBar
+                                  color={taColor}
+                                  lineWidth={ta.line_width || 'thick'}
+                                  lineStyle={ta.line_style || 'solid'}
+                                  onChangeColor={v => updateTangent(j, 'color', v)}
+                                  onChangeLineWidth={v => updateTangent(j, 'line_width', v)}
+                                  onChangeLineStyle={v => updateTangent(j, 'line_style', v)}
+                                />
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+                                  <Switch checked={ta.is_normal} onChange={(v: boolean) => updateTangent(j, 'is_normal', v)} label="Ist Normale" />
+                                  <div className="flex items-center gap-2 flex-1 min-w-[160px]">
+                                    <Switch checked={ta.label_show} onChange={(v: boolean) => updateTangent(j, 'label_show', v)} label="Label" />
+                                    {ta.label_show && <Input value={ta.label_text} onChange={e => updateTangent(j, 'label_text', e.target.value)} className="h-7 text-xs flex-1" placeholder="Label Text" />}
+                                  </div>
+                                </div>
+                                <Field label="Zusätzliche TikZ-Optionen (optional)">
+                                  <Input value={ta.custom_style ?? ''} onChange={e => updateTangent(j, 'custom_style', e.target.value)} placeholder="z. B. opacity=0.8" className="h-7 text-xs font-mono" />
+                                </Field>
+                                <Button onClick={() => copyTangentToPlot(j)} className="w-full py-1 bg-primary/20 hover:bg-primary/40 text-[9px] font-bold uppercase text-primary border border-primary/20 flex items-center justify-center gap-1 mt-1">
+                                  <Copy size={10} /> Als Plot kopieren (Manuell editieren)
+                                </Button>
+                              </div>
+                            )}
                           </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Field label="x0"><NumberInput step="0.5" value={ta.x0} onChange={e => updateTangent(j, 'x0', parseFloat(e.target.value))} className="h-7 text-xs" /></Field>
-                            <Field label="Stil"><Input value={ta.style} onChange={e => updateTangent(j, 'style', e.target.value)} className="h-7 text-xs font-mono" /></Field>
-                            <Field label="Von x (opt.)"><NumberInput step="0.5" value={ta.xmin ?? ''} onChange={e => updateTangent(j, 'xmin', e.target.value ? parseFloat(e.target.value) : null)} className="h-7 text-xs" placeholder="Auto" /></Field>
-                            <Field label="Bis x (opt.)"><NumberInput step="0.5" value={ta.xmax ?? ''} onChange={e => updateTangent(j, 'xmax', e.target.value ? parseFloat(e.target.value) : null)} className="h-7 text-xs" placeholder="Auto" /></Field>
-                          </div>
-                          <div className="flex items-center gap-4 pt-1">
-                            <Switch checked={ta.label_show} onChange={(v: boolean) => updateTangent(j, 'label_show', v)} label="Label" />
-                            {ta.label_show && <Input value={ta.label_text} onChange={e => updateTangent(j, 'label_text', e.target.value)} className="h-7 text-xs flex-1" placeholder="Label Text" />}
-                          </div>
-                          <Button onClick={() => copyTangentToPlot(j)} className="w-full py-1 bg-primary/20 hover:bg-primary/40 text-[9px] font-bold uppercase text-primary border border-primary/20 flex items-center justify-center gap-1 mt-1">
-                            <Copy size={10} /> Als Plot kopieren (Manuell editieren)
-                          </Button>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   )}
                 </div>
