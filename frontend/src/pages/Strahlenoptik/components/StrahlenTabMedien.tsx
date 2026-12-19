@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import React from 'react'
+import React, { useState } from 'react'
 import { Plus, ChevronDown, ChevronRight, Trash2, GripVertical } from 'lucide-react'
 import { Button, Input, Label, Slider, NumberInput } from '../../../components/ui'
 import { SecHead, Chk } from '../utilsStrahlen'
@@ -30,6 +30,7 @@ export const StrahlenTabMedien = ({
   setDragType,
   hasRefractionAreas
 }: StrahlenTabMedienProps) => {
+  const [activeDragHandle, setActiveDragHandle] = useState<string | null>(null)
 
   const updateArea: StrahlenAreaUpdater = (ai, key, value) => {
     const next = [...config.refraction_areas]
@@ -192,13 +193,21 @@ export const StrahlenTabMedien = ({
                         </button>
                       </div>
                       <div className="space-y-2">
-                        {area.nodes.map((node, ni) => (
-                          <div 
-                            key={ni} 
-                            draggable
-                            onDragStart={(e) => onNodeDragStart(e, ai, ni)}
+                        {area.nodes.map((node, ni) => {
+                          const handleKey = `area-${ai}-${ni}`
+                          return (
+                          <div
+                            key={ni}
+                            draggable={activeDragHandle === handleKey}
+                            onDragStart={(e) => {
+                              if (activeDragHandle !== handleKey) {
+                                e.preventDefault()
+                                return
+                              }
+                              onNodeDragStart(e, ai, ni)
+                            }}
                             onDragOver={(e) => onNodeDragOver(e, ai, ni)}
-                            onDragEnd={() => { setDraggedIdx(null); setDragType(null); }}
+                            onDragEnd={() => { setActiveDragHandle(null); setDraggedIdx(null); setDragType(null); }}
                             className={`bg-panel/60 rounded-lg p-3 space-y-3 border transition-all ${
                               draggedIdx === ni && dragType === `area-${ai}`
                                 ? 'border-primary border-dashed opacity-50 scale-95'
@@ -207,7 +216,12 @@ export const StrahlenTabMedien = ({
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <div className="cursor-grab active:cursor-grabbing text-ghost hover:text-muted">
+                                <div
+                                  onPointerDown={() => setActiveDragHandle(handleKey)}
+                                  onPointerUp={() => setActiveDragHandle(null)}
+                                  title="Ziehen, um Reihenfolge zu ändern"
+                                  className="cursor-grab active:cursor-grabbing text-ghost hover:text-muted p-0.5 -ml-0.5 rounded touch-none"
+                                >
                                   <GripVertical size={14} />
                                 </div>
                                 <span className="text-metadata">P{ni + 1}</span>
@@ -258,7 +272,8 @@ export const StrahlenTabMedien = ({
                               )}
                             </div>
                           </div>
-                        ))}
+                          )
+                        })}
                       </div>
                     </div>
                   )}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import React from 'react'
+import React, { useState } from 'react'
 import { Plus, ChevronDown, ChevronRight, Trash2, GripVertical } from 'lucide-react'
 import { Button, Input, Label, Slider, NumberInput } from '../../../components/ui'
 import { SecHead, Chk } from '../utilsStrahlen'
@@ -28,6 +28,7 @@ export const StrahlenTabHindernisse = ({
   dragType,
   setDragType
 }: StrahlenTabHindernisseProps) => {
+  const [activeDragHandle, setActiveDragHandle] = useState<string | null>(null)
 
   const updateBarrier: StrahlenBarrierUpdater = (bi, key, value) => {
     const next = [...config.barriers]
@@ -161,13 +162,21 @@ export const StrahlenTabHindernisse = ({
                   </div>
 
                   <div className="space-y-2">
-                    {barrier.nodes.map((node, ni) => (
-                      <div 
-                        key={ni} 
-                        draggable
-                        onDragStart={(e) => onNodeDragStart(e, bi, ni)}
+                    {barrier.nodes.map((node, ni) => {
+                      const handleKey = `barrier-${bi}-${ni}`
+                      return (
+                      <div
+                        key={ni}
+                        draggable={activeDragHandle === handleKey}
+                        onDragStart={(e) => {
+                          if (activeDragHandle !== handleKey) {
+                            e.preventDefault()
+                            return
+                          }
+                          onNodeDragStart(e, bi, ni)
+                        }}
                         onDragOver={(e) => onNodeDragOver(e, bi, ni)}
-                        onDragEnd={() => { setDraggedIdx(null); setDragType(null); }}
+                        onDragEnd={() => { setActiveDragHandle(null); setDraggedIdx(null); setDragType(null); }}
                         className={`bg-panel/60 rounded-lg p-3 space-y-3 border transition-all ${
                           draggedIdx === ni && dragType === `barrier-${bi}`
                             ? 'border-primary border-dashed opacity-50 scale-95'
@@ -176,7 +185,12 @@ export const StrahlenTabHindernisse = ({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <div className="cursor-grab active:cursor-grabbing text-ghost hover:text-muted">
+                            <div
+                              onPointerDown={() => setActiveDragHandle(handleKey)}
+                              onPointerUp={() => setActiveDragHandle(null)}
+                              title="Ziehen, um Reihenfolge zu ändern"
+                              className="cursor-grab active:cursor-grabbing text-ghost hover:text-muted p-0.5 -ml-0.5 rounded touch-none"
+                            >
                               <GripVertical size={14} />
                             </div>
                             <span className="text-metadata">P{ni + 1}</span>
@@ -235,7 +249,8 @@ export const StrahlenTabHindernisse = ({
                           </div>
                         )}
                       </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               </div>
