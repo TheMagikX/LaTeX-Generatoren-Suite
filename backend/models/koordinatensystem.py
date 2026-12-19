@@ -10,8 +10,23 @@ class ShadeConfig(BaseModel):
     b: Optional[float] = None
     fill: str = "blue!35"
     pattern: str = "none"
+    pattern_distance: float = 3.0
     alpha: float = 0.5
     draw: str = "none"
+    draw_show: bool = False
+    draw_color: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_draw(cls, values: dict):
+        if isinstance(values, dict):
+            raw_draw = values.get("draw")
+            if raw_draw and isinstance(raw_draw, str) and raw_draw.strip().lower() != "none":
+                if "draw_show" not in values:
+                    values["draw_show"] = True
+                if "draw_color" not in values:
+                    values["draw_color"] = raw_draw.strip()
+        return values
 
 class BetweenConfig(BaseModel):
     show: bool = False
@@ -20,8 +35,23 @@ class BetweenConfig(BaseModel):
     b: Optional[float] = None
     fill: str = "blue!35"
     pattern: str = "none"
+    pattern_distance: float = 3.0
     alpha: float = 0.5
     draw: str = "none"
+    draw_show: bool = False
+    draw_color: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_draw(cls, values: dict):
+        if isinstance(values, dict):
+            raw_draw = values.get("draw")
+            if raw_draw and isinstance(raw_draw, str) and raw_draw.strip().lower() != "none":
+                if "draw_show" not in values:
+                    values["draw_show"] = True
+                if "draw_color" not in values:
+                    values["draw_color"] = raw_draw.strip()
+        return values
 
 class SlopeConfig(BaseModel):
     show: bool = True
@@ -54,13 +84,77 @@ class PlotConfig(BaseModel):
     settings: Optional[str] = None
     xmin: Optional[float] = None
     xmax: Optional[float] = None
+    label_show: bool = False
     label_text: Optional[str] = None
     label_pos: float = 0.6
+    label_anchor: str = "above"
+    label_sloped: bool = True
+    label_font_size: str = r"\small"
+    label_bg_white: bool = True
+    label_inner_sep: float = 1.0
+    label_custom_style: str = ""
     label_style: str = r"above, sloped, font=\small, fill=white, inner sep=1pt"
     shades: List[ShadeConfig] = []
     betweens: List[BetweenConfig] = []
     slopes: List[SlopeConfig] = []
     tangents: List[TangentConfig] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_plot_label(cls, values: dict):
+        if isinstance(values, dict):
+            if "label_show" not in values:
+                raw_text = values.get("label_text")
+                values["label_show"] = bool(raw_text and str(raw_text).strip())
+
+            raw_style = values.get("label_style")
+            if raw_style and isinstance(raw_style, str):
+                tokens = [t.strip() for t in raw_style.split(",") if t.strip()]
+                known_anchors = {
+                    "center", "north", "south", "east", "west",
+                    "north east", "north west", "south east", "south west",
+                    "above", "below", "left", "right",
+                    "above left", "above right", "below left", "below right",
+                }
+                custom = []
+                saw_sloped = False
+                saw_fill_white = False
+                for t in tokens:
+                    t_low = t.lower()
+                    if t_low in known_anchors:
+                        if "label_anchor" not in values:
+                            values["label_anchor"] = t_low
+                    elif t_low.startswith("anchor="):
+                        if "label_anchor" not in values:
+                            values["label_anchor"] = t.split("=", 1)[1].strip()
+                    elif t_low == "sloped":
+                        saw_sloped = True
+                    elif t_low.startswith("font="):
+                        if "label_font_size" not in values:
+                            values["label_font_size"] = t.split("=", 1)[1].strip()
+                    elif t_low == "fill=white":
+                        saw_fill_white = True
+                    elif t_low == "fill=none":
+                        if "label_bg_white" not in values:
+                            values["label_bg_white"] = False
+                    elif t_low.startswith("inner sep="):
+                        val_str = t.split("=", 1)[1].strip()
+                        if val_str.lower().endswith("pt"):
+                            val_str = val_str[:-2].strip()
+                        try:
+                            if "label_inner_sep" not in values:
+                                values["label_inner_sep"] = float(val_str)
+                        except ValueError:
+                            custom.append(t)
+                    else:
+                        custom.append(t)
+                if "label_sloped" not in values:
+                    values["label_sloped"] = saw_sloped
+                if "label_bg_white" not in values:
+                    values["label_bg_white"] = saw_fill_white
+                if "label_custom_style" not in values and custom:
+                    values["label_custom_style"] = ", ".join(custom)
+        return values
 
 class CSVPlotConfig(BaseModel):
     show: bool = True

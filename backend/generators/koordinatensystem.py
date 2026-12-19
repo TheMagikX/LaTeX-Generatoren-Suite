@@ -201,6 +201,104 @@ def _format_point_label_style(pt: PointConfig, pt_col: str) -> str:
         
     return ", ".join(parts)
 
+def _format_plot_label_style(p: PlotConfig) -> str:
+    parts = []
+    anchor = (p.label_anchor or "above").strip()
+    if anchor:
+        if "=" in anchor or anchor in {
+            "above", "below", "left", "right",
+            "above left", "above right", "below left", "below right",
+        }:
+            parts.append(anchor)
+        else:
+            parts.append(f"anchor={anchor}")
+
+    if p.label_sloped:
+        parts.append("sloped")
+
+    if p.label_font_size:
+        parts.append(f"font={p.label_font_size}")
+
+    if p.label_bg_white:
+        parts.append("fill=white")
+        inner_sep = p.label_inner_sep if p.label_inner_sep is not None else 1.0
+        parts.append(f"inner sep={inner_sep:g}pt")
+
+    if p.label_custom_style and p.label_custom_style.strip():
+        parts.append(p.label_custom_style.strip())
+
+    if not parts and p.label_style:
+        return p.label_style
+
+    return ", ".join(parts)
+
+
+_HEX_COLOR_RE = re.compile(r"^#([0-9a-fA-F]{6})$")
+
+
+def _resolve_shade_color(color_str: str, color_name: str) -> tuple[str, list[str]]:
+    c = (color_str or "").strip()
+    if not c or c.lower() == "none":
+        return "none", []
+    m = _HEX_COLOR_RE.match(c)
+    if m:
+        hex_val = m.group(1).upper()
+        return color_name, [rf"\definecolor{{{color_name}}}{{HTML}}{{{hex_val}}}"]
+    if c.lower().startswith("hexcol="):
+        hex_val = c.split("=", 1)[1].strip().upper()
+        if re.match(r"^[0-9A-F]{6}$", hex_val):
+            return color_name, [rf"\definecolor{{{color_name}}}{{HTML}}{{{hex_val}}}"]
+    return c, []
+
+
+def _format_pattern_option(pattern: str, distance: float, color_token: str) -> str:
+    pat = (pattern or "none").strip()
+    if not pat or pat.lower() == "none":
+        return ""
+    dist = max(0.2, float(distance if distance is not None else 3.0))
+    dist_str = f"{dist:g}pt"
+    pat_map = {
+        "north east lines": f"{{Lines[angle=45, distance={dist_str}]}}",
+        "north west lines": f"{{Lines[angle=-45, distance={dist_str}]}}",
+        "horizontal lines": f"{{Lines[angle=0, distance={dist_str}]}}",
+        "vertical lines": f"{{Lines[angle=90, distance={dist_str}]}}",
+        "dots": f"{{Dots[distance={dist_str}]}}",
+        "crosshatch": f"{{Hatch[angle=45, distance={dist_str}]}}",
+        "grid": f"{{Hatch[angle=0, distance={dist_str}]}}",
+    }
+    meta_spec = pat_map.get(pat.lower())
+    color_part = f", pattern color={color_token}" if color_token and color_token != "none" else ""
+    if meta_spec:
+        return f", pattern={meta_spec}{color_part}"
+    return f", pattern={pat}{color_part}"
+
+
+def _format_shade_style_and_defs(s, prefix: str) -> tuple[str, list[str]]:
+    defs: list[str] = []
+    fill_token, fill_defs = _resolve_shade_color(s.fill, f"{prefix}fill")
+    defs.extend(fill_defs)
+
+    draw_show = bool(getattr(s, "draw_show", False))
+    raw_draw_legacy = (getattr(s, "draw", "none") or "none").strip()
+    raw_draw_color = getattr(s, "draw_color", None)
+
+    if draw_show or (raw_draw_legacy.lower() != "none" and not ("draw_show" in s.model_fields_set)):
+        if raw_draw_color and raw_draw_color.strip() and raw_draw_color.strip().lower() != "none":
+            draw_token, draw_defs = _resolve_shade_color(raw_draw_color, f"{prefix}draw")
+            defs.extend(draw_defs)
+        elif raw_draw_legacy.lower() != "none" and raw_draw_color is None and not draw_show:
+            draw_token, draw_defs = _resolve_shade_color(raw_draw_legacy, f"{prefix}draw")
+            defs.extend(draw_defs)
+        else:
+            draw_token = fill_token
+    else:
+        draw_token = "none"
+
+    pat_str = _format_pattern_option(s.pattern, getattr(s, "pattern_distance", 3.0), fill_token)
+    style = f"fill={fill_token}{pat_str}, draw={draw_token}, fill opacity={s.alpha}, forget plot"
+    return style, defs
+
+
 def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
     # --- PGFPLOTS CONSTRUCTION ---
 
@@ -373,8 +471,9 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
 
         curve_name = f"curve{i}"
         lbl_snip = ""
-        if p.label_text:
-            lbl_snip = rf" node[pos={p.label_pos}, {p.label_style}] {{{p.label_text}}}"
+        if p.label_show and p.label_text:
+            lbl_style = _format_plot_label_style(p)
+            lbl_snip = rf" node[pos={p.label_pos}, {lbl_style}] {{{p.label_text}}}"
 
         plot_style = _format_plot_style(p)
         curve_cmds.append(rf"\addplot[{plot_style}, name path={curve_name}, domain={px_min}:{px_max}, samples={cfg.samples}, restrict y to domain={cfg.ymin}:{cfg.ymax}] {{{p.func}}}{lbl_snip};")
@@ -386,12 +485,13 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
 
             a = s.a if s.a is not None else px_min
             b = s.b if s.b is not None else px_max
-            pat_str = f", pattern={s.pattern}" if s.pattern != "none" else ""
+            style_str, color_defs = _format_shade_style_and_defs(s, f"sh{i}x{j}")
 
             base = f"base{i}_{j}"
+            shade_under_cmds.extend(color_defs)
             shade_under_cmds += [
                 rf"\path[name path={base}] (axis cs:{px_min},0) -- (axis cs:{px_max},0);",
-                rf"\addplot[fill={s.fill}{pat_str}, draw={s.draw}, fill opacity={s.alpha}, forget plot] fill between[of={curve_name} and {base}, soft clip={{domain={a}:{b}}}];"
+                rf"\addplot[{style_str}] fill between[of={curve_name} and {base}, soft clip={{domain={a}:{b}}}];"
             ]
 
         # Between (Zwischen zwei Kurven)
@@ -406,10 +506,11 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
 
             val_a = b.a if b.a is not None else px_min
             val_b = b.b if b.b is not None else px_max
-            pat_str = f", pattern={b.pattern}" if b.pattern != "none" else ""
+            style_str, color_defs = _format_shade_style_and_defs(b, f"bt{i}x{j}")
 
+            shade_between_cmds.extend(color_defs)
             shade_between_cmds.append(
-                rf"\addplot[fill={b.fill}{pat_str}, draw={b.draw}, fill opacity={b.alpha}, forget plot] "
+                rf"\addplot[{style_str}] "
                 rf"fill between[of={curve_name} and curve{b.other_index}, soft clip={{domain={val_a}:{val_b}}}];"
             )
 

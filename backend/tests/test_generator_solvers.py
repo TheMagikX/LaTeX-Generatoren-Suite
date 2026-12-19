@@ -932,8 +932,8 @@ def test_koordinatensystem_between_validation_pattern_and_escaped_x():
     assert r"func_0(\x)=\x^2 + \x;" in latex
     assert r"\\x" not in latex
 
-    # P4A-08: Pattern wird übernommen und ungültige/ausgeblendete Zielkurven nicht referenziert
-    assert "pattern=north east lines" in latex
+    # P4A-08: Pattern wird übernommen (patterns.meta mit Linienabstand) und ungültige/ausgeblendete Zielkurven nicht referenziert
+    assert "pattern={Lines[angle=45, distance=3pt]}" in latex
     assert "fill between[of=curve0 and curve1" in latex
     assert "curve2" not in latex
     assert "curve-1" not in latex

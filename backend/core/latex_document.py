@@ -27,7 +27,7 @@ PGFPLOTS_FALLBACK_PACKAGES = (
     r"\pgfplotsset{compat=1.18}"
     r"\usepgfplotslibrary{fillbetween}"
     r"\usepackage{tikz}"
-    r"\usetikzlibrary{angles,quotes,intersections,decorations.softclip}"
+    r"\usetikzlibrary{angles,quotes,intersections,decorations.softclip,patterns,patterns.meta}"
     r"\usepackage{siunitx}"
     r"\sisetup{locale=DE}"
 )

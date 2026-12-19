@@ -1,0 +1,46 @@
+{
+  "xmin": -2.0,
+  "xmax": 5.0,
+  "ymin": -1.0,
+  "ymax": 6.0,
+  "width_cm": 12.0,
+  "samples": 200,
+  "plots": [
+    {
+      "show": true,
+      "func": "0.5*x^2",
+      "color": "#2563eb",
+      "line_width": "thick",
+      "line_style": "solid",
+      "label_show": true,
+      "label_text": "$f(x) = \\frac{1}{2}x^2$",
+      "label_pos": 0.65,
+      "label_anchor": "above left",
+      "label_sloped": true,
+      "label_font_size": "\\small",
+      "label_bg_white": true,
+      "label_inner_sep": 1.5,
+      "label_custom_style": ""
+    },
+    {
+      "show": true,
+      "func": "x + 1",
+      "color": "#ef4444",
+      "line_width": "thick",
+      "line_style": "dashed",
+      "label_show": false,
+      "label_text": "$g(x)$",
+      "label_pos": 0.5
+    },
+    {
+      "show": true,
+      "func": "2",
+      "color": "#10b981",
+      "line_width": "thick",
+      "line_style": "solid",
+      "label_text": "$h(x) = 2$",
+      "label_pos": 0.8,
+      "label_style": "below, font=\\footnotesize, fill=white, inner sep=2pt"
+    }
+  ]
+}
