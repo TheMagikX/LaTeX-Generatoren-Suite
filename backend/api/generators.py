@@ -14,7 +14,7 @@ from generators.glucksrad import generate_glucksrad_latex
 from models.geometrie import GeometrieConfig
 from generators.geometrie import generate_geometrie_latex, solve_triangle, solve_quadrilateral
 from models.optik import OptikConfig
-from generators.optik import generate_optik_latex, calculate_images
+from generators.optik import generate_optik_latex, calculate_images, calculate_telescope_metrics
 from models.flaschenzug import FlaschenzugConfig
 from generators.flaschenzug import generate_flaschenzug_latex
 from models.arbeitsblatt import ArbeitsblattConfig
@@ -191,7 +191,9 @@ def generate_optik(cfg: OptikConfig):
         for img in images
     ]
 
-    return {"latex": latex, "metrics": metrics}
+    telescope_metrics = calculate_telescope_metrics(cfg) if cfg.telescope_mode else None
+
+    return {"latex": latex, "metrics": metrics, "telescope_metrics": telescope_metrics}
 
 @router.post("/flaschenzug")
 def generate_flaschenzug(cfg: FlaschenzugConfig):

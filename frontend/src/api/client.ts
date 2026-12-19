@@ -12,7 +12,7 @@ import type { Config as KoordConfig } from '../pages/Koordinatensystem/typesKoor
 import type { Config3D } from '../pages/Koordinatensystem3D/typesKoord3D'
 import type { LatexImageConfig } from '../pages/LatexImage/typesLatexImage'
 import type { ErwartungshorizontConfig } from '../pages/Erwartungshorizont/typesErwartungshorizont'
-import type { ImageMetric, OptikConfig } from '../pages/Optik/typesOptik'
+import type { ImageMetric, OptikConfig, TelescopeMetrics } from '../pages/Optik/typesOptik'
 import type { SchaltplanConfig } from '../pages/Schaltplan/typesSchalt'
 import type { SitzplanRequest, SitzplanResponse } from '../pages/Sitzplan/typesSitz'
 import type { StatistikConfig, StatistikResult } from '../pages/Statistik/typesStatistik'
@@ -82,6 +82,7 @@ export interface BruchResponse extends LatexResponse {
 
 export interface OptikResponse extends LatexResponse {
   metrics: ImageMetric[]
+  telescope_metrics?: TelescopeMetrics | null
 }
 
 export interface GeoResponse extends LatexResponse {

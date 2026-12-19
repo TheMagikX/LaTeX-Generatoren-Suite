@@ -37,6 +37,8 @@ export interface OptikObject {
 export interface OptikConfig {
   telescope_mode: boolean
   alpha: number
+  show_telescope_intermediate_image?: boolean
+  show_telescope_angles?: boolean
   objects: OptikObject[]
   light_sources: LightSource[]
   lenses: LensConfig[]
@@ -59,6 +61,18 @@ export interface ImageMetric {
   g: number | null
   m: number | null
   virtual: boolean
+}
+
+export interface TelescopeMetrics {
+  telescope_type: 'kepler' | 'galilei' | 'other' | 'single_lens' | 'none'
+  f1?: number
+  f2?: number
+  distance?: number
+  afocal_distance?: number
+  is_afocal?: boolean
+  alpha_deg: number
+  alpha_out_deg?: number
+  magnification?: number
 }
 
 export type OptikSetter = <K extends keyof OptikConfig>(key: K, value: OptikConfig[K]) => void

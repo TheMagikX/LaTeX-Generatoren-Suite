@@ -60,6 +60,10 @@ class OptikConfig(BaseGeneratorConfig):
     """Fernrohr-Modus: Objekt liegt im Unendlichen (paralleles Strahlenbündel)."""
     alpha: float = 5.0
     """Sehwinkel/Eintrittswinkel in Grad (nur im Fernrohr-Modus)."""
+    show_telescope_intermediate_image: bool = True
+    """Zwischenbild-Pfeil in der Brennebene von L1 zeichnen (nur im Fernrohr-Modus)."""
+    show_telescope_angles: bool = True
+    """Winkelbögen für Eintritts- und Austrittswinkel (alpha, alpha') zeichnen."""
 
     # --- Gegenstände (Pfeile) ---
     objects: List[OptikObject] = Field(

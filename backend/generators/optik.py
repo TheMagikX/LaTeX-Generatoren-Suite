@@ -128,6 +128,52 @@ def calculate_images(cfg: OptikConfig, x_start: float = None, y_start: float = N
     return images
 
 
+def calculate_telescope_metrics(cfg: OptikConfig) -> Dict[str, Any]:
+    """
+    Berechnet Fernrohr-Kenngrößen (Typ, Brennweiten, Abstand, Winkelvergrößerung,
+    Austrittswinkel und Afokalitätsstatus) für ein Linsensystem im Fernrohr-Modus.
+    """
+    lenses = _sorted_lenses(cfg)
+    if not lenses:
+        return {"telescope_type": "none", "alpha_deg": cfg.alpha}
+
+    if len(lenses) == 1:
+        return {
+            "telescope_type": "single_lens",
+            "f1": lenses[0].f,
+            "alpha_deg": cfg.alpha,
+        }
+
+    L1, L2 = lenses[0], lenses[1]
+    f1, f2 = L1.f, L2.f
+    distance = L2.x - L1.x
+    afocal_distance = f1 + f2
+    is_afocal = abs(distance - afocal_distance) < 1e-3
+
+    if f1 > 0 and f2 > 0:
+        telescope_type = "kepler"
+    elif f1 > 0 and f2 < 0:
+        telescope_type = "galilei"
+    else:
+        telescope_type = "other"
+
+    magnification = -f1 / f2
+    alpha_rad = math.radians(cfg.alpha)
+    alpha_out_deg = math.degrees(math.atan(magnification * math.tan(alpha_rad)))
+
+    return {
+        "telescope_type": telescope_type,
+        "f1": f1,
+        "f2": f2,
+        "distance": distance,
+        "afocal_distance": afocal_distance,
+        "is_afocal": is_afocal,
+        "alpha_deg": cfg.alpha,
+        "alpha_out_deg": alpha_out_deg,
+        "magnification": magnification,
+    }
+
+
 # ---------------------------------------------------------------------------
 # TikZ-Code-Generierung
 # ---------------------------------------------------------------------------
@@ -232,9 +278,21 @@ def _build_tikz(
         if lenses:
             L1 = lenses[0]
             lh1 = L1.h / 2.0
-            ray_defs.append({"color": "orange", "m0": m0, "y0": lh1 * 0.8, "x0": x_left, "lw": 1.2})
-            ray_defs.append({"color": "green!60!black", "m0": m0, "y0": 0.0, "x0": x_left, "lw": 1.2})
-            ray_defs.append({"color": "violet", "m0": m0, "y0": -lh1 * 0.8, "x0": x_left, "lw": 1.2})
+            dx = L1.x - x_left
+            for color, y_hit in (
+                ("orange", lh1 * 0.8),
+                ("green!60!black", 0.0),
+                ("violet", -lh1 * 0.8),
+            ):
+                y0 = y_hit - m0 * dx
+                ray_defs.append({
+                    "color": color,
+                    "m0": m0,
+                    "y0": y0,
+                    "x0": x_left,
+                    "lw": 1.2,
+                    "is_telescope": True,
+                })
     else:
         for i, obj in enumerate(cfg.objects):
             if not obj.show: continue
@@ -291,7 +349,8 @@ def _build_tikz(
         xc, yc, m = rd["x0"], rd["y0"], rd["m0"]
         pts = [(xc, yc)]
         virtual_exts = []
-        path_images = calculate_images(cfg, x_start=xc, y_start=yc)
+        is_tel = bool(rd.get("is_telescope", False))
+        path_images = calculate_images(cfg) if is_tel else calculate_images(cfg, x_start=xc, y_start=yc)
 
         for k, L in enumerate(lenses):
             if L.x <= xc + 1e-9: continue
@@ -304,6 +363,17 @@ def _build_tikz(
                 ext_x = xn + (img["x"] - xn) * getattr(cfg, 'virtual_ray_extension', 1.0)
                 ext_y = yn + (img["y"] - yn) * getattr(cfg, 'virtual_ray_extension', 1.0)
                 virtual_exts.append(((xn, yn), (ext_x, ext_y)))
+            elif (
+                is_tel
+                and k == 0
+                and len(lenses) >= 2
+                and math.isfinite(img["x"])
+                and math.isfinite(img["y"])
+                and lenses[1].x < img["x"] - 1e-9
+            ):
+                # Galilei-Fortsetzung: Objektiv-Strahlen gestrichelt bis zum Zwischenbild in F'1 weiterführen
+                y_at_l2 = yn + m_new * (lenses[1].x - xn)
+                virtual_exts.append(((lenses[1].x, y_at_l2), (img["x"], img["y"])))
             xc, yc, m = xn, yn, m_new
 
         pts.append((x_right, yc + m * (x_right - xc)))
@@ -311,6 +381,44 @@ def _build_tikz(
         lines.append(rf"  \draw[line width={rd['lw']}pt, {rd['color']}] {path_str};")
         for ext in virtual_exts:
             lines.append(rf"  \draw[dashed, line width={rd['lw']}pt, {rd['color']}] ({_f4(ext[0][0])},{_f4(ext[0][1])}) -- ({_f4(ext[1][0])},{_f4(ext[1][1])});")
+
+    # Fernrohr-Zwischenbild & Winkelbögen
+    if cfg.telescope_mode and lenses:
+        L1 = lenses[0]
+        m0 = math.tan(math.radians(-cfg.alpha))
+        x_zw = L1.x + L1.f
+        y_zw = L1.f * m0
+
+        if cfg.show_telescope_intermediate_image and abs(y_zw) > 1e-6:
+            is_virtual_zw = (L1.f < 0) or (len(lenses) >= 2 and lenses[1].x < x_zw - 1e-9)
+            zw_style = "dashed, blue" if is_virtual_zw else "blue"
+            lines.append(rf"  \draw[->, thick, {zw_style}] ({_f4(x_zw)},0) -- ({_f4(x_zw)},{_f4(y_zw)});")
+            lines.append(rf"  \node[right, font=\scriptsize, blue] at ({_f4(x_zw)},{_f4(y_zw / 2.0)}) {{$B_1$}};")
+
+        if cfg.show_telescope_angles and abs(cfg.alpha) > 0.05:
+            r_in = min(1.6, max(0.8, 0.25 * abs(L1.f)))
+            deg_in = cfg.alpha
+            lines.append(rf"  \draw[green!60!black, thin] ({_f4(L1.x - r_in)},0) arc[start angle=180, end angle={_f4(180 - deg_in)}, radius={_f4(r_in)}];")
+            mid_rad = math.radians(180 - deg_in / 2.0)
+            lx = L1.x + (r_in + 0.32) * math.cos(mid_rad)
+            ly = (r_in + 0.32) * math.sin(mid_rad)
+            lines.append(rf"  \node[font=\scriptsize, green!60!black] at ({_f4(lx)},{_f4(ly)}) {{$\alpha$}};")
+
+            if len(lenses) >= 2:
+                L2 = lenses[1]
+                d = L2.x - L1.x
+                y2 = m0 * d
+                m_out = m0 - y2 / L2.f
+                if abs(m_out) > 1e-6:
+                    x_cross = L2.x - y2 / m_out
+                    if L2.x <= x_cross <= x_right - 0.5:
+                        ang_out = math.degrees(math.atan(m_out))
+                        r_out = min(1.2, max(0.5, (x_right - x_cross) * 0.45))
+                        lines.append(rf"  \draw[green!60!black, thin] ({_f4(x_cross + r_out)},0) arc[start angle=0, end angle={_f4(ang_out)}, radius={_f4(r_out)}];")
+                        mid_rad_out = math.radians(ang_out / 2.0)
+                        lxo = x_cross + (r_out + 0.32) * math.cos(mid_rad_out)
+                        lyo = (r_out + 0.32) * math.sin(mid_rad_out)
+                        lines.append(rf"  \node[font=\scriptsize, green!60!black] at ({_f4(lxo)},{_f4(lyo)}) {{$\alpha'$}};")
 
     # Linsenumriss
     for i, L in enumerate(lenses):
@@ -331,9 +439,22 @@ def _build_tikz(
         idx = "" if len(lenses) == 1 else f"_{i+1}"
         lines.append(rf"  \node[above] at ({_f4(L.x)}, {_f4(lh + 0.2)}) {{$L{idx}$}};")
 
-    # Annotationen (nur für das erste sichtbare Objekt)
+    # Annotationen
     visible_objects = [o for o in cfg.objects if o.show]
-    if not cfg.telescope_mode and visible_objects:
+    if cfg.telescope_mode:
+        if cfg.show_annot_f and lenses:
+            max_lh = max([L.h / 2.0 for L in lenses])
+            y_zw_abs = abs(lenses[0].f * math.tan(math.radians(-cfg.alpha))) if cfg.show_telescope_intermediate_image else 0.0
+            ann_f_y = max(max_lh + 0.35, y_zw_abs + 0.25)
+            tick = 0.12
+            def _tick(x, y): return rf"  \draw ({_f4(x)},{_f4(y - tick)}) -- ({_f4(x)},{_f4(y + tick)});"
+            def _qty(v): return rf"\qty{{{_fmt_val(v)}}}{{cm}}"
+            for i, L in enumerate(lenses):
+                idx = "" if len(lenses) == 1 else f"_{i+1}"
+                fp_x = L.x + L.f
+                lines.append(rf"  \draw[<->] ({_f4(min(L.x, fp_x))},{_f4(ann_f_y)}) -- ({_f4(max(L.x, fp_x))},{_f4(ann_f_y)}) node[midway, above, font=\scriptsize] {{$f{idx} = {_qty(abs(L.f))}$}};")
+                lines.append(_tick(L.x, ann_f_y)); lines.append(_tick(fp_x, ann_f_y))
+    elif visible_objects:
         obj = visible_objects[0]
         images = calculate_images(cfg, x_start=obj.x, y_start=obj.G)
         if any([cfg.show_annot_g, cfg.show_annot_b, cfg.show_annot_f, cfg.show_annot_G, cfg.show_annot_B]):

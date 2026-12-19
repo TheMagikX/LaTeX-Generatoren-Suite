@@ -8,13 +8,13 @@ import { Ruler, Folders, Settings, Sun, ScanEye, Microscope } from 'lucide-react
 import { Tabs, TabContent } from '../../components/Tabs'
 import { PresetManager } from '../../components/PresetManager'
 
-import type { OptikConfig, ImageMetric, OptikSetter } from './typesOptik'
+import type { OptikConfig, ImageMetric, TelescopeMetrics, OptikSetter } from './typesOptik'
 import { DEFAULT_CONFIG } from './constantsOptik'
 import { SecHead } from './utilsOptik'
 
 import { OptikHeader } from './components/OptikHeader'
 import { OptikPreview } from './components/OptikPreview'
-import { MetricsPanel } from './components/OptikMetrics'
+import { MetricsPanel, TelescopeMetricsPanel } from './components/OptikMetrics'
 import { OptikTabObjekte } from './components/OptikTabObjekte'
 import { OptikTabLichtquellen } from './components/OptikTabLichtquellen'
 import { OptikTabLinsen } from './components/OptikTabLinsen'
@@ -25,7 +25,7 @@ const OptikPage = () => {
   const [activeTab, setActiveTab] = useState('objekte')
   const [previewDpi, setPreviewDpi] = useState(300)
 
-  const [optikData, setOptikData] = useState<{ latex: string; metrics: ImageMetric[] } | null>(null)
+  const [optikData, setOptikData] = useState<{ latex: string; metrics: ImageMetric[]; telescope_metrics?: TelescopeMetrics | null } | null>(null)
   const [compileData, setCompileData] = useState<{
     ok: boolean; png_base64?: string; pdf_base64?: string; svg_base64?: string; log?: string
   } | null>(null)
@@ -95,8 +95,10 @@ const OptikPage = () => {
 
             <TabContent id="ergebnis" activeTab={activeTab}>
               <div className="space-y-4">
-                <SecHead>Berechnete Bildwerte (1. Objekt)</SecHead>
-                {optikData?.metrics && optikData.metrics.length > 0 ? (
+                <SecHead>{config.telescope_mode ? 'Fernrohr-Kenngrößen' : 'Berechnete Bildwerte (1. Objekt)'}</SecHead>
+                {config.telescope_mode && optikData?.telescope_metrics ? (
+                  <TelescopeMetricsPanel metrics={optikData.telescope_metrics} />
+                ) : optikData?.metrics && optikData.metrics.length > 0 ? (
                   <MetricsPanel metrics={optikData.metrics} />
                 ) : (
                   <p className="text-sm text-ghost">

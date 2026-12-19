@@ -231,6 +231,73 @@ def test_optik_multi_lens_object_at_focal_point_collimator_diverging():
     assert math.isfinite(img2["y"])
 
 
+def test_optik_telescope_kepler_metrics():
+    from generators.optik import calculate_telescope_metrics
+
+    cfg = OptikConfig(
+        telescope_mode=True,
+        alpha=5.0,
+        lenses=[
+            LensConfig(x=0.0, f=8.0, h=6.0),
+            LensConfig(x=10.0, f=2.0, h=3.5),
+        ],
+    )
+    tm = calculate_telescope_metrics(cfg)
+    assert tm["telescope_type"] == "kepler"
+    assert tm["is_afocal"] is True
+    assert math.isclose(tm["distance"], 10.0, abs_tol=1e-4)
+    assert math.isclose(tm["magnification"], -4.0, abs_tol=1e-4)
+    assert tm["alpha_out_deg"] < 0.0
+    assert math.isclose(abs(tm["alpha_out_deg"]), math.degrees(math.atan(4.0 * math.tan(math.radians(5.0)))), abs_tol=1e-3)
+
+
+def test_optik_telescope_galilei_metrics():
+    from generators.optik import calculate_telescope_metrics
+
+    cfg = OptikConfig(
+        telescope_mode=True,
+        alpha=5.0,
+        lenses=[
+            LensConfig(x=0.0, f=8.0, h=6.0),
+            LensConfig(x=6.0, f=-2.0, h=3.5),
+        ],
+    )
+    tm = calculate_telescope_metrics(cfg)
+    assert tm["telescope_type"] == "galilei"
+    assert tm["is_afocal"] is True
+    assert math.isclose(tm["distance"], 6.0, abs_tol=1e-4)
+    assert math.isclose(tm["magnification"], 4.0, abs_tol=1e-4)
+    assert tm["alpha_out_deg"] > 0.0
+
+
+def test_optik_telescope_central_ray_hits_l1_center():
+    from generators.optik import generate_optik_latex
+
+    cfg = OptikConfig(
+        telescope_mode=True,
+        alpha=3.0,
+        show_annot_f=True,
+        show_telescope_intermediate_image=True,
+        show_telescope_angles=True,
+        lenses=[
+            LensConfig(x=0.0, f=8.0, h=6.0),
+            LensConfig(x=10.0, f=2.0, h=3.5),
+        ],
+        axis_extra=2.5,
+    )
+    latex = generate_optik_latex(cfg, calculate_images(cfg))
+    # Zentralstrahl (green!60!black) muss exakt durch (0,0) verlaufen
+    assert "green!60!black" in latex
+    assert "-- (0,0) --" in latex
+    # Brennweiten-Annotationen müssen im Fernrohr-Modus erhalten bleiben
+    assert "$f_1 = \\qty{8}{cm}$" in latex
+    assert "$f_2 = \\qty{2}{cm}$" in latex
+    # Zwischenbild und Winkelbögen
+    assert "$B_1$" in latex
+    assert "$\\alpha$" in latex
+    assert "$\\alpha'$" in latex
+
+
 def test_statistik_calculate_params():
     data = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]
     params = calculate_params(data)

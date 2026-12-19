@@ -21,6 +21,8 @@ export const DEFAULT_SOURCE: LightSource = {
 export const DEFAULT_CONFIG: OptikConfig = {
   telescope_mode: false,
   alpha: 5.0,
+  show_telescope_intermediate_image: true,
+  show_telescope_angles: true,
   objects: [{ ...DEFAULT_OBJECT }],
   light_sources: [],
   lenses: [{ x: 0.0, f: 3.0, h: 4.0 }],

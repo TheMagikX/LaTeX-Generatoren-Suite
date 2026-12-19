@@ -2,7 +2,7 @@
 
 import { Plus, Trash2, ChevronRight, ChevronDown, Info } from 'lucide-react'
 import { Button, Label, Slider, NumberInput, Input, Switch } from '../../../components/ui'
-import { SecHead, RayEditor } from '../utilsOptik'
+import { SecHead, RayEditor, Chk } from '../utilsOptik'
 import type { OptikConfig, OptikObjectUpdater, OptikSetter } from '../typesOptik'
 import { DEFAULT_OBJECT } from '../constantsOptik'
 import { useState } from 'react'
@@ -38,22 +38,38 @@ export const OptikTabObjekte = ({ config, set }: OptikTabObjekteProps) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between bg-raised/40 p-4 rounded-xl border border-rim mb-4">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-ink">🔭 Fernrohr-Modus</span>
-          <Switch
-            checked={config.telescope_mode}
-            onChange={v => set('telescope_mode', v)}
-          />
-        </div>
-        {config.telescope_mode && (
-          <div className="flex-1 ml-6 max-w-xs">
+      <div className="bg-raised/40 p-4 rounded-xl border border-rim mb-4 space-y-3">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-medium text-ink">🔭 Fernrohr-Modus</span>
+            <Switch
+              checked={config.telescope_mode}
+              onChange={v => set('telescope_mode', v)}
+            />
+          </div>
+          {config.telescope_mode && (
+            <div className="flex-1 min-w-[200px] max-w-xs">
               <Slider
                 label="Sehwinkel α (Grad)"
                 min={0.1} max={45} step={0.5}
                 value={config.alpha}
                 onChange={v => set('alpha', v)}
               />
+            </div>
+          )}
+        </div>
+        {config.telescope_mode && (
+          <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 border-t border-line/60">
+            <Chk
+              checked={config.show_telescope_intermediate_image ?? true}
+              onChange={v => set('show_telescope_intermediate_image', v)}
+              label="Zwischenbild B₁ anzeigen"
+            />
+            <Chk
+              checked={config.show_telescope_angles ?? true}
+              onChange={v => set('show_telescope_angles', v)}
+              label="Winkelbögen α, α' anzeigen"
+            />
           </div>
         )}
       </div>

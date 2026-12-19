@@ -1,0 +1,33 @@
+{
+  "telescope_mode": true,
+  "alpha": 5.0,
+  "show_telescope_intermediate_image": true,
+  "show_telescope_angles": true,
+  "objects": [
+    {
+      "show": false,
+      "x": -5,
+      "G": 2,
+      "label": "G",
+      "color": "blue",
+      "parallel_ray": { "show": true, "color": "orange", "width": 1.0 },
+      "central_ray": { "show": true, "color": "green!60!black", "width": 1.0 },
+      "focal_ray": { "show": true, "color": "violet", "width": 1.0 }
+    }
+  ],
+  "light_sources": [],
+  "lenses": [
+    { "x": 0.0, "f": 8.0, "h": 6.0 },
+    { "x": 10.0, "f": 2.0, "h": 3.5 }
+  ],
+  "axis_extra": 2.0,
+  "realistic_lens": true,
+  "show_lens_plane": true,
+  "show_annot_g": false,
+  "show_annot_b": false,
+  "show_annot_f": true,
+  "show_annot_G": false,
+  "show_annot_B": false,
+  "virtual_ray_extension": 1.0,
+  "font_family": "Lato"
+}
