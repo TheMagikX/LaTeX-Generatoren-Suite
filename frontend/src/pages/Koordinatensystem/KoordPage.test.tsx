@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
@@ -183,15 +183,20 @@ describe('KoordPage Integration Flow (Archetyp Generator-Page)', () => {
     expect(addBetweenBtn).not.toBeDisabled()
     await user.click(addBetweenBtn)
 
-    const alphaInput = screen.getByText('Alpha').parentElement?.querySelector('input') as HTMLInputElement
-    const randInput = screen.getByText('Rand').parentElement?.querySelector('input') as HTMLInputElement
+    const alphaInput = screen.getByText('Alpha').parentElement?.parentElement?.querySelector('input[type="range"]') as HTMLInputElement
+    const randSwitch = screen.getByLabelText('Rand') as HTMLInputElement
     expect(alphaInput).toBeInTheDocument()
-    expect(randInput).toBeInTheDocument()
+    expect(randSwitch).toBeInTheDocument()
 
-    await user.clear(alphaInput)
-    await user.type(alphaInput, '0.8')
-    await user.clear(randInput)
-    await user.type(randInput, 'blue, thick')
+    fireEvent.change(alphaInput, { target: { value: '0.8' } })
+    await user.click(randSwitch)
+    expect(randSwitch).toBeChecked()
+
+    const extraColorCheckbox = screen.getByLabelText('Extra Farbe') as HTMLInputElement
+    await user.click(extraColorCheckbox)
+    const randRow = extraColorCheckbox.closest('div') as HTMLElement
+    const redBtn = Array.from(randRow.querySelectorAll('button')).find(b => b.getAttribute('title') === 'Rot') as HTMLButtonElement
+    await user.click(redBtn)
 
     // 4. Sub-Tab "Steig." öffnen, Steigungsdreieck anlegen, Switch & Label-Felder prüfen
     await user.click(screen.getAllByRole('button', { name: /Steig\. \(0\)/i })[0])
@@ -231,7 +236,8 @@ describe('KoordPage Integration Flow (Archetyp Generator-Page)', () => {
               betweens: [
                 expect.objectContaining({
                   alpha: 0.8,
-                  draw: 'blue, thick',
+                  draw_show: true,
+                  draw_color: '#ef4444',
                 }),
               ],
               slopes: [
