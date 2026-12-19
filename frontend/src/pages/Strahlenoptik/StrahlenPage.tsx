@@ -13,7 +13,7 @@ import { LightZoneWarning } from './utilsStrahlen'
 import type { StrahlenSetter, StrahlenoptikConfig } from './typesStrahlen'
 
 import { StrahlenHeader } from './components/StrahlenHeader'
-import { StrahlenPreview } from './components/StrahlenPreview'
+import { StrahlenPreview, type StrahlenPreviewMode } from './components/StrahlenPreview'
 import { StrahlenTabLicht } from './components/StrahlenTabLicht'
 import { StrahlenTabHindernisse } from './components/StrahlenTabHindernisse'
 import { StrahlenTabMedien } from './components/StrahlenTabMedien'
@@ -24,6 +24,7 @@ const StrahlenPage = () => {
   const [config, setConfig, history] = useGeneratorHistory<StrahlenoptikConfig>('ks-strahlenoptik', DEFAULT_CONFIG)
   const [activeTab, setActiveTab] = useState('lichtquellen')
   const [previewDpi, setPreviewDpi] = useState(300)
+  const [previewMode, setPreviewMode] = useState<StrahlenPreviewMode>('live')
   const [collapsedSources, setCollapsedSources] = useState<Set<number>>(new Set())
   const [collapsedBarriers, setCollapsedBarriers] = useState<Set<number>>(new Set())
   const [collapsedAreas, setCollapsedAreas] = useState<Set<number>>(new Set())
@@ -62,6 +63,7 @@ const StrahlenPage = () => {
   const [isCompiling, setIsCompiling] = useState(false)
 
   const handleCompile = async () => {
+    setPreviewMode('latex')
     setIsCompiling(true)
     setCompileData(null)
     try {
@@ -180,7 +182,10 @@ const StrahlenPage = () => {
           </Tabs>
         </div>
 
-        <StrahlenPreview 
+        <StrahlenPreview
+          config={config}
+          previewMode={previewMode}
+          setPreviewMode={setPreviewMode}
           latexCode={latexCode}
           compileData={compileData}
           isCompiling={isCompiling}

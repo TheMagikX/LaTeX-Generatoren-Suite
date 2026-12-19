@@ -24,7 +24,7 @@ export const COMPONENT_VERSIONS = {
     bruchgenerator: "5.1.0",
     glucksradgenerator: "5.0.7",
     sitzplangenerator: "5.2.0",
-    strahlenoptik: "5.0.5",
+    strahlenoptik: "5.1.0",
     stellwerttafel: "5.1.0",
     statistik: "5.0.8",
     qrcode: "5.0.1",
