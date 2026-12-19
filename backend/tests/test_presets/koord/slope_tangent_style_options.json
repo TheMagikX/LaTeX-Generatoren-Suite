@@ -1,0 +1,73 @@
+{
+  "xmin": -2.0,
+  "xmax": 5.0,
+  "ymin": -1.0,
+  "ymax": 6.0,
+  "width_cm": 12.0,
+  "samples": 200,
+  "plots": [
+    {
+      "show": true,
+      "func": "0.25*x^2",
+      "color": "#2563eb",
+      "line_width": "thick",
+      "line_style": "solid",
+      "slopes": [
+        {
+          "show": true,
+          "x0": 1.0,
+          "dx": 2.0,
+          "color": "#10b981",
+          "line_width": "thick",
+          "line_style": "dashed",
+          "label_show": true,
+          "label_x": "$\\Delta x = 2$",
+          "label_y": "$\\Delta y = 2$",
+          "label_style": "font=\\scriptsize"
+        },
+        {
+          "show": false,
+          "x0": -1.0,
+          "dx": 1.0,
+          "color": "#64748b",
+          "line_width": "thin",
+          "line_style": "solid"
+        }
+      ],
+      "tangents": [
+        {
+          "show": true,
+          "x0": 2.0,
+          "xmin": 0.0,
+          "xmax": 4.0,
+          "color": "#ef4444",
+          "line_width": "thick",
+          "line_style": "solid",
+          "is_normal": false,
+          "label_show": true,
+          "label_text": "$t$",
+          "label_pos": 0.8
+        },
+        {
+          "show": true,
+          "x0": 2.0,
+          "xmin": 0.5,
+          "xmax": 3.5,
+          "color": "#8b5cf6",
+          "line_width": "semithick",
+          "line_style": "dashdotted",
+          "is_normal": true,
+          "label_show": true,
+          "label_text": "$n$",
+          "label_pos": 0.3
+        },
+        {
+          "show": false,
+          "x0": 0.0,
+          "style": "orange, dashed, very thick",
+          "is_normal": false
+        }
+      ]
+    }
+  ]
+}

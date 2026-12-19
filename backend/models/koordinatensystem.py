@@ -53,26 +53,97 @@ class BetweenConfig(BaseModel):
                     values["draw_color"] = raw_draw.strip()
         return values
 
+def _migrate_legacy_stroke_style(values: dict, default_color: str = "#1e293b", default_width: str = "thick", default_style: str = "solid") -> dict:
+    raw_style = values.get("style")
+    if not (raw_style and isinstance(raw_style, str)):
+        return values
+
+    color_map = {
+        "black": "#1e293b",
+        "darkgray": "#334155",
+        "gray": "#64748b",
+        "lightgray": "#94a3b8",
+        "blue": "#2563eb",
+        "red": "#ef4444",
+        "green": "#10b981",
+        "purple": "#8b5cf6",
+        "violet": "#8b5cf6",
+        "orange": "#f97316",
+        "teal": "#06b6d4",
+        "cyan": "#06b6d4",
+    }
+    widths = {"ultra thin", "very thin", "thin", "semithick", "thick", "very thick", "ultra thick"}
+    line_styles = {"solid", "dashed", "dotted", "densely dashed", "loosely dashed", "dashdotted", "densely dotted", "loosely dotted"}
+
+    tokens = [t.strip() for t in raw_style.split(",") if t.strip()]
+    custom = []
+    for t in tokens:
+        t_low = t.lower()
+        if t_low.startswith("hexcol="):
+            if "color" not in values:
+                values["color"] = f"#{t.split('=', 1)[1].strip()}"
+        elif t_low in color_map:
+            if "color" not in values:
+                values["color"] = color_map[t_low]
+        elif t_low in widths:
+            if "line_width" not in values:
+                values["line_width"] = t_low
+        elif t_low in line_styles:
+            if "line_style" not in values:
+                values["line_style"] = t_low
+        else:
+            custom.append(t)
+
+    values.setdefault("color", default_color)
+    values.setdefault("line_width", default_width)
+    values.setdefault("line_style", default_style)
+    if "custom_style" not in values and custom:
+        values["custom_style"] = ", ".join(custom)
+    return values
+
+
 class SlopeConfig(BaseModel):
     show: bool = True
     x0: float = 1.0
     dx: float = 1.0
+    color: str = "#1e293b"
+    line_width: str = "thick"
+    line_style: str = "solid"
+    custom_style: str = ""
     style: str = "black, thick"
     label_show: bool = True
     label_x: str = r"$\Delta x$"
     label_y: str = r"$\Delta y$"
     label_style: str = r"font=\scriptsize"
 
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_slope_style(cls, values: dict):
+        if isinstance(values, dict):
+            return _migrate_legacy_stroke_style(values, default_color="#1e293b", default_width="thick", default_style="solid")
+        return values
+
 class TangentConfig(BaseModel):
     show: bool = True
     x0: float = 1.0
     xmin: Optional[float] = None
     xmax: Optional[float] = None
+    color: str = "#ef4444"
+    line_width: str = "thick"
+    line_style: str = "solid"
+    custom_style: str = ""
     style: str = "red, thick"
     is_normal: bool = False
     label_show: bool = False
     label_text: str = ""
     label_pos: float = 0.5
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_tangent_style(cls, values: dict):
+        if isinstance(values, dict):
+            return _migrate_legacy_stroke_style(values, default_color="#ef4444", default_width="thick", default_style="solid")
+        return values
 
 class PlotConfig(BaseModel):
     show: bool = True

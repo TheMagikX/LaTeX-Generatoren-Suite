@@ -519,10 +519,11 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
             if not sl.show:
                 continue
 
+            sl_style = _format_stroke_style(sl)
             cA = f"(axis cs: {sl.x0}, {{func_{i}({sl.x0})}})"
             cB = f"(axis cs: {sl.x0+sl.dx}, {{func_{i}({sl.x0})}})"
             cC = f"(axis cs: {sl.x0+sl.dx}, {{func_{i}({sl.x0+sl.dx})}})"
-            slope_cmds.append(rf"\draw[{sl.style}] {cA} -- {cB} -- {cC} -- cycle;")
+            slope_cmds.append(rf"\draw[{sl_style}] {cA} -- {cB} -- {cC} -- cycle;")
 
             if sl.label_show:
                 slope_cmds.append(rf"\node[below, {sl.label_style}] at ($ {cA}!0.5!{cB} $) {{{sl.label_x}}};")
@@ -536,6 +537,7 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
             x0 = ta.x0
             txmin = ta.xmin if ta.xmin is not None else cfg.xmin
             txmax = ta.xmax if ta.xmax is not None else cfg.xmax
+            ta_style = _format_stroke_style(ta)
             
             eps = 0.001
             # Numerical derivative at x0
@@ -549,8 +551,8 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
             
             if ta.is_normal:
                 if m_val is not None and abs(m_val) < 1e-5:
-                    style_tokens = [t.strip() for t in (ta.style or "").split(",") if t.strip()]
-                    if not any(t in {"dashed", "dotted", "dashdotted", "solid"} for t in style_tokens):
+                    style_tokens = [t.strip() for t in ta_style.split(",") if t.strip()]
+                    if not any(t in {"dashed", "dotted", "dashdotted", "densely dashed", "loosely dashed", "solid"} for t in style_tokens):
                         style_tokens.append("dashed")
                     normal_style = ", ".join(style_tokens) if style_tokens else "dashed"
                     curve_cmds.append(
@@ -563,7 +565,7 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
                 # Tangent: y = m * (x - x0) + y0
                 func_expr = f"({m_expr}) * (x - ({x0})) + ({y0_expr})"
             
-            curve_cmds.append(rf"\addplot[{ta.style}, domain={txmin}:{txmax}, samples=2, forget plot] {{{func_expr}}}{lbl};")
+            curve_cmds.append(rf"\addplot[{ta_style}, domain={txmin}:{txmax}, samples=2, forget plot] {{{func_expr}}}{lbl};")
 
     node_cmds = []
     for j, n in enumerate(cfg.nodes):
