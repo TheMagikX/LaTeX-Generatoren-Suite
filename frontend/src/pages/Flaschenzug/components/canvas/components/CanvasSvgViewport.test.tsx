@@ -84,4 +84,100 @@ describe('CanvasSvgViewport preview elements', () => {
     expect(handleElementPointerDown).toHaveBeenCalledTimes(1)
     expect(handleElementPointerDown.mock.calls[0][1]).toEqual({ kind: 'mass', id: 'm1', name: 'M1' })
   })
+
+  it('rendert Gummiband-Vorschau im Seil-Modus und kehrt Seilbogen per Einzelklick um', () => {
+    const cfg = createFixture()
+    cfg.ropes = [
+      {
+        id: 'rope-1',
+        name: 'Seil 1',
+        style: 'plain',
+        color: 'black',
+        width: 1,
+        path: [
+          { name: 'A1', side: 'none' },
+          { name: 'R1', side: 'cw' },
+        ],
+      },
+    ]
+    const bounds = getCanvasBounds(cfg)
+    const handleRopeArcClick = vi.fn()
+
+    const { container, rerender } = render(
+      <CanvasSvgViewport
+        mode="rope"
+        isPanning={false}
+        dragging={null}
+        bounds={bounds}
+        zoomLevel={1}
+        grid={getGridLines(bounds, 1)}
+        canvasScale={getCanvasScale(bounds, 1)}
+        cfg={cfg}
+        activeRope={cfg.ropes[0]}
+        ropeSideMode="auto"
+        hoverWorldPoint={{ x: 2, y: 1 }}
+        hoverTarget={null}
+        handleCanvasPointerDown={vi.fn()}
+        handleCanvasPointerMove={vi.fn()}
+        handleCanvasPointerUp={vi.fn()}
+        handleCanvasContextMenu={vi.fn()}
+        handleElementPointerDown={vi.fn()}
+        handlePulleyContextMenu={vi.fn()}
+        handleAnchorContextMenu={vi.fn()}
+        handleRopeSegmentContextMenu={vi.fn()}
+        handleRopeArcClick={handleRopeArcClick}
+      />,
+    )
+
+    expect(container.querySelector('[data-preview-element="rope-rubberband"]')).toBeInTheDocument()
+
+    const arcHitPath = container.querySelector('[data-rope-arc="rope-1:1"]')
+    expect(arcHitPath).toBeInTheDocument()
+    fireEvent.click(arcHitPath!)
+    expect(handleRopeArcClick).toHaveBeenCalledWith('rope-1', 1)
+
+    // Beim Hovern über eine andere Rolle wird ein Bogen-Preview inkl. Label angezeigt
+    cfg.pulleys.push({
+      id: 'p2',
+      name: 'R2',
+      x: 1,
+      y: 0,
+      radius: 0.5,
+      label: '',
+      label_pos: 'above right',
+      mount: 'Keine',
+      mount_angle: 90,
+      mount_length: 0.5,
+    })
+    rerender(
+      <CanvasSvgViewport
+        mode="rope"
+        isPanning={false}
+        dragging={null}
+        bounds={getCanvasBounds(cfg)}
+        zoomLevel={1}
+        grid={getGridLines(getCanvasBounds(cfg), 1)}
+        canvasScale={getCanvasScale(getCanvasBounds(cfg), 1)}
+        cfg={cfg}
+        activeRope={cfg.ropes[0]}
+        ropeSideMode="auto"
+        hoverWorldPoint={{ x: 1.4, y: 0 }}
+        hoverTarget={{ kind: 'pulley', id: 'p2', name: 'R2' }}
+        handleCanvasPointerDown={vi.fn()}
+        handleCanvasPointerMove={vi.fn()}
+        handleCanvasPointerUp={vi.fn()}
+        handleCanvasContextMenu={vi.fn()}
+        handleElementPointerDown={vi.fn()}
+        handlePulleyContextMenu={vi.fn()}
+        handleAnchorContextMenu={vi.fn()}
+        handleRopeSegmentContextMenu={vi.fn()}
+        handleRopeArcClick={handleRopeArcClick}
+      />,
+    )
+
+    const rubberband = container.querySelector('[data-preview-element="rope-rubberband"]')
+    expect(rubberband).toBeInTheDocument()
+    expect(rubberband?.querySelectorAll('path').length).toBeGreaterThanOrEqual(2)
+    expect(rubberband?.textContent).toMatch(/cw ↻|ccw ↺/)
+  })
 })

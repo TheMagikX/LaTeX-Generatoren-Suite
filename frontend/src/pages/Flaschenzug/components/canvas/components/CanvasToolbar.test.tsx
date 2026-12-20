@@ -6,7 +6,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DEFAULT_CONFIG } from '../../../constantsFlasche'
 import type { FlaschenzugConfig, RopeSegmentConfig } from '../../../typesFlasche'
-import type { CanvasEditorMode } from '../../../utilsFlascheCanvas'
+import type { CanvasEditorMode, RopeSideMode } from '../../../utilsFlascheCanvas'
 import { removeRopeSegment, toggleRopeSegmentSide } from '../utils/mutations'
 import { CanvasToolbar } from './CanvasToolbar'
 
@@ -52,6 +52,7 @@ const Harness: React.FC<{ initialMode?: CanvasEditorMode; initialCfg?: Flaschenz
   const [cfg, setCfg] = useState<FlaschenzugConfig>(initialCfg)
   const [selectedRopeId, setSelectedRopeId] = useState<string>(cfg.ropes[0]?.id ?? '')
   const [ropeSide, setRopeSide] = useState<RopeSegmentConfig['side']>('cw')
+  const [ropeSideMode, setRopeSideMode] = useState<RopeSideMode>('auto')
   const [zoomLevel, setZoomLevel] = useState<number>(1)
 
   const activeRope = cfg.ropes.find(r => r.id === selectedRopeId) ?? cfg.ropes[0]
@@ -91,11 +92,14 @@ const Harness: React.FC<{ initialMode?: CanvasEditorMode; initialCfg?: Flaschenz
         }}
         ropeSide={ropeSide}
         setRopeSide={setRopeSide}
+        ropeSideMode={ropeSideMode}
+        setRopeSideMode={setRopeSideMode}
       />
       <output data-testid="path-state">
         {activeRope?.path.map(s => `${s.name}:${s.side}`).join(' -> ')}
       </output>
       <output data-testid="side-state">{ropeSide}</output>
+      <output data-testid="side-mode-state">{ropeSideMode}</output>
     </div>
   )
 }
@@ -117,8 +121,15 @@ describe('CanvasToolbar', () => {
     const user = userEvent.setup()
     render(<Harness />)
 
+    expect(screen.getByTestId('side-mode-state')).toHaveTextContent('auto')
+    expect(screen.getByRole('button', { name: 'Auto' })).toHaveAttribute('aria-pressed', 'true')
+
     await user.click(screen.getByRole('button', { name: 'ccw ↺' }))
+    expect(screen.getByTestId('side-mode-state')).toHaveTextContent('ccw')
     expect(screen.getByTestId('side-state')).toHaveTextContent('ccw')
+
+    await user.click(screen.getByRole('button', { name: 'Auto' }))
+    expect(screen.getByTestId('side-mode-state')).toHaveTextContent('auto')
 
     // Anker-Chip hat keinen Toggle-Button
     expect(screen.queryByRole('button', { name: 'A1 Richtung umkehren' })).not.toBeInTheDocument()

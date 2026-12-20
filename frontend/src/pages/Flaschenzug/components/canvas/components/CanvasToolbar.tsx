@@ -18,7 +18,7 @@ import {
 import { Field } from '../../../../../components/ui'
 import type { FlaschenzugConfig, RopeConfig, RopeSegmentConfig } from '../../../typesFlasche'
 import { validateRopePaths } from '../../../utilsFlasche'
-import type { CanvasEditorMode, CanvasPoint } from '../../../utilsFlascheCanvas'
+import type { CanvasEditorMode, CanvasPoint, RopeSideMode } from '../../../utilsFlascheCanvas'
 import { SIDE_META } from '../types'
 
 const MODE_OPTIONS: { value: CanvasEditorMode; label: string; icon: React.ReactNode; title: string }[] = [
@@ -28,7 +28,11 @@ const MODE_OPTIONS: { value: CanvasEditorMode; label: string; icon: React.ReactN
   { value: 'rope', label: 'Seil', icon: <Route size={14} />, title: 'Seilpfad durch Anklicken aufbauen' },
 ]
 
-const TOOLBAR_SIDE_OPTIONS: ('cw' | 'ccw')[] = ['cw', 'ccw']
+const TOOLBAR_SIDE_OPTIONS: { value: RopeSideMode; label: string; title: string }[] = [
+  { value: 'auto', label: 'Auto', title: 'Wählt cw/ccw automatisch nach Klick-Position an der Rolle' },
+  { value: 'cw', label: SIDE_META.cw.shortLabel, title: SIDE_META.cw.label },
+  { value: 'ccw', label: SIDE_META.ccw.shortLabel, title: SIDE_META.ccw.label },
+]
 
 export interface CanvasToolbarProps {
   mode: CanvasEditorMode
@@ -48,6 +52,8 @@ export interface CanvasToolbarProps {
   removeLastActiveRopePoint: () => void
   ropeSide: RopeSegmentConfig['side']
   setRopeSide: (side: RopeSegmentConfig['side']) => void
+  ropeSideMode: RopeSideMode
+  setRopeSideMode: (mode: RopeSideMode) => void
 }
 
 export const CanvasToolbar: React.FC<CanvasToolbarProps> = ({
@@ -65,7 +71,8 @@ export const CanvasToolbar: React.FC<CanvasToolbarProps> = ({
   toggleActiveRopeSegmentSide,
   removeActiveRopeSegment,
   removeLastActiveRopePoint,
-  ropeSide,
+  ropeSideMode,
+  setRopeSideMode,
   setRopeSide,
 }) => {
   const pulleyNames = useMemo(() => new Set(cfg.pulleys.map(p => p.name)), [cfg.pulleys])
@@ -197,20 +204,23 @@ export const CanvasToolbar: React.FC<CanvasToolbarProps> = ({
             <div className="flex flex-col gap-1 shrink-0">
               <span className="text-caption">Nächste Rollen-Seite</span>
               <div className="inline-flex rounded-lg border border-line bg-raised p-0.5" role="group" aria-label="Rollen-Seite">
-                {TOOLBAR_SIDE_OPTIONS.map(side => (
+                {TOOLBAR_SIDE_OPTIONS.map(option => (
                   <button
-                    key={side}
+                    key={option.value}
                     type="button"
-                    aria-pressed={ropeSide === side}
-                    onClick={() => setRopeSide(side)}
-                    title={SIDE_META[side].label}
+                    aria-pressed={ropeSideMode === option.value}
+                    onClick={() => {
+                      setRopeSideMode(option.value)
+                      if (option.value !== 'auto') setRopeSide(option.value)
+                    }}
+                    title={option.title}
                     className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      ropeSide === side
+                      ropeSideMode === option.value
                         ? 'bg-primary text-white shadow-sm'
                         : 'text-muted hover:bg-overlay hover:text-ink'
                     }`}
                   >
-                    {SIDE_META[side].shortLabel}
+                    {option.label}
                   </button>
                 ))}
               </div>

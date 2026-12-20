@@ -8,12 +8,16 @@ import {
   type CanvasBounds,
   type CanvasEditorMode,
   type CanvasElementHit,
+  type CanvasPoint,
+  type RopeSideMode,
   computeRopeCanvasPath,
   getForceOriginWorld,
   getMassGeometry,
+  inferRopeSide,
   resolveSvgColor,
   worldToCanvas,
 } from '../../../utilsFlascheCanvas'
+import { SIDE_META } from '../types'
 
 const LABEL_SVG_OFFSETS: Record<string, { dx: number; dy: number; textAnchor: 'start' | 'middle' | 'end'; dominantBaseline: 'hanging' | 'middle' | 'auto' }> = {
   'above': { dx: 0, dy: 1, textAnchor: 'middle', dominantBaseline: 'auto' },
@@ -36,14 +40,20 @@ export interface CanvasSvgViewportProps {
   canvasScale: number
   cfg: FlaschenzugConfig
   activeRope?: RopeConfig
+  ropeSideMode?: RopeSideMode
+  ropeSide?: 'cw' | 'ccw' | 'none'
+  hoverWorldPoint?: CanvasPoint | null
+  hoverTarget?: CanvasElementHit | null
   handleCanvasPointerDown: (event: React.PointerEvent<SVGSVGElement>) => void
   handleCanvasPointerMove: (event: React.PointerEvent<SVGSVGElement>) => void
   handleCanvasPointerUp: () => void
+  handleCanvasPointerLeave?: () => void
   handleCanvasContextMenu: (event: React.MouseEvent<SVGSVGElement>) => void
   handleElementPointerDown: (event: React.PointerEvent<SVGElement>, hit: CanvasElementHit) => void
   handlePulleyContextMenu: (event: React.MouseEvent, pulley: PulleyConfig) => void
   handleAnchorContextMenu: (event: React.MouseEvent, anchor: AnchorConfig) => void
   handleRopeSegmentContextMenu: (event: React.MouseEvent, rope: RopeConfig, segmentIdx: number) => void
+  handleRopeArcClick?: (ropeId: string, segmentIdx: number) => void
 }
 
 export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProps>(
@@ -58,14 +68,20 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
       canvasScale,
       cfg,
       activeRope,
+      ropeSideMode = 'auto',
+      ropeSide = 'cw',
+      hoverWorldPoint = null,
+      hoverTarget = null,
       handleCanvasPointerDown,
       handleCanvasPointerMove,
       handleCanvasPointerUp,
+      handleCanvasPointerLeave,
       handleCanvasContextMenu,
       handleElementPointerDown,
       handlePulleyContextMenu,
       handleAnchorContextMenu,
       handleRopeSegmentContextMenu,
+      handleRopeArcClick,
     },
     ref,
   ) => {
@@ -78,30 +94,78 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
 
       return (
         <g key={rope.id}>
-          {parts.map((part, idx) => (
-            <g key={`${rope.id}-part-${idx}`} data-editor-element="true">
-              <path
-                d={part.pathD}
-                fill="none"
-                stroke="transparent"
-                strokeWidth={16}
-                className="cursor-pointer"
-                pointerEvents="stroke"
-                onContextMenu={e => handleRopeSegmentContextMenu(e, rope, part.segmentIndex)}
-              />
-              <path
-                d={part.pathD}
-                fill="none"
-                stroke={rope.color || 'currentColor'}
-                strokeWidth={strokeW}
-                strokeDasharray={rope.style === 'rope' ? '6 3' : undefined}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={isSelected ? 0.95 : 0.55}
-                pointerEvents="none"
-              />
-            </g>
-          ))}
+          {parts.map((part, idx) => {
+            const isArc = part.type === 'arc'
+            const isInteractiveArc = isArc && Boolean(handleRopeArcClick)
+            return (
+              <g key={`${rope.id}-part-${idx}`} data-editor-element="true" className="group">
+                <path
+                  d={part.pathD}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={isArc ? 20 : 16}
+                  data-rope-arc={isArc ? `${rope.id}:${part.segmentIndex}` : undefined}
+                  className={isInteractiveArc ? 'cursor-pointer' : undefined}
+                  pointerEvents="stroke"
+                  onPointerDown={
+                    isInteractiveArc && mode === 'rope'
+                      ? e => {
+                          if (e.button === 0) e.stopPropagation()
+                        }
+                      : undefined
+                  }
+                  onClick={
+                    isInteractiveArc && mode === 'rope'
+                      ? e => {
+                          e.stopPropagation()
+                          handleRopeArcClick?.(rope.id, part.segmentIndex)
+                        }
+                      : undefined
+                  }
+                  onDoubleClick={
+                    isInteractiveArc && mode === 'move'
+                      ? e => {
+                          e.stopPropagation()
+                          handleRopeArcClick?.(rope.id, part.segmentIndex)
+                        }
+                      : undefined
+                  }
+                  onContextMenu={e => handleRopeSegmentContextMenu(e, rope, part.segmentIndex)}
+                >
+                  {isInteractiveArc && (
+                    <title>
+                      {mode === 'rope'
+                        ? 'Klick: Umlaufrichtung umkehren'
+                        : 'Doppelklick: Umlaufrichtung umkehren'}
+                    </title>
+                  )}
+                </path>
+                {isInteractiveArc && (
+                  <path
+                    d={part.pathD}
+                    fill="none"
+                    stroke="rgb(251,191,36)"
+                    strokeWidth={strokeW + 5}
+                    strokeLinecap="round"
+                    opacity={0}
+                    className="group-hover:opacity-35 transition-opacity"
+                    pointerEvents="none"
+                  />
+                )}
+                <path
+                  d={part.pathD}
+                  fill="none"
+                  stroke={rope.color || 'currentColor'}
+                  strokeWidth={strokeW}
+                  strokeDasharray={rope.style === 'rope' ? '6 3' : undefined}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={isSelected ? 0.95 : 0.55}
+                  pointerEvents="none"
+                />
+              </g>
+            )
+          })}
         </g>
       )
     }
@@ -122,7 +186,7 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handleCanvasPointerMove}
         onPointerUp={handleCanvasPointerUp}
-        onPointerLeave={handleCanvasPointerUp}
+        onPointerLeave={handleCanvasPointerLeave ?? handleCanvasPointerUp}
         onContextMenu={handleCanvasContextMenu}
         role="img"
         aria-label="Interaktiver Flaschenzug-Editor"
@@ -272,6 +336,86 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
         })()}
 
         {cfg.ropes.map(renderRopePath)}
+
+        {/* Gummiband-Vorschau im Seil-Modus */}
+        {mode === 'rope' && activeRope && activeRope.path.length > 0 && hoverWorldPoint && (() => {
+          const lastSeg = activeRope.path[activeRope.path.length - 1]
+          const lastPulley = cfg.pulleys.find(p => p.name === lastSeg.name)
+          const lastAnchor = !lastPulley ? cfg.anchors.find(a => a.name === lastSeg.name) : undefined
+          const lastElem = lastPulley ?? lastAnchor
+          if (!lastElem) return null
+
+          const previewColor = 'rgb(59,130,246)'
+
+          if (
+            hoverTarget &&
+            (hoverTarget.kind === 'pulley' || hoverTarget.kind === 'anchor') &&
+            hoverTarget.name !== lastSeg.name
+          ) {
+            const targetPulley = hoverTarget.kind === 'pulley'
+              ? cfg.pulleys.find(p => p.id === hoverTarget.id)
+              : undefined
+            const inferredSide: 'cw' | 'ccw' | 'none' = targetPulley
+              ? ropeSideMode === 'auto'
+                ? inferRopeSide(lastElem, targetPulley, hoverWorldPoint, ropeSide)
+                : ropeSideMode
+              : 'none'
+
+            const previewRope: RopeConfig = {
+              ...activeRope,
+              path: [lastSeg, { name: hoverTarget.name, side: inferredSide }],
+            }
+            const previewParts = computeRopeCanvasPath(cfg, previewRope, bounds, zoomLevel)
+            const targetCenter = targetPulley
+              ? worldToCanvas(targetPulley, bounds, zoomLevel)
+              : null
+
+            return (
+              <g data-preview-element="rope-rubberband" pointerEvents="none">
+                {previewParts.map((part, idx) => (
+                  <path
+                    key={`preview-part-${idx}`}
+                    d={part.pathD}
+                    fill="none"
+                    stroke={previewColor}
+                    strokeWidth={part.type === 'arc' ? 3 : 2}
+                    strokeDasharray="6 4"
+                    strokeLinecap="round"
+                    opacity={0.85}
+                  />
+                ))}
+                {targetPulley && targetCenter && inferredSide !== 'none' && (
+                  <text
+                    x={targetCenter.x}
+                    y={targetCenter.y - Math.max(14, targetPulley.radius * canvasScale) - 10}
+                    textAnchor="middle"
+                    className="fill-primary text-[11px] font-bold select-none"
+                  >
+                    {SIDE_META[inferredSide].shortLabel}
+                  </text>
+                )}
+              </g>
+            )
+          }
+
+          const fromCanvas = worldToCanvas(lastElem, bounds, zoomLevel)
+          const toCanvas = worldToCanvas(hoverWorldPoint, bounds, zoomLevel)
+          return (
+            <g data-preview-element="rope-rubberband" pointerEvents="none">
+              <line
+                x1={fromCanvas.x}
+                y1={fromCanvas.y}
+                x2={toCanvas.x}
+                y2={toCanvas.y}
+                stroke={previewColor}
+                strokeWidth={2}
+                strokeDasharray="6 4"
+                strokeLinecap="round"
+                opacity={0.65}
+              />
+            </g>
+          )
+        })()}
 
         {cfg.anchors.map(anchor => {
           const center = worldToCanvas(anchor, bounds, zoomLevel)

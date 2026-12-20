@@ -9,7 +9,9 @@ import {
   type CanvasEditorMode,
   type CanvasElementHit,
   type CanvasPoint,
+  type RopeSideMode,
   canvasToWorld,
+  canvasToWorldRaw,
   createAnchorAt,
   createPulleyAt,
   findCanvasElementHit,
@@ -17,6 +19,7 @@ import {
   getCanvasScale,
   getGridLines,
   getPointerCanvasPoint,
+  inferRopeSide,
 } from '../../../utilsFlascheCanvas'
 import type { ContextMenuState } from '../types'
 import { removeRopeSegment, toggleRopeSegmentSide } from '../utils/mutations'
@@ -31,7 +34,10 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
   const [mode, setMode] = useState<CanvasEditorMode>('move')
   const [selectedRopeId, setSelectedRopeId] = useState<string>(cfg.ropes[0]?.id ?? '')
   const [ropeSide, setRopeSide] = useState<RopeSegmentConfig['side']>('cw')
+  const [ropeSideMode, setRopeSideMode] = useState<RopeSideMode>('auto')
   const [dragging, setDragging] = useState<CanvasElementHit | null>(null)
+  const [hoverWorldPoint, setHoverWorldPoint] = useState<CanvasPoint | null>(null)
+  const [hoverTarget, setHoverTarget] = useState<CanvasElementHit | null>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [panOffset, setPanOffset] = useState<CanvasPoint>({ x: 0, y: 0 })
   const [zoomLevel, setZoomLevel] = useState<number>(1.0)
@@ -92,7 +98,33 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
   const getWorldPoint = (event: React.PointerEvent<SVGSVGElement>) =>
     canvasToWorld(getCanvasPoint(event), bounds, zoomLevel)
 
-  const appendRopePoint = (hit: CanvasElementHit) => {
+  const getWorldPointRaw = (event: React.PointerEvent<Element>) =>
+    canvasToWorldRaw(
+      getPointerCanvasPoint(event.clientX, event.clientY, event.currentTarget),
+      bounds,
+      zoomLevel,
+    )
+
+  const resolveRopeSideForHit = (
+    c: FlaschenzugConfig,
+    existingRope: RopeConfig | undefined,
+    hit: CanvasElementHit,
+    clickWorldPoint?: CanvasPoint,
+  ): RopeSegmentConfig['side'] => {
+    if (hit.kind !== 'pulley') return 'none'
+    if (ropeSideMode !== 'auto') return ropeSideMode
+    const targetPulley = c.pulleys.find(p => p.name === hit.name)
+    if (!targetPulley || !clickWorldPoint) {
+      return ropeSide === 'ccw' ? 'ccw' : 'cw'
+    }
+    const lastName = existingRope?.path[existingRope.path.length - 1]?.name
+    const prevPulley = lastName ? c.pulleys.find(p => p.name === lastName) : undefined
+    const prevAnchor = lastName && !prevPulley ? c.anchors.find(a => a.name === lastName) : undefined
+    const prevPoint = prevPulley ?? prevAnchor ?? null
+    return inferRopeSide(prevPoint, targetPulley, clickWorldPoint, ropeSide)
+  }
+
+  const appendRopePoint = (hit: CanvasElementHit, clickWorldPoint?: CanvasPoint) => {
     if (hit.kind !== 'pulley' && hit.kind !== 'anchor') return
     setCfg(c => {
       const existingRopeId = c.ropes.some(r => r.id === selectedRopeId)
@@ -100,10 +132,11 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
         : c.ropes[0]?.id
 
       if (!existingRopeId) {
+        const side = resolveRopeSideForHit(c, undefined, hit, clickWorldPoint)
         const newRope: RopeConfig = {
           id: genId(),
           name: 'Seil 1',
-          path: [{ name: hit.name, side: hit.kind === 'pulley' ? ropeSide : 'none' }],
+          path: [{ name: hit.name, side }],
           style: 'plain',
           color: 'black',
           width: 1.0,
@@ -112,12 +145,14 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
         return { ...c, ropes: [...c.ropes, newRope] }
       }
 
+      const existingRope = c.ropes.find(r => r.id === existingRopeId)
+      const side = resolveRopeSideForHit(c, existingRope, hit, clickWorldPoint)
       return {
         ...c,
         ropes: c.ropes.map(rope => rope.id === existingRopeId
           ? {
             ...rope,
-            path: [...rope.path, { name: hit.name, side: hit.kind === 'pulley' ? ropeSide : 'none' }],
+            path: [...rope.path, { name: hit.name, side }],
           }
           : rope),
       }
@@ -146,6 +181,11 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     if (!activeRope || activeRope.path.length === 0) return
     const lastIdx = activeRope.path.length - 1
     setCfg(c => removeRopeSegment(c, activeRope.id, lastIdx))
+  }
+
+  const handleRopeArcClick = (ropeId: string, segmentIdx: number) => {
+    setSelectedRopeId(ropeId)
+    setCfg(c => toggleRopeSegmentSide(c, ropeId, segmentIdx))
   }
 
   const addRope = () => {
@@ -191,7 +231,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     }
 
     if (mode === 'rope') {
-      if (hit) appendRopePoint(hit)
+      if (hit) appendRopePoint(hit, getWorldPointRaw(event))
       return
     }
 
@@ -227,7 +267,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     }
 
     if (mode === 'rope') {
-      appendRopePoint(hit)
+      appendRopePoint(hit, getWorldPointRaw(event))
       return
     }
   }
@@ -260,12 +300,27 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
         y: panStart.initialPan.y + dyWorld,
       })
     }
+    if (mode === 'rope') {
+      const canvasPoint = getCanvasPoint(event)
+      setHoverWorldPoint(canvasToWorldRaw(canvasPoint, bounds, zoomLevel))
+      const hit = findCanvasElementHit(cfg, canvasPoint, bounds, zoomLevel)
+      setHoverTarget(hit && (hit.kind === 'pulley' || hit.kind === 'anchor') ? hit : null)
+    } else if (hoverWorldPoint !== null || hoverTarget !== null) {
+      setHoverWorldPoint(null)
+      setHoverTarget(null)
+    }
   }
 
   const handleCanvasPointerUp = () => {
     setDragging(null)
     setIsPanning(false)
     setPanStart(null)
+  }
+
+  const handleCanvasPointerLeave = () => {
+    handleCanvasPointerUp()
+    setHoverWorldPoint(null)
+    setHoverTarget(null)
   }
 
   const handleCanvasContextMenu = (event: React.MouseEvent<SVGSVGElement>) => {
@@ -345,11 +400,16 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     activeRope,
     ropeSide,
     setRopeSide,
+    ropeSideMode,
+    setRopeSideMode,
+    hoverWorldPoint,
+    hoverTarget,
     addRope,
     clearActiveRopePath,
     toggleActiveRopeSegmentSide,
     removeActiveRopeSegment,
     removeLastActiveRopePoint,
+    handleRopeArcClick,
     bounds,
     grid,
     canvasScale,
@@ -360,6 +420,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     handleElementPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
+    handleCanvasPointerLeave,
     handleCanvasContextMenu,
     handlePulleyContextMenu,
     handleAnchorContextMenu,

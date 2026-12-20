@@ -9,6 +9,7 @@ import {
   getCanvasBounds,
   getForceOriginWorld,
   getMassGeometry,
+  inferRopeSide,
   resolveSvgColor,
 } from './utilsFlascheCanvas'
 
@@ -173,5 +174,36 @@ describe('mass hit-testing, force origin & color mapping', () => {
     expect(resolveSvgColor('blue')).toBe('#3b82f6')
     expect(resolveSvgColor('red!60!black')).toBe('#ef4444')
     expect(resolveSvgColor('unknown-color', '#111111')).toBe('#111111')
+  })
+})
+
+describe('inferRopeSide', () => {
+  it('bestimmt cw/ccw korrekt aus allen vier Anflugrichtungen', () => {
+    const c = { x: 0, y: 2 }
+
+    // Von oben kommend: rechts -> cw, links -> ccw
+    expect(inferRopeSide({ x: 0, y: 4 }, c, { x: 0.4, y: 2 })).toBe('cw')
+    expect(inferRopeSide({ x: 0, y: 4 }, c, { x: -0.4, y: 2 })).toBe('ccw')
+
+    // Von unten kommend: links -> cw, rechts -> ccw
+    expect(inferRopeSide({ x: 0, y: 0 }, c, { x: -0.4, y: 2 })).toBe('cw')
+    expect(inferRopeSide({ x: 0, y: 0 }, c, { x: 0.4, y: 2 })).toBe('ccw')
+
+    // Von links kommend: oben -> cw, unten -> ccw
+    expect(inferRopeSide({ x: -2, y: 2 }, c, { x: 0, y: 2.4 })).toBe('cw')
+    expect(inferRopeSide({ x: -2, y: 2 }, c, { x: 0, y: 1.6 })).toBe('ccw')
+
+    // Von rechts kommend: unten -> cw, oben -> ccw
+    expect(inferRopeSide({ x: 2, y: 2 }, c, { x: 0, y: 1.6 })).toBe('cw')
+    expect(inferRopeSide({ x: 2, y: 2 }, c, { x: 0, y: 2.4 })).toBe('ccw')
+  })
+
+  it('nutzt X-Seite beim ersten Punkt ohne Vorgänger und den Fallback exakt auf der Mitte', () => {
+    const c = { x: 0, y: 2 }
+    expect(inferRopeSide(null, c, { x: 0.3, y: 2 })).toBe('cw')
+    expect(inferRopeSide(null, c, { x: -0.3, y: 2 })).toBe('ccw')
+    expect(inferRopeSide(null, c, { x: 0, y: 2 }, 'ccw')).toBe('ccw')
+    expect(inferRopeSide({ x: 0, y: 4 }, c, { x: 0, y: 2 }, 'ccw')).toBe('ccw')
+    expect(inferRopeSide({ x: 0, y: 4 }, c, { x: 0, y: 2 }, 'none')).toBe('cw')
   })
 })

@@ -5,6 +5,7 @@ import { genId, getNextName } from './utilsFlasche'
 
 export type CanvasEditorMode = 'move' | 'pulley' | 'anchor' | 'rope'
 export type CanvasElementKind = 'pulley' | 'anchor' | 'mass'
+export type RopeSideMode = 'auto' | 'cw' | 'ccw'
 
 export interface CanvasPoint {
   x: number
@@ -95,14 +96,48 @@ export const worldToCanvas = (point: CanvasPoint, bounds: CanvasBounds, zoomLeve
   }
 }
 
-export const canvasToWorld = (point: CanvasPoint, bounds: CanvasBounds, zoomLevel = 1.0): CanvasPoint => {
+export const canvasToWorldRaw = (point: CanvasPoint, bounds: CanvasBounds, zoomLevel = 1.0): CanvasPoint => {
   const scale = getCanvasScale(bounds, zoomLevel)
   const midWorldX = (bounds.minX + bounds.maxX) / 2
   const midWorldY = (bounds.minY + bounds.maxY) / 2
-  return snapCanvasPoint({
+  return {
     x: midWorldX + (point.x - CANVAS_WIDTH / 2) / scale,
     y: midWorldY - (point.y - CANVAS_HEIGHT / 2) / scale,
-  })
+  }
+}
+
+export const canvasToWorld = (point: CanvasPoint, bounds: CanvasBounds, zoomLevel = 1.0): CanvasPoint =>
+  snapCanvasPoint(canvasToWorldRaw(point, bounds, zoomLevel))
+
+/**
+ * Bestimmt die Umlaufrichtung (cw / ccw) einer Zielrolle anhand der Anflugrichtung
+ * und der tatsächlichen Klickposition im Weltkoordinatensystem (+x rechts, +y oben).
+ * Kreuzprodukt v × w mit v = C - P_prev und w = P_click - C:
+ *   cross > 0 -> cw, cross < 0 -> ccw.
+ */
+export const inferRopeSide = (
+  prevPoint: CanvasPoint | null,
+  targetPulley: CanvasPoint,
+  clickWorldPoint: CanvasPoint,
+  fallback: 'cw' | 'ccw' | 'none' = 'cw',
+): 'cw' | 'ccw' => {
+  const wx = clickWorldPoint.x - targetPulley.x
+  const wy = clickWorldPoint.y - targetPulley.y
+
+  if (prevPoint) {
+    const vx = targetPulley.x - prevPoint.x
+    const vy = targetPulley.y - prevPoint.y
+    const cross = vx * wy - vy * wx
+    if (Math.abs(cross) > 1e-6) {
+      return cross > 0 ? 'cw' : 'ccw'
+    }
+  }
+
+  if (Math.abs(wx) > 1e-6) {
+    return wx > 0 ? 'cw' : 'ccw'
+  }
+
+  return fallback === 'ccw' ? 'ccw' : 'cw'
 }
 
 export const getPointerCanvasPoint = (
