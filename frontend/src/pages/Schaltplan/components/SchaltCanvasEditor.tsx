@@ -1,36 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import React, { useMemo, useState } from 'react'
+import React from 'react'
 import { Cpu, MapPin, MousePointer2, RotateCcw, Settings, Trash2 } from 'lucide-react'
 import { Accordion, Field, Input } from '../../../components/ui'
 import { COMP_TYPES } from '../constantsSchalt'
-import type { CircuitComponent, CircuitNode, SchaltplanConfig } from '../typesSchalt'
+import type { SchaltplanConfig } from '../typesSchalt'
 import { SchaltSymbol } from './SchaltSymbol'
 import {
   SCHALT_CANVAS_HEIGHT,
   SCHALT_CANVAS_WIDTH,
-  type CanvasPoint,
-  type NodeHit,
-  type PanStartState,
   type SchaltCanvasMode,
-  buildComponentContextTitle,
   calculateComponentGeometry,
-  calculatePanOffset,
-  clampContextMenuPosition,
-  createSchaltNodeAt,
-  findSchaltNodeHit,
   getComponentStroke,
   getNodeConnectionCount,
-  getNodeMap,
-  getPendingStatusLabel,
-  getSchaltCanvasBounds,
-  getSchaltGridLines,
-  getSchaltPointerCanvasPoint,
   isJunctionNode,
-  schaltCanvasToWorld,
   worldToSchaltCanvas,
 } from '../utilsSchaltCanvas'
-import type { ContextMenuState } from './canvas/types'
+import { useSchaltCanvasInteraction } from './canvas/hooks/useSchaltCanvasInteraction'
 
 interface Props {
   config: SchaltplanConfig
@@ -44,258 +30,39 @@ const MODE_OPTIONS: { value: SchaltCanvasMode; label: string; icon: React.ReactN
 ]
 
 export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
-  const [mode, setMode] = useState<SchaltCanvasMode>('component')
-  const [componentType, setComponentType] = useState('Draht (Verbindung)')
-  const [componentLabel, setComponentLabel] = useState('')
-  const [componentValue, setComponentValue] = useState('')
-  const [pendingNode, setPendingNode] = useState<NodeHit | null>(null)
-  const [dragging, setDragging] = useState<NodeHit | null>(null)
-  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
-  const [panOffset, setPanOffset] = useState<CanvasPoint>({ x: 0, y: 0 })
-  const [isPanning, setIsPanning] = useState(false)
-  const [panStart, setPanStart] = useState<PanStartState | null>(null)
-
-  const isEmpty = config.nodes.length === 0 && config.components.length === 0
-  const [wasEmpty, setWasEmpty] = useState(isEmpty)
-  if (isEmpty && !wasEmpty) {
-    setWasEmpty(true)
-    setPanOffset({ x: 0, y: 0 })
-    setPendingNode(null)
-    setContextMenu(null)
-  } else if (!isEmpty && wasEmpty) {
-    setWasEmpty(false)
-  }
-
-  const bounds = useMemo(() => getSchaltCanvasBounds(config, panOffset), [config, panOffset])
-  const grid = useMemo(() => getSchaltGridLines(bounds), [bounds])
-  const nodeMap = useMemo(() => getNodeMap(config.nodes), [config.nodes])
-
-  const getCanvasPoint = (event: React.PointerEvent<SVGSVGElement>) =>
-    getSchaltPointerCanvasPoint(event.clientX, event.clientY, event.currentTarget)
-
-  const getWorldPoint = (event: React.PointerEvent<SVGSVGElement>) =>
-    schaltCanvasToWorld(getCanvasPoint(event), bounds)
-
-  const createComponent = (fromNode: string, toNode: string) => {
-    if (componentType !== 'Masse (Ground)' && fromNode === toNode) return
-
-    setConfig(prev => ({
-      ...prev,
-      components: [
-        ...prev.components,
-        {
-          id: crypto.randomUUID(),
-          type_name: componentType,
-          from_node: fromNode,
-          to_node: componentType === 'Masse (Ground)' ? '' : toNode,
-          label: componentLabel,
-          value: componentValue,
-          style: '',
-        },
-      ],
-    }))
-  }
-
-  const handleComponentTarget = (target: NodeHit) => {
-    if (componentType === 'Masse (Ground)') {
-      createComponent(target.name, '')
-      setPendingNode(null)
-      return
-    }
-
-    if (!pendingNode) {
-      setPendingNode(target)
-      return
-    }
-
-    createComponent(pendingNode.name, target.name)
-    setPendingNode(null)
-  }
-
-  const handleNodePointerDown = (event: React.PointerEvent, node: CircuitNode) => {
-    if (event.button !== 0) return
-    event.stopPropagation()
-    setContextMenu(null)
-
-    const hit = { id: node.id, name: node.name }
-
-    if (mode === 'move') {
-      setDragging(hit)
-      event.currentTarget.setPointerCapture(event.pointerId)
-      return
-    }
-
-    if (mode === 'component') {
-      handleComponentTarget(hit)
-    }
-  }
-
-  const handleCanvasPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (event.button !== 0) return
-    setContextMenu(null)
-    const canvasPoint = getCanvasPoint(event)
-    const hit = findSchaltNodeHit(config, canvasPoint, bounds)
-
-    if (mode === 'move') {
-      if (hit) {
-        setDragging(hit)
-        event.currentTarget.setPointerCapture(event.pointerId)
-      } else {
-        setIsPanning(true)
-        setPanStart({
-          clientX: event.clientX,
-          clientY: event.clientY,
-          initialPan: { ...panOffset },
-        })
-        event.currentTarget.setPointerCapture(event.pointerId)
-      }
-      return
-    }
-
-    if (mode === 'node') {
-      if (hit) return
-      const worldPoint = getWorldPoint(event)
-      setConfig(prev => ({ ...prev, nodes: [...prev.nodes, createSchaltNodeAt(prev, worldPoint)] }))
-      return
-    }
-
-    if (mode === 'component') {
-      let target = hit
-      if (!target) {
-        const worldPoint = getWorldPoint(event)
-        const newNode = createSchaltNodeAt(config, worldPoint)
-        setConfig(prev => ({ ...prev, nodes: [...prev.nodes, newNode] }))
-        target = { id: newNode.id, name: newNode.name }
-      }
-      handleComponentTarget(target)
-      return
-    }
-  }
-
-  const handleCanvasPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (dragging) {
-      const point = getWorldPoint(event)
-      setConfig(prev => ({
-        ...prev,
-        nodes: prev.nodes.map(node => (node.id === dragging.id ? { ...node, x: point.x, y: point.y } : node)),
-      }))
-      return
-    }
-
-    if (isPanning && panStart) {
-      setPanOffset(calculatePanOffset(event.clientX, event.clientY, panStart, bounds))
-    }
-  }
-
-  const handleCanvasPointerUp = () => {
-    setDragging(null)
-    setIsPanning(false)
-    setPanStart(null)
-  }
-
-  const removeNode = (nodeName: string) => {
-    setConfig(prev => ({
-      ...prev,
-      nodes: prev.nodes.filter(node => node.name !== nodeName),
-      components: prev.components.filter(component => component.from_node !== nodeName && component.to_node !== nodeName),
-    }))
-    setPendingNode(prev => (prev?.name === nodeName ? null : prev))
-    setDragging(prev => (prev?.name === nodeName ? null : prev))
-    setContextMenu(null)
-  }
-
-  const toggleNodeDot = (nodeName: string, value: boolean | null) => {
-    setConfig(prev => ({
-      ...prev,
-      nodes: prev.nodes.map(n => (n.name === nodeName ? { ...n, show_dot: value } : n)),
-    }))
-  }
-
-  const removeComponent = (componentId: string) => {
-    setConfig(prev => ({
-      ...prev,
-      components: prev.components.filter(component => component.id !== componentId),
-    }))
-    setContextMenu(null)
-  }
-
-  const changeComponentType = (id: string, newType: string) => {
-    setConfig(prev => ({
-      ...prev,
-      components: prev.components.map(comp =>
-        comp.id === id
-          ? {
-              ...comp,
-              type_name: newType,
-              to_node: newType === 'Masse (Ground)' ? '' : comp.to_node,
-            }
-          : comp,
-      ),
-    }))
-  }
-
-  const updateComponentField = (id: string, field: 'label' | 'value', val: string) => {
-    setConfig(prev => ({
-      ...prev,
-      components: prev.components.map(comp => (comp.id === id ? { ...comp, [field]: val } : comp)),
-    }))
-  }
-
-  const handleComponentContextMenu = (event: React.MouseEvent, component: CircuitComponent) => {
-    event.preventDefault()
-    event.stopPropagation()
-    const svg = event.currentTarget.closest('svg')
-    if (!svg) return
-    const rect = svg.getBoundingClientRect()
-    const titleText = buildComponentContextTitle(component)
-    const { x, y } = clampContextMenuPosition(event.clientX - rect.left, event.clientY - rect.top, 220, 210)
-
-    setContextMenu({
-      type: 'component',
-      targetId: component.id,
-      title: titleText,
-      x,
-      y,
-    })
-  }
-
-  const handleNodeContextMenu = (event: React.MouseEvent, nodeName: string) => {
-    event.preventDefault()
-    event.stopPropagation()
-    const svg = event.currentTarget.closest('svg')
-    if (!svg) return
-    const rect = svg.getBoundingClientRect()
-    const { x, y } = clampContextMenuPosition(event.clientX - rect.left, event.clientY - rect.top, 180, 100)
-
-    setContextMenu({
-      type: 'node',
-      targetId: nodeName,
-      title: `Knoten ${nodeName}`,
-      x,
-      y,
-    })
-  }
-
-  const handleCanvasContextMenu = (event: React.MouseEvent<SVGSVGElement>) => {
-    event.preventDefault()
-    const canvasPoint = getSchaltPointerCanvasPoint(event.clientX, event.clientY, event.currentTarget)
-    const hitNode = findSchaltNodeHit(config, canvasPoint, bounds)
-    if (hitNode) {
-      const rect = event.currentTarget.getBoundingClientRect()
-      setContextMenu({
-        type: 'node',
-        targetId: hitNode.name,
-        title: `Knoten ${hitNode.name}`,
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
-      })
-      return
-    }
-
-    setContextMenu(null)
-  }
-
-  const pendingLabel = getPendingStatusLabel(pendingNode, componentType)
+  const {
+    mode,
+    componentType,
+    componentLabel,
+    componentValue,
+    pendingNode,
+    dragging,
+    contextMenu,
+    isPanning,
+    hasPanOffset,
+    resetPan,
+    bounds,
+    grid,
+    nodeMap,
+    pendingLabel,
+    handleModeChange,
+    handleComponentTypeChange,
+    setComponentLabel,
+    setComponentValue,
+    clearPendingNode,
+    handleNodePointerDown,
+    handleCanvasPointerDown,
+    handleCanvasPointerMove,
+    handleCanvasPointerUp,
+    handleComponentContextMenu,
+    handleNodeContextMenu,
+    handleCanvasContextMenu,
+    removeNode,
+    toggleNodeDot,
+    removeComponent,
+    changeComponentType,
+    updateComponentField,
+  } = useSchaltCanvasInteraction({ config, setConfig })
 
   return (
     <Accordion title="Visueller Editor" icon={<Settings size={18} />} defaultOpen>
@@ -306,11 +73,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
               key={option.value}
               type="button"
               title={option.title}
-              onClick={() => {
-                setMode(option.value)
-                setPendingNode(null)
-                setContextMenu(null)
-              }}
+              onClick={() => handleModeChange(option.value)}
               className={`flex h-10 items-center justify-center gap-2 rounded-lg border text-xs font-semibold transition-colors ${mode === option.value
                 ? 'border-primary bg-primary/15 text-primary'
                 : 'border-line bg-raised text-muted hover:bg-overlay hover:text-ink'
@@ -326,10 +89,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
           <Field label="Bauteil-Typ">
             <select
               value={componentType}
-              onChange={event => {
-                setComponentType(event.target.value)
-                setPendingNode(null)
-              }}
+              onChange={event => handleComponentTypeChange(event.target.value)}
               disabled={mode !== 'component'}
               className="h-10 w-full rounded-lg border border-line bg-raised px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
             >
@@ -356,7 +116,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
           </Field>
           <button
             type="button"
-            onClick={() => setPendingNode(null)}
+            onClick={clearPendingNode}
             disabled={!pendingNode}
             title="Bauteil-Auswahl zurücksetzen"
             className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-raised text-muted hover:bg-overlay hover:text-ink disabled:opacity-40"
@@ -374,10 +134,10 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
                 : 'Knoten ziehen, Hintergrund ziehen verschiebt Ansicht.'}
           </span>
           <div className="flex items-center gap-3">
-            {(panOffset.x !== 0 || panOffset.y !== 0) && (
+            {hasPanOffset && (
               <button
                 type="button"
-                onClick={() => setPanOffset({ x: 0, y: 0 })}
+                onClick={resetPan}
                 title="Ansicht auf (0,0) zurücksetzen"
                 className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
               >
