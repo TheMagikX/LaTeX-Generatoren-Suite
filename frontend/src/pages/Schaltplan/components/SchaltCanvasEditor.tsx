@@ -5,17 +5,11 @@ import { Cpu, MapPin, MousePointer2, RotateCcw, Settings, Trash2 } from 'lucide-
 import { Accordion, Field, Input } from '../../../components/ui'
 import { COMP_TYPES } from '../constantsSchalt'
 import type { SchaltplanConfig } from '../typesSchalt'
-import { SchaltSymbol } from './SchaltSymbol'
 import {
-  SCHALT_CANVAS_HEIGHT,
-  SCHALT_CANVAS_WIDTH,
   type SchaltCanvasMode,
-  calculateComponentGeometry,
-  getComponentStroke,
   getNodeConnectionCount,
-  isJunctionNode,
-  worldToSchaltCanvas,
 } from '../utilsSchaltCanvas'
+import { SchaltCanvasSvgViewport } from './canvas/components/SchaltCanvasSvgViewport'
 import { useSchaltCanvasInteraction } from './canvas/hooks/useSchaltCanvasInteraction'
 
 interface Props {
@@ -150,195 +144,24 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
         </div>
 
         <div className="relative">
-          <svg
-            viewBox={`0 0 ${SCHALT_CANVAS_WIDTH} ${SCHALT_CANVAS_HEIGHT}`}
-            className={`h-[420px] w-full touch-none select-none rounded-xl border border-line bg-canvas shadow-inner ${
-              mode === 'move' ? (isPanning || dragging ? 'cursor-grabbing' : 'cursor-grab') : mode === 'node' ? 'cursor-crosshair' : 'cursor-pointer'
-            }`}
-            onPointerDown={handleCanvasPointerDown}
-            onPointerMove={handleCanvasPointerMove}
-            onPointerUp={handleCanvasPointerUp}
-            onPointerLeave={handleCanvasPointerUp}
-            onContextMenu={handleCanvasContextMenu}
-            role="img"
-            aria-label="Visueller Schaltplan-Editor"
-          >
-          <rect width={SCHALT_CANVAS_WIDTH} height={SCHALT_CANVAS_HEIGHT} fill="transparent" />
-
-          {grid.vertical.map(x => {
-            const a = worldToSchaltCanvas({ x, y: bounds.minY }, bounds)
-            const b = worldToSchaltCanvas({ x, y: bounds.maxY }, bounds)
-            const isCenter = x === 0
-            return (
-              <g key={`vx-${x}`}>
-                <line
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  stroke={isCenter ? "rgba(59,130,246,0.35)" : "rgba(148,163,184,0.14)"}
-                  strokeWidth={isCenter ? 1.5 : 1}
-                />
-                <text
-                  x={a.x}
-                  y={SCHALT_CANVAS_HEIGHT - 12}
-                  textAnchor="middle"
-                  className="fill-muted/50 text-[10px] select-none font-mono"
-                >
-                  {x}
-                </text>
-              </g>
-            )
-          })}
-          {grid.horizontal.map(y => {
-            const a = worldToSchaltCanvas({ x: bounds.minX, y }, bounds)
-            const b = worldToSchaltCanvas({ x: bounds.maxX, y }, bounds)
-            const isCenter = y === 0
-            return (
-              <g key={`hy-${y}`}>
-                <line
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  stroke={isCenter ? "rgba(59,130,246,0.35)" : "rgba(148,163,184,0.14)"}
-                  strokeWidth={isCenter ? 1.5 : 1}
-                />
-                <text
-                  x={16}
-                  y={a.y + 3}
-                  textAnchor="middle"
-                  className="fill-muted/50 text-[10px] select-none font-mono"
-                >
-                  {y}
-                </text>
-              </g>
-            )
-          })}
-
-          {config.components.map(component => {
-            const fromNode = nodeMap.get(component.from_node)
-            const toNode = nodeMap.get(component.to_node)
-            if (!fromNode) return null
-
-            const from = worldToSchaltCanvas(fromNode, bounds)
-            const stroke = getComponentStroke(component.type_name)
-
-            if (component.type_name === 'Masse (Ground)' || !toNode) {
-              return (
-                <g
-                  key={component.id}
-                  className="cursor-pointer"
-                  onContextMenu={event => handleComponentContextMenu(event, component)}
-                >
-                  <line x1={from.x} y1={from.y} x2={from.x} y2={from.y + 30} stroke={stroke} strokeWidth={3} strokeLinecap="round" />
-                  <line x1={from.x - 14} y1={from.y + 30} x2={from.x + 14} y2={from.y + 30} stroke={stroke} strokeWidth={3} strokeLinecap="round" />
-                  <line x1={from.x - 9} y1={from.y + 37} x2={from.x + 9} y2={from.y + 37} stroke={stroke} strokeWidth={2.5} strokeLinecap="round" />
-                  <line x1={from.x - 4} y1={from.y + 44} x2={from.x + 4} y2={from.y + 44} stroke={stroke} strokeWidth={2.5} strokeLinecap="round" />
-                </g>
-              )
-            }
-
-            const to = worldToSchaltCanvas(toNode, bounds)
-            const { mid, angle } = calculateComponentGeometry(from, to)
-
-            return (
-              <g
-                key={component.id}
-                className="cursor-pointer"
-                onContextMenu={event => handleComponentContextMenu(event, component)}
-              >
-                <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="transparent" strokeWidth={16} />
-                <line
-                  x1={from.x}
-                  y1={from.y}
-                  x2={to.x}
-                  y2={to.y}
-                  stroke={stroke}
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                  opacity={component.type_name === 'Draht (Verbindung)' ? 0.6 : 0.9}
-                />
-                {component.type_name !== 'Draht (Verbindung)' && (
-                  <SchaltSymbol
-                    typeName={component.type_name}
-                    mid={mid}
-                    angle={angle}
-                    stroke={stroke}
-                    label={component.label}
-                    value={component.value}
-                  />
-                )}
-                {component.type_name === 'Draht (Verbindung)' && (component.label || component.value) && (
-                  <text x={mid.x} y={mid.y - 14} textAnchor="middle" className="fill-muted text-[11px] font-semibold">
-                    {[component.label, component.value].filter(Boolean).join(' ')}
-                  </text>
-                )}
-              </g>
-            )
-          })}
-
-          {pendingNode && nodeMap.get(pendingNode.name) && (
-            <circle
-              cx={worldToSchaltCanvas(nodeMap.get(pendingNode.name)!, bounds).x}
-              cy={worldToSchaltCanvas(nodeMap.get(pendingNode.name)!, bounds).y}
-              r={18}
-              fill="none"
-              stroke="rgb(59,130,246)"
-              strokeDasharray="4 4"
-              strokeWidth={2}
-            />
-          )}
-
-          {config.nodes.map(node => {
-            const center = worldToSchaltCanvas(node, bounds)
-            const isPending = pendingNode?.id === node.id
-            const hasJunctionDot = isJunctionNode(node, config.components)
-
-            return (
-              <g
-                key={node.id}
-                className="cursor-pointer group"
-                onPointerDown={event => handleNodePointerDown(event, node)}
-                onContextMenu={event => handleNodeContextMenu(event, node.name)}
-              >
-                <circle cx={center.x} cy={center.y} r={20} fill="transparent" />
-                <circle
-                  cx={center.x}
-                  cy={center.y}
-                  r={15}
-                  className={`transition-all duration-150 ${
-                    isPending
-                      ? 'fill-blue-500/20 stroke-blue-500 stroke-2'
-                      : 'fill-transparent stroke-teal-400/0 group-hover:stroke-teal-400/60 group-hover:stroke-2 group-hover:fill-teal-400/10'
-                  }`}
-                />
-                <circle
-                  cx={center.x}
-                  cy={center.y}
-                  r={hasJunctionDot ? 4.5 : 7}
-                  className={`transition-colors ${
-                    isPending
-                      ? 'fill-blue-500 stroke-slate-900 stroke-2'
-                      : hasJunctionDot
-                        ? 'fill-slate-100 stroke-slate-900 stroke-[1.5]'
-                        : 'fill-teal-500 stroke-slate-900 stroke-2'
-                  }`}
-                />
-                <text
-                  x={center.x}
-                  y={center.y - 14}
-                  textAnchor="middle"
-                  className={`select-none text-[12px] font-bold transition-colors ${
-                    isPending ? 'fill-blue-400' : 'fill-slate-300 group-hover:fill-white'
-                  }`}
-                >
-                  {node.name}
-                </text>
-              </g>
-            )
-          })}
-          </svg>
+          <SchaltCanvasSvgViewport
+            mode={mode}
+            isPanning={isPanning}
+            isDragging={Boolean(dragging)}
+            bounds={bounds}
+            grid={grid}
+            nodes={config.nodes}
+            components={config.components}
+            nodeMap={nodeMap}
+            pendingNode={pendingNode}
+            onCanvasPointerDown={handleCanvasPointerDown}
+            onCanvasPointerMove={handleCanvasPointerMove}
+            onCanvasPointerUp={handleCanvasPointerUp}
+            onCanvasContextMenu={handleCanvasContextMenu}
+            onNodePointerDown={handleNodePointerDown}
+            onNodeContextMenu={handleNodeContextMenu}
+            onComponentContextMenu={handleComponentContextMenu}
+          />
 
           {contextMenu && (
             <div
