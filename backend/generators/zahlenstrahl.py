@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 import math
-from typing import List, Tuple, Optional, Callable
+from typing import List, Tuple, Optional, Callable, Sequence, Set
 from fractions import Fraction
 from models.zahlenstrahl import ZahlenstrahlConfig
 from core.latex_document import LatexDocumentSpec, font_input, render_latex_document
@@ -128,6 +128,409 @@ def _frange(start: float, stop: float, step: float, max_ticks: int = _MAX_TICKS)
         vals.append(v)
         n += 1
     return vals
+
+# ---------------------------------------------------------------------------
+# Abschnitt B – Skalierung, Farben & Bereichsberechnung
+# ---------------------------------------------------------------------------
+
+def _compute_x_scale(cfg: ZahlenstrahlConfig) -> float:
+    """Calculate x_scale (cm per unit) from width_cm or legacy x_scale."""
+    span = abs(cfg.max_val - cfg.min_val)
+    if span <= 0:
+        span = 1.0
+    if cfg.width_cm is not None and cfg.width_cm > 0:
+        return cfg.width_cm / span
+    if cfg.x_scale is not None and cfg.x_scale > 0:
+        return cfg.x_scale
+    return 12.0 / span
+
+
+def _make_color_registry() -> Tuple[List[str], Callable[[str, Optional[str]], None]]:
+    """Create a stateful color definition registry preserving registration order."""
+    color_defs: List[str] = []
+    defined_color_names: Set[str] = set()
+
+    def register_color(name: str, hex_val: Optional[str]) -> None:
+        if not hex_val or name in defined_color_names:
+            return
+        val = hex_val.strip()
+        if not val:
+            return
+        defined_color_names.add(name)
+        if val.startswith("#"):
+            color_defs.append(tikz_color_def(name, val))
+        else:
+            color_defs.append(rf"\colorlet{{{name}}}{{{val}}}")
+
+    return color_defs, register_color
+
+
+def _register_base_colors(
+    cfg: ZahlenstrahlConfig,
+    register_color: Callable[[str, Optional[str]], None],
+) -> None:
+    """Register base palette colors for axis, ticks, labels, points, and jumps."""
+    base_colors = {
+        "zsAxis":     cfg.color_axis,
+        "zsMainTick": cfg.color_main_tick,
+        "zsMidTick":  cfg.color_mid_tick or cfg.color_main_tick,
+        "zsSubTick":  cfg.color_sub_tick,
+        "zsLabel":    cfg.color_label,
+        "zsPoint":    cfg.color_point,
+        "zsJump":     cfg.color_jump,
+    }
+    for cname, chex in base_colors.items():
+        register_color(cname, chex)
+
+
+def _compute_tick_levels(
+    start: float,
+    stop: float,
+    step_main: float,
+    step_mid: Optional[float],
+    step_sub: Optional[float],
+) -> Tuple[List[float], List[float], List[float]]:
+    """Partition ticks into disjoint main, mid, and sub levels."""
+    main_ticks = _frange(start, stop, step_main)
+    main_set = {round(v, 8) for v in main_ticks}
+
+    mid_ticks: List[float] = []
+    mid_set: Set[float] = set()
+    if step_mid is not None and step_mid > 0:
+        for t in _frange(start, stop, step_mid):
+            k = round(t, 8)
+            if k not in main_set:
+                mid_ticks.append(t)
+                mid_set.add(k)
+
+    sub_ticks: List[float] = []
+    if step_sub is not None and step_sub > 0:
+        for t in _frange(start, stop, step_sub):
+            k = round(t, 8)
+            if k not in main_set and k not in mid_set:
+                sub_ticks.append(t)
+
+    return main_ticks, mid_ticks, sub_ticks
+
+
+# ---------------------------------------------------------------------------
+# Abschnitt C – Achse, Ticks & Beschriftung
+# ---------------------------------------------------------------------------
+
+def _render_ticks_tikz(
+    cfg: ZahlenstrahlConfig,
+    main_ticks: Sequence[float],
+    mid_ticks: Sequence[float],
+    sub_ticks: Sequence[float],
+    th_m: str,
+    indent: str,
+) -> List[str]:
+    """Render sub-, mid-, and main-level tick marks in draw order."""
+    out: List[str] = []
+    th_s = _fmt_num(cfg.tick_sub_h)
+    for t in sub_ticks:
+        out.append(
+            rf"{indent}\draw[zsSubTick, {cfg.tick_sub_width}] ({_fmt_num(t)},{th_s}) -- ({_fmt_num(t)},-{th_s});"
+        )
+    th_mid = _fmt_num(cfg.tick_mid_h)
+    for t in mid_ticks:
+        out.append(
+            rf"{indent}\draw[zsMidTick, {cfg.tick_mid_width}] ({_fmt_num(t)},{th_mid}) -- ({_fmt_num(t)},-{th_mid});"
+        )
+    for t in main_ticks:
+        ts = _fmt_num(t)
+        out.append(rf"{indent}\draw[zsMainTick, {cfg.tick_main_width}] ({ts},{th_m}) -- ({ts},-{th_m});")
+    return out
+
+
+def _select_ticks_to_label(
+    density: str,
+    main_ticks: Sequence[float],
+    mid_ticks: Sequence[float],
+    sub_ticks: Sequence[float],
+    cfg: ZahlenstrahlConfig,
+    allow_every_nth: bool = True,
+) -> List[Tuple[float, float]]:
+    """Select (value, tick_height) pairs to label according to density mode."""
+    if density == "major_and_mid":
+        return sorted(
+            [(t, cfg.tick_main_h) for t in main_ticks] +
+            [(t, cfg.tick_mid_h) for t in mid_ticks],
+            key=lambda x: x[0],
+        )
+    if density == "all":
+        return sorted(
+            [(t, cfg.tick_main_h) for t in main_ticks] +
+            [(t, cfg.tick_mid_h) for t in mid_ticks] +
+            [(t, cfg.tick_sub_h) for t in sub_ticks],
+            key=lambda x: x[0],
+        )
+    if allow_every_nth and density == "every_nth":
+        all_ticks = sorted(
+            [(t, cfg.tick_main_h) for t in main_ticks] +
+            [(t, cfg.tick_mid_h) for t in mid_ticks] +
+            [(t, cfg.tick_sub_h) for t in sub_ticks],
+            key=lambda x: x[0],
+        )
+        step = max(1, cfg.label_every_nth)
+        return all_ticks[::step]
+    return [(t, cfg.tick_main_h) for t in main_ticks]
+
+
+def _render_labels_tikz(
+    cfg: ZahlenstrahlConfig,
+    ticks_to_label: Sequence[Tuple[float, float]],
+    indent: str,
+    hidden_set: Optional[Set[float]] = None,
+) -> List[str]:
+    """Render TikZ label nodes below the selected ticks."""
+    out: List[str] = []
+    for t, th in ticks_to_label:
+        ts = _fmt_num(t)
+        th_str = _fmt_num(th)
+        if hidden_set is not None and round(t, 8) in hidden_set:
+            lbl = r"$\Box$" if cfg.hide_style == "box" else r"\underline{\quad}"
+        else:
+            lbl = _fmt_label(t, cfg)
+        out.append(
+            rf"{indent}\node[below, font=\small, zsLabel] at ({ts},-{th_str}) {{{lbl}}};"
+        )
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Abschnitt D – Elemente (Intervalle, Punkte, Pfeile, Sprünge)
+# ---------------------------------------------------------------------------
+
+def _render_intervals_tikz(
+    intervals: Sequence,
+    register_color: Callable[[str, Optional[str]], None],
+    neg_h_str: str,
+    pos_h_str: str,
+    color_prefix: str,
+    indent: str,
+    clip_bounds: Optional[Tuple[float, float]] = None,
+    skip_empty: bool = True,
+) -> List[str]:
+    """Render shaded intervals and their open/closed boundary circles."""
+    out: List[str] = []
+    for i, iv in enumerate(intervals):
+        if not iv.visible:
+            continue
+        iv_from, iv_to = iv.start, iv.end
+        if skip_empty and iv_from == iv_to:
+            continue
+        if iv_from > iv_to:
+            iv_from, iv_to = iv_to, iv_from
+        if clip_bounds is not None:
+            b_min, b_max = clip_bounds
+            if iv_to < b_min or iv_from > b_max:
+                continue
+
+        if iv.color and iv.color.startswith("#"):
+            iv_cname = f"{color_prefix}{i}"
+            register_color(iv_cname, iv.color)
+            fill_color = iv_cname
+            bound_color = iv_cname
+        else:
+            fill_color = iv.color or "blue!30"
+            bound_color = "zsAxis"
+
+        rect_from = max(iv_from, clip_bounds[0]) if clip_bounds is not None else iv_from
+        rect_to = min(iv_to, clip_bounds[1]) if clip_bounds is not None else iv_to
+        out.append(
+            rf"{indent}\fill[{fill_color}, opacity=0.4] "
+            rf"({_fmt_num(rect_from)},{neg_h_str}) rectangle ({_fmt_num(rect_to)},{pos_h_str});"
+        )
+
+        if clip_bounds is None or clip_bounds[0] <= iv_from <= clip_bounds[1]:
+            if iv.left_type == "geschlossen":
+                out.append(rf"{indent}\fill[{bound_color}] ({_fmt_num(iv_from)},0) circle (2.5pt);")
+            else:
+                out.append(rf"{indent}\draw[{bound_color}, thick] ({_fmt_num(iv_from)},0) circle (2.5pt);")
+        if clip_bounds is None or clip_bounds[0] <= iv_to <= clip_bounds[1]:
+            if iv.right_type == "geschlossen":
+                out.append(rf"{indent}\fill[{bound_color}] ({_fmt_num(iv_to)},0) circle (2.5pt);")
+            else:
+                out.append(rf"{indent}\draw[{bound_color}, thick] ({_fmt_num(iv_to)},0) circle (2.5pt);")
+    return out
+
+
+def _render_points_tikz(
+    points: Sequence,
+    register_color: Callable[[str, Optional[str]], None],
+    pt_prefix: str,
+    lbl_prefix: str,
+    indent: str,
+    value_bounds: Optional[Tuple[float, float]] = None,
+) -> List[str]:
+    """Render marked points (open circle, filled circle, or cross) with optional labels."""
+    out: List[str] = []
+    for i, pt in enumerate(points):
+        if not pt.visible:
+            continue
+        if value_bounds is not None and not (value_bounds[0] <= pt.value <= value_bounds[1]):
+            continue
+        px = pt.value
+        pt_color_name = "zsPoint"
+        if getattr(pt, "color", None):
+            pt_color_name = f"{pt_prefix}{i}"
+            register_color(pt_color_name, pt.color)
+
+        lbl_color_name = "zsLabel"
+        if getattr(pt, "label_color", None):
+            lbl_color_name = f"{lbl_prefix}{i}"
+            register_color(lbl_color_name, pt.label_color)
+
+        if pt.type == "offen":
+            out.append(rf"{indent}\draw[{pt_color_name}, thick] ({_fmt_num(px)},0) circle (2.5pt);")
+        elif pt.type == "gefüllt":
+            out.append(rf"{indent}\fill[{pt_color_name}] ({_fmt_num(px)},0) circle (2.5pt);")
+        else:  # "kreuz"
+            out.append(
+                rf"{indent}\draw[{pt_color_name}, thick] ({_fmt_num(px)},0) +(-2.5pt,-2.5pt) -- +(2.5pt,2.5pt) "
+                rf"({_fmt_num(px)},0) +(-2.5pt,2.5pt) -- +(2.5pt,-2.5pt);"
+            )
+        label = pt.label.strip()
+        if label:
+            out.append(
+                rf"{indent}\node[above, font=\small, {lbl_color_name}] at ({_fmt_num(px)},0.15) {{{label}}};"
+            )
+    return out
+
+
+def _render_pointers_tikz(
+    pointers: Sequence,
+    default_color: str,
+    line_width: str,
+    register_color: Callable[[str, Optional[str]], None],
+    ptr_prefix: str,
+    lbl_prefix: str,
+    indent: str,
+    value_bounds: Optional[Tuple[float, float]] = None,
+) -> List[str]:
+    """Render vertical downward pointer arrows with optional labels."""
+    out: List[str] = []
+    for i, ptr in enumerate(pointers):
+        if not ptr.visible:
+            continue
+        if value_bounds is not None and not (value_bounds[0] <= ptr.value <= value_bounds[1]):
+            continue
+        px = ptr.value
+        ptr_cname = f"{ptr_prefix}{i}"
+        register_color(ptr_cname, ptr.color or default_color)
+
+        lbl_cname = ptr_cname
+        if getattr(ptr, "label_color", None):
+            lbl_cname = f"{lbl_prefix}{i}"
+            register_color(lbl_cname, ptr.label_color)
+
+        out.append(
+            rf"{indent}\draw[->, {line_width}, color={ptr_cname}, >=Stealth] ({_fmt_num(px)}, 1.0) -- ({_fmt_num(px)}, 0.1);"
+        )
+        label = ptr.label.strip()
+        if label:
+            out.append(
+                rf"{indent}\node[above, font=\small, color={lbl_cname}] at ({_fmt_num(px)}, 1.0) {{{label}}};"
+            )
+    return out
+
+
+def _compute_jump_arc_geometry(jump_out_angle: int) -> Tuple[float, float, float, float]:
+    """Normalize jump launch angle and precompute trigonometric arc parameters."""
+    out_a = float(jump_out_angle) % 360.0
+    if math.cos(math.radians(out_a)) > 0.0:
+        out_a = (180.0 - out_a) % 360.0
+    if abs(out_a - 90.0) < 1.0:
+        out_a = 91.0
+    elif abs(out_a - 270.0) < 1.0:
+        out_a = 269.0
+    in_a = 180.0 - out_a
+    out_a_rad = math.radians(out_a)
+    in_a_rad = math.radians(in_a)
+    cos_diff = math.cos(in_a_rad) - math.cos(out_a_rad)
+    if cos_diff < 1e-6:
+        cos_diff = 1e-6
+    return out_a, in_a, out_a_rad, cos_diff
+
+
+def _render_main_jumps_tikz(
+    cfg: ZahlenstrahlConfig,
+    x_scale: float,
+    register_color: Callable[[str, Optional[str]], None],
+) -> List[str]:
+    """Render jump arrows (arc, square, or bezier straight) on the main axis."""
+    if not cfg.jumps:
+        return []
+    out: List[str] = []
+    out_a, in_a, out_a_rad, cos_diff = _compute_jump_arc_geometry(cfg.jump_out_angle)
+
+    for i, jump in enumerate(cfg.jumps):
+        if not jump.visible:
+            continue
+        jstart = jump.start
+        jend = jump.end
+        jlabel = jump.label.strip()
+        jstyle = jump.style or "arc"
+        jarrow = jump.arrow or "->"
+
+        jump_cname = "zsJump"
+        if getattr(jump, "color", None):
+            jump_cname = f"zsJumpCol{i}"
+            register_color(jump_cname, jump.color)
+
+        lbl_cname = "zsLabel"
+        if getattr(jump, "label_color", None):
+            lbl_cname = f"zsJumpLbl{i}"
+            register_color(lbl_cname, jump.label_color)
+
+        span = jend - jstart
+        if span == 0:
+            continue
+
+        mid = (jstart + jend) / 2.0
+
+        if jstyle == "arc":
+            span_cm = abs(span) * x_scale
+            radius_cm = min(500.0, span_cm / cos_diff)
+            radius_str = _fmt_num(round(radius_cm, 6))
+            apex_y = radius_cm * (1.0 - math.sin(out_a_rad))
+
+            if span > 0:
+                out.append(
+                    rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) "
+                    rf"arc ({_fmt_num(out_a)}:{_fmt_num(in_a)}:{radius_str}cm);"
+                )
+            else:
+                out.append(
+                    rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) "
+                    rf"arc ({_fmt_num(in_a)}:{_fmt_num(out_a)}:{radius_str}cm);"
+                )
+            label_y = apex_y
+        elif jstyle == "square":
+            h = 0.6
+            out.append(
+                rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) -- ({_fmt_num(jstart)},{h}) -- ({_fmt_num(jend)},{h}) -- ({_fmt_num(jend)},0.1);"
+            )
+            label_y = h
+        else:  # straight
+            h = 0.4
+            out.append(
+                rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) .. controls ({_fmt_num(jstart)},{h}) and ({_fmt_num(jend)},{h}) .. ({_fmt_num(jend)},0.1);"
+            )
+            label_y = h * 0.8
+
+        if jlabel:
+            out.append(
+                rf"  \node[above, font=\small, {lbl_cname}] at ({_fmt_num(mid)},{_fmt_num(round(label_y, 4))}) "
+                rf"{{{jlabel}}};"
+            )
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Abschnitt E – Zoom-Lupe
+# ---------------------------------------------------------------------------
 
 def _generate_zoom_lens_tikz(
     cfg: ZahlenstrahlConfig,
@@ -327,173 +730,48 @@ def _generate_zoom_lens_tikz(
     zoom_lines.append(rf"  \draw[zsAxis, dashed, opacity=0.3] ({_fmt_num(z_max)},0) -- ({_fmt_num(z_right_x_cm)},{z_y});")
     return zoom_lines
 
+# ---------------------------------------------------------------------------
+# Abschnitt F – Öffentlicher Einstiegspunkt
+# ---------------------------------------------------------------------------
+
 def generate_zahlenstrahl_latex(cfg: ZahlenstrahlConfig) -> str:
     """Generates the full TikZ code for a number line."""
-    lines = []
+    x_scale = _compute_x_scale(cfg)
+    color_defs, register_color = _make_color_registry()
+    _register_base_colors(cfg, register_color)
 
-    # Calculate x_scale (cm per unit) from width_cm
-    span = abs(cfg.max_val - cfg.min_val)
-    if span <= 0:
-        span = 1.0
-    if cfg.width_cm is not None and cfg.width_cm > 0:
-        x_scale = cfg.width_cm / span
-    elif cfg.x_scale is not None and cfg.x_scale > 0:
-        x_scale = cfg.x_scale
-    else:
-        x_scale = 12.0 / span
-
-    # Color definitions
-    color_defs: list[str] = []
-    defined_color_names: set[str] = set()
-
-    def register_color(name: str, hex_val: str | None):
-        if not hex_val or name in defined_color_names:
-            return
-        val = hex_val.strip()
-        if not val:
-            return
-        defined_color_names.add(name)
-        if val.startswith("#"):
-            color_defs.append(tikz_color_def(name, val))
-        else:
-            color_defs.append(rf"\colorlet{{{name}}}{{{val}}}")
-
-    base_colors = {
-        "zsAxis":     cfg.color_axis,
-        "zsMainTick": cfg.color_main_tick,
-        "zsMidTick":  cfg.color_mid_tick or cfg.color_main_tick,
-        "zsSubTick":  cfg.color_sub_tick,
-        "zsLabel":    cfg.color_label,
-        "zsPoint":    cfg.color_point,
-        "zsJump":     cfg.color_jump,
-    }
-    for cname, chex in base_colors.items():
-        register_color(cname, chex)
-
-    # tikzpicture opening
-    lines.append(r"\begin{tikzpicture}[x=" + _fmt_num(x_scale) + r"cm, y=1cm]")
-
+    lines = [r"\begin{tikzpicture}[x=" + _fmt_num(x_scale) + r"cm, y=1cm]"]
     draw_start = cfg.min_val - cfg.padding
     draw_end = cfg.max_val + cfg.padding
 
     # 1) Intervals (at the bottom)
-    for i, iv in enumerate(cfg.intervals):
-        if not iv.visible:
-            continue
-        iv_from = iv.start
-        iv_to = iv.end
-        if iv_from == iv_to:
-            continue
-        if iv_from > iv_to:
-            iv_from, iv_to = iv_to, iv_from
-
-        if iv.color and iv.color.startswith("#"):
-            iv_cname = f"zsIvCol{i}"
-            register_color(iv_cname, iv.color)
-            fill_color = iv_cname
-            bound_color = iv_cname
-        else:
-            fill_color = iv.color or "blue!30"
-            bound_color = "zsAxis"
-
-        tick_h = cfg.tick_main_h
-        lines.append(
-            rf"  \fill[{fill_color}, opacity=0.4] "
-            rf"({_fmt_num(iv_from)},{-tick_h}) rectangle ({_fmt_num(iv_to)},{tick_h});"
+    lines.extend(
+        _render_intervals_tikz(
+            cfg.intervals,
+            register_color=register_color,
+            neg_h_str=f"{-cfg.tick_main_h}",
+            pos_h_str=f"{cfg.tick_main_h}",
+            color_prefix="zsIvCol",
+            indent="  ",
+            clip_bounds=None,
+            skip_empty=True,
         )
+    )
 
-        # Interval boundaries
-        if iv.left_type == "geschlossen":
-            lines.append(rf"  \fill[{bound_color}] ({_fmt_num(iv_from)},0) circle (2.5pt);")
-        else:
-            lines.append(rf"  \draw[{bound_color}, thick] ({_fmt_num(iv_from)},0) circle (2.5pt);")
-
-        if iv.right_type == "geschlossen":
-            lines.append(rf"  \fill[{bound_color}] ({_fmt_num(iv_to)},0) circle (2.5pt);")
-        else:
-            lines.append(rf"  \draw[{bound_color}, thick] ({_fmt_num(iv_to)},0) circle (2.5pt);")
-
-    # 2) Calculate Multi-Level Ticks (Partitioning to prevent duplicates)
-    main_ticks = _frange(cfg.min_val, cfg.max_val, cfg.step_main)
-    main_set = {round(v, 8) for v in main_ticks}
-
-    mid_ticks = []
-    mid_set = set()
-    if cfg.step_mid is not None and cfg.step_mid > 0:
-        for t in _frange(cfg.min_val, cfg.max_val, cfg.step_mid):
-            k = round(t, 8)
-            if k not in main_set:
-                mid_ticks.append(t)
-                mid_set.add(k)
-
-    sub_ticks = []
-    if cfg.step_sub is not None and cfg.step_sub > 0:
-        for t in _frange(cfg.min_val, cfg.max_val, cfg.step_sub):
-            k = round(t, 8)
-            if k not in main_set and k not in mid_set:
-                sub_ticks.append(t)
-
-    # 3) Draw Sub-ticks (Level 2)
-    th_s = _fmt_num(cfg.tick_sub_h)
-    for t in sub_ticks:
-        lines.append(
-            rf"  \draw[zsSubTick, {cfg.tick_sub_width}] ({_fmt_num(t)},{th_s}) -- ({_fmt_num(t)},-{th_s});"
-        )
-
-    # 4) Draw Mid-ticks (Level 1)
-    th_mid = _fmt_num(cfg.tick_mid_h)
-    for t in mid_ticks:
-        lines.append(
-            rf"  \draw[zsMidTick, {cfg.tick_mid_width}] ({_fmt_num(t)},{th_mid}) -- ({_fmt_num(t)},-{th_mid});"
-        )
-
-    # 5) Draw Main-ticks (Level 0)
+    # 2–5) Multi-level ticks (partitioned and drawn sub -> mid -> main)
+    main_ticks, mid_ticks, sub_ticks = _compute_tick_levels(
+        cfg.min_val, cfg.max_val, cfg.step_main, cfg.step_mid, cfg.step_sub
+    )
     th_m = _fmt_num(cfg.tick_main_h)
-    for t in main_ticks:
-        ts = _fmt_num(t)
-        lines.append(rf"  \draw[zsMainTick, {cfg.tick_main_width}] ({ts},{th_m}) -- ({ts},-{th_m});")
+    lines.extend(_render_ticks_tikz(cfg, main_ticks, mid_ticks, sub_ticks, th_m, indent="  "))
 
     # 6) Labels (with density control and hidden tick blanks)
     if cfg.show_labels:
-        ticks_to_label: List[Tuple[float, float]] = []
-        if cfg.label_density == "major_and_mid":
-            all_major_mid = sorted(
-                [(t, cfg.tick_main_h) for t in main_ticks] +
-                [(t, cfg.tick_mid_h) for t in mid_ticks],
-                key=lambda x: x[0]
-            )
-            ticks_to_label = all_major_mid
-        elif cfg.label_density == "all":
-            all_ticks = sorted(
-                [(t, cfg.tick_main_h) for t in main_ticks] +
-                [(t, cfg.tick_mid_h) for t in mid_ticks] +
-                [(t, cfg.tick_sub_h) for t in sub_ticks],
-                key=lambda x: x[0]
-            )
-            ticks_to_label = all_ticks
-        elif cfg.label_density == "every_nth":
-            all_ticks = sorted(
-                [(t, cfg.tick_main_h) for t in main_ticks] +
-                [(t, cfg.tick_mid_h) for t in mid_ticks] +
-                [(t, cfg.tick_sub_h) for t in sub_ticks],
-                key=lambda x: x[0]
-            )
-            step = max(1, cfg.label_every_nth)
-            ticks_to_label = all_ticks[::step]
-        else:  # "major_only"
-            ticks_to_label = [(t, cfg.tick_main_h) for t in main_ticks]
-
+        ticks_to_label = _select_ticks_to_label(
+            cfg.label_density, main_ticks, mid_ticks, sub_ticks, cfg, allow_every_nth=True
+        )
         hidden_set = {round(v, 8) for v in cfg.hidden_ticks}
-        for t, th in ticks_to_label:
-            ts = _fmt_num(t)
-            th_str = _fmt_num(th)
-            if round(t, 8) in hidden_set:
-                lbl = r"$\Box$" if cfg.hide_style == "box" else r"\underline{\quad}"
-            else:
-                lbl = _fmt_label(t, cfg)
-            lines.append(
-                rf"  \node[below, font=\small, zsLabel] at ({ts},-{th_str}) {{{lbl}}};"
-            )
+        lines.extend(_render_labels_tikz(cfg, ticks_to_label, indent="  ", hidden_set=hidden_set))
 
     # 7) Main Axis (Arrow)
     lines.append(
@@ -502,133 +780,31 @@ def generate_zahlenstrahl_latex(cfg: ZahlenstrahlConfig) -> str:
     )
 
     # 8) Marked Points
-    for i, pt in enumerate(cfg.points):
-        if not pt.visible:
-            continue
-        px = pt.value
-        typ = pt.type
-        label = pt.label.strip()
-
-        pt_color_name = "zsPoint"
-        if getattr(pt, "color", None):
-            pt_color_name = f"zsPtCol{i}"
-            register_color(pt_color_name, pt.color)
-
-        lbl_color_name = "zsLabel"
-        if getattr(pt, "label_color", None):
-            lbl_color_name = f"zsPtLblCol{i}"
-            register_color(lbl_color_name, pt.label_color)
-
-        if typ == "offen":
-            lines.append(rf"  \draw[{pt_color_name}, thick] ({_fmt_num(px)},0) circle (2.5pt);")
-        elif typ == "gefüllt":
-            lines.append(rf"  \fill[{pt_color_name}] ({_fmt_num(px)},0) circle (2.5pt);")
-        else:  # "kreuz"
-            lines.append(
-                rf"  \draw[{pt_color_name}, thick] ({_fmt_num(px)},0) +(-2.5pt,-2.5pt) -- +(2.5pt,2.5pt) "
-                rf"({_fmt_num(px)},0) +(-2.5pt,2.5pt) -- +(2.5pt,-2.5pt);"
-            )
-        if label:
-            lines.append(
-                rf"  \node[above, font=\small, {lbl_color_name}] at ({_fmt_num(px)},0.15) {{{label}}};"
-            )
+    lines.extend(
+        _render_points_tikz(
+            cfg.points,
+            register_color=register_color,
+            pt_prefix="zsPtCol",
+            lbl_prefix="zsPtLblCol",
+            indent="  ",
+        )
+    )
 
     # 9) Pointers (Vertical arrows pointing down)
-    for i, ptr in enumerate(cfg.pointers):
-        if not ptr.visible:
-            continue
-        px = ptr.value
-        label = ptr.label.strip()
-        ptr_cname = f"zsPtr{i}"
-        register_color(ptr_cname, ptr.color or cfg.color_point)
-
-        lbl_cname = ptr_cname
-        if getattr(ptr, "label_color", None):
-            lbl_cname = f"zsPtrLbl{i}"
-            register_color(lbl_cname, ptr.label_color)
-
-        lines.append(rf"  \draw[->, {cfg.line_width}, color={ptr_cname}, >=Stealth] ({_fmt_num(px)}, 1.0) -- ({_fmt_num(px)}, 0.1);")
-        if label:
-            lines.append(rf"  \node[above, font=\small, color={lbl_cname}] at ({_fmt_num(px)}, 1.0) {{{label}}};")
+    lines.extend(
+        _render_pointers_tikz(
+            cfg.pointers,
+            default_color=cfg.color_point,
+            line_width=cfg.line_width,
+            register_color=register_color,
+            ptr_prefix="zsPtr",
+            lbl_prefix="zsPtrLbl",
+            indent="  ",
+        )
+    )
 
     # 10) Jumps (Arcs)
-    if cfg.jumps:
-        out_a = float(cfg.jump_out_angle) % 360.0
-        if math.cos(math.radians(out_a)) > 0.0:
-            out_a = (180.0 - out_a) % 360.0
-        if abs(out_a - 90.0) < 1.0:
-            out_a = 91.0
-        elif abs(out_a - 270.0) < 1.0:
-            out_a = 269.0
-        in_a = 180.0 - out_a
-        out_a_rad = math.radians(out_a)
-        in_a_rad = math.radians(in_a)
-        cos_diff = math.cos(in_a_rad) - math.cos(out_a_rad)
-        if cos_diff < 1e-6:
-            cos_diff = 1e-6
-
-        for i, jump in enumerate(cfg.jumps):
-            if not jump.visible:
-                continue
-            jstart = jump.start
-            jend   = jump.end
-            jlabel = jump.label.strip()
-            jstyle = jump.style or "arc"
-            jarrow = jump.arrow or "->"
-
-            jump_cname = "zsJump"
-            if getattr(jump, "color", None):
-                jump_cname = f"zsJumpCol{i}"
-                register_color(jump_cname, jump.color)
-
-            lbl_cname = "zsLabel"
-            if getattr(jump, "label_color", None):
-                lbl_cname = f"zsJumpLbl{i}"
-                register_color(lbl_cname, jump.label_color)
-
-            span = jend - jstart
-            if span == 0:
-                continue
-
-            mid = (jstart + jend) / 2.0
-
-            if jstyle == "arc":
-                span_cm = abs(span) * x_scale
-                radius_cm = min(500.0, span_cm / cos_diff)
-                radius_str = _fmt_num(round(radius_cm, 6))
-                apex_y = radius_cm * (1.0 - math.sin(out_a_rad))
-
-                if span > 0:
-                    lines.append(
-                        rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) "
-                        rf"arc ({_fmt_num(out_a)}:{_fmt_num(in_a)}:{radius_str}cm);"
-                    )
-                else:
-                    lines.append(
-                        rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) "
-                        rf"arc ({_fmt_num(in_a)}:{_fmt_num(out_a)}:{radius_str}cm);"
-                    )
-                label_y = apex_y
-
-            elif jstyle == "square":
-                h = 0.6
-                lines.append(
-                    rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) -- ({_fmt_num(jstart)},{h}) -- ({_fmt_num(jend)},{h}) -- ({_fmt_num(jend)},0.1);"
-                )
-                label_y = h
-
-            else:  # straight
-                h = 0.4
-                lines.append(
-                    rf"  \draw[{jump_cname}, {jarrow}, thick] ({_fmt_num(jstart)},0) .. controls ({_fmt_num(jstart)},{h}) and ({_fmt_num(jend)},{h}) .. ({_fmt_num(jend)},0.1);"
-                )
-                label_y = h * 0.8
-
-            if jlabel:
-                lines.append(
-                    rf"  \node[above, font=\small, {lbl_cname}] at ({_fmt_num(mid)},{_fmt_num(round(label_y, 4))}) "
-                    rf"{{{jlabel}}};"
-                )
+    lines.extend(_render_main_jumps_tikz(cfg, x_scale, register_color))
 
     # 11) Zoom (Magnifying Glass)
     if cfg.zoom_active:
