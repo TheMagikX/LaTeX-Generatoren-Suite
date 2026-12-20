@@ -19,6 +19,7 @@ import {
   getPointerCanvasPoint,
 } from '../../../utilsFlascheCanvas'
 import type { ContextMenuState } from '../types'
+import { removeRopeSegment, toggleRopeSegmentSide } from '../utils/mutations'
 
 export interface CanvasInteractionOptions {
   cfg: FlaschenzugConfig
@@ -128,6 +129,22 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
       ...c,
       ropes: c.ropes.map(rope => rope.id === activeRope.id ? { ...rope, path: [] } : rope),
     }))
+  }
+
+  const toggleActiveRopeSegmentSide = (segmentIdx: number) => {
+    if (!activeRope) return
+    setCfg(c => toggleRopeSegmentSide(c, activeRope.id, segmentIdx))
+  }
+
+  const removeActiveRopeSegment = (segmentIdx: number) => {
+    if (!activeRope) return
+    setCfg(c => removeRopeSegment(c, activeRope.id, segmentIdx))
+  }
+
+  const removeLastActiveRopePoint = () => {
+    if (!activeRope || activeRope.path.length === 0) return
+    const lastIdx = activeRope.path.length - 1
+    setCfg(c => removeRopeSegment(c, activeRope.id, lastIdx))
   }
 
   const addRope = () => {
@@ -327,6 +344,9 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     setRopeSide,
     addRope,
     clearActiveRopePath,
+    toggleActiveRopeSegmentSide,
+    removeActiveRopeSegment,
+    removeLastActiveRopePoint,
     bounds,
     grid,
     canvasScale,
