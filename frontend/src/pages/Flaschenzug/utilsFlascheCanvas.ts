@@ -219,6 +219,7 @@ export const computeRopeCanvasPath = (
   }
 
   interface ContactPointInternal {
+    pathIndex: number
     x: number
     y: number
     r: number
@@ -232,10 +233,12 @@ export const computeRopeCanvasPath = (
   }
 
   const contactPoints: ContactPointInternal[] = []
-  for (const seg of rope.path) {
+  for (let pathIndex = 0; pathIndex < rope.path.length; pathIndex++) {
+    const seg = rope.path[pathIndex]
     const elem = findElem(seg.name)
     if (!elem) continue
     contactPoints.push({
+      pathIndex,
       x: elem.x,
       y: elem.y,
       r: elem.r,
@@ -360,7 +363,7 @@ export const computeRopeCanvasPath = (
 
       parts.push({
         type: 'arc',
-        segmentIndex: i === 0 ? 0 : i - 1,
+        segmentIndex: cp.pathIndex,
         startCanvas,
         endCanvas,
         centerCanvas,
@@ -382,7 +385,7 @@ export const computeRopeCanvasPath = (
 
       parts.push({
         type: 'line',
-        segmentIndex: i,
+        segmentIndex: cp.pathIndex,
         p1Canvas,
         p2Canvas,
         pathD,

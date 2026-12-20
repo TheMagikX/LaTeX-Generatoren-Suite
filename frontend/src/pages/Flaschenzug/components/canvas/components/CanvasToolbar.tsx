@@ -5,7 +5,7 @@ import { Circle, MapPin, MousePointer2, Plus, RotateCcw, Route, Trash2, ZoomIn, 
 import { Field } from '../../../../../components/ui'
 import type { FlaschenzugConfig, RopeConfig, RopeSegmentConfig } from '../../../typesFlasche'
 import type { CanvasEditorMode, CanvasPoint } from '../../../utilsFlascheCanvas'
-import { PATH_SIDE_OPTIONS } from '../types'
+import { PATH_SIDE_OPTIONS, SIDE_META } from '../types'
 
 const MODE_OPTIONS: { value: CanvasEditorMode; label: string; icon: React.ReactNode; title: string }[] = [
   { value: 'move', label: 'Bewegen', icon: <MousePointer2 size={14} />, title: 'Elemente verschieben oder Arbeitsfläche ziehen' },
@@ -47,8 +47,8 @@ export const CanvasToolbar: React.FC<CanvasToolbarProps> = ({
   setRopeSide,
 }) => {
   const activePathLabel = activeRope?.path
-    .map(segment => `${segment.name}${segment.side !== 'none' ? ` (${segment.side})` : ''}`)
-    .join(' -> ') || 'Noch keine Punkte'
+    .map(segment => `${segment.name}${segment.side !== 'none' ? ` ${SIDE_META[segment.side].symbol}` : ''}`)
+    .join(' → ') || 'Noch keine Punkte'
 
   return (
     <>
@@ -149,7 +149,7 @@ export const CanvasToolbar: React.FC<CanvasToolbarProps> = ({
           >
             {PATH_SIDE_OPTIONS.map(side => (
               <option key={side} value={side}>
-                {side}
+                {SIDE_META[side].label}
               </option>
             ))}
           </select>

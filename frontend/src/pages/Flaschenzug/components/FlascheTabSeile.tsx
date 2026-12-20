@@ -5,12 +5,7 @@ import { AlertTriangle, Settings, Trash2, Plus } from 'lucide-react'
 import { Accordion, Collapsible, Field, Input, ReorderList, SecHead } from '../../../components/ui'
 import type { FlaschenzugConfig, RopeConfig, RopeSegmentConfig } from '../typesFlasche'
 import { genId, updateListItem, validateRopePaths } from '../utilsFlasche'
-
-const SIDE_LABELS: Record<RopeSegmentConfig['side'], string> = {
-  cw: 'Rechts (cw)',
-  ccw: 'Links (ccw)',
-  none: 'Mitte',
-}
+import { SIDE_META } from './canvas/types'
 
 const createSegmentId = (): string =>
   typeof crypto !== 'undefined' && crypto.randomUUID
@@ -30,7 +25,7 @@ export const getSegmentKey = (seg: RopeSegmentConfig): string => {
 }
 
 const getSegmentLabel = (seg: RopeSegmentConfig): string =>
-  `Pfadpunkt ${seg.name || 'Unbenannt'} (${SIDE_LABELS[seg.side] ?? seg.side})`
+  `Pfadpunkt ${seg.name || 'Unbenannt'} (${SIDE_META[seg.side]?.label ?? seg.side})`
 
 interface Props {
   cfg: FlaschenzugConfig
@@ -184,9 +179,9 @@ export const FlascheTabSeile: React.FC<Props> = ({ cfg, setCfg }) => {
                         }
                         className="h-8 bg-raised border border-rim text-ink text-xs rounded px-1"
                       >
-                        <option value="cw">Rechts (cw)</option>
-                        <option value="ccw">Links (ccw)</option>
-                        <option value="none">Mitte</option>
+                        <option value="cw">{SIDE_META.cw.label}</option>
+                        <option value="ccw">{SIDE_META.ccw.label}</option>
+                        <option value="none">{SIDE_META.none.label}</option>
                       </select>
                       <button
                         type="button"

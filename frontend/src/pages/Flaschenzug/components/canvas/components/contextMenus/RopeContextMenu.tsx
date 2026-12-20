@@ -3,7 +3,7 @@
 import React from 'react'
 import { Trash2 } from 'lucide-react'
 import type { RopeConfig, RopeSegmentConfig } from '../../../../typesFlasche'
-import { PATH_SIDE_OPTIONS } from '../../types'
+import { PATH_SIDE_OPTIONS, SIDE_META } from '../../types'
 
 interface RopeContextMenuProps {
   rope: RopeConfig
@@ -47,7 +47,7 @@ export const RopeContextMenu: React.FC<RopeContextMenuProps> = ({
                     : 'border-line bg-raised text-muted hover:bg-overlay'
                 }`}
               >
-                {side}
+                {SIDE_META[side].shortLabel}
               </button>
             ))}
           </div>
