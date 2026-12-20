@@ -27,6 +27,26 @@ def _angle_at_vertex(prev_pt, vertex, next_pt) -> float:
     return math.degrees(math.acos(max(-1.0, min(1.0, dot / mag))))
 
 
+def _compute_circumcenter(
+    Ax: float, Ay: float, Bx: float, By: float, Cx: float, Cy: float
+) -> tuple[float, float]:
+    """Berechnet den Umkreismittelpunkt eines Dreiecks oder (0.0, 0.0) bei Degeneration."""
+    D_val = 2 * (Ax * (By - Cy) + Bx * (Cy - Ay) + Cx * (Ay - By))
+    if abs(D_val) > 1e-9:
+        Ux = (
+            (Ax**2 + Ay**2) * (By - Cy)
+            + (Bx**2 + By**2) * (Cy - Ay)
+            + (Cx**2 + Cy**2) * (Ay - By)
+        ) / D_val
+        Uy = (
+            (Ax**2 + Ay**2) * (Cx - Bx)
+            + (Bx**2 + By**2) * (Ax - Cx)
+            + (Cx**2 + Cy**2) * (Bx - Ax)
+        ) / D_val
+        return Ux, Uy
+    return 0.0, 0.0
+
+
 def solve_quadrilateral(cfg: QuadrilateralConstructionConfig) -> tuple[dict | None, str | None]:
     """
     Berechnet die Koordinaten A, B, C, D basierend auf dem Modus.
