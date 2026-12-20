@@ -180,4 +180,57 @@ describe('CanvasSvgViewport preview elements', () => {
     expect(rubberband?.querySelectorAll('path').length).toBeGreaterThanOrEqual(2)
     expect(rubberband?.textContent).toMatch(/cw ↻|ccw ↺/)
   })
+
+  it('markiert selektierte Elemente im SVG mit data-selected="true"', () => {
+    const cfg = createFixture()
+    cfg.ropes = [
+      {
+        id: 'rope-1',
+        name: 'Seil 1',
+        style: 'plain',
+        color: 'black',
+        width: 1,
+        path: [
+          { name: 'A1', side: 'none' },
+          { name: 'R1', side: 'cw' },
+        ],
+      },
+    ]
+    const bounds = getCanvasBounds(cfg)
+    const commonProps = {
+      mode: 'move' as const,
+      isPanning: false,
+      dragging: null,
+      bounds,
+      zoomLevel: 1,
+      grid: getGridLines(bounds, 1),
+      canvasScale: getCanvasScale(bounds, 1),
+      cfg,
+      activeRope: cfg.ropes[0],
+      handleCanvasPointerDown: vi.fn(),
+      handleCanvasPointerMove: vi.fn(),
+      handleCanvasPointerUp: vi.fn(),
+      handleCanvasContextMenu: vi.fn(),
+      handleElementPointerDown: vi.fn(),
+      handlePulleyContextMenu: vi.fn(),
+      handleAnchorContextMenu: vi.fn(),
+      handleRopeSegmentContextMenu: vi.fn(),
+    }
+
+    const { container, rerender } = render(
+      <CanvasSvgViewport {...commonProps} selectedElement={{ kind: 'mass', id: 'm1' }} />,
+    )
+    expect(container.querySelector('[data-preview-element="mass"]')).toHaveAttribute('data-selected', 'true')
+
+    rerender(<CanvasSvgViewport {...commonProps} selectedElement={{ kind: 'manual_mount', id: 'hm1' }} />)
+    expect(container.querySelector('[data-preview-element="manual-mount"]')).toHaveAttribute('data-selected', 'true')
+
+    rerender(
+      <CanvasSvgViewport
+        {...commonProps}
+        selectedElement={{ kind: 'rope_segment', ropeId: 'rope-1', segmentIndex: 1 }}
+      />,
+    )
+    expect(container.querySelector('[data-selected="true"]')).toBeInTheDocument()
+  })
 })

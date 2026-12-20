@@ -11,6 +11,13 @@ export interface ContextMenuState {
   y: number
 }
 
+export type SelectedCanvasElement =
+  | { kind: 'pulley'; id: string }
+  | { kind: 'anchor'; id: string }
+  | { kind: 'mass'; id: string }
+  | { kind: 'manual_mount'; id: string }
+  | { kind: 'rope_segment'; ropeId: string; segmentIndex: number }
+
 export const PATH_SIDE_OPTIONS: RopeSegmentConfig['side'][] = ['cw', 'ccw', 'none']
 
 export const SIDE_META: Record<

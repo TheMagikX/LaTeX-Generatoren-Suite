@@ -8,6 +8,7 @@ import { useCanvasInteraction } from './canvas/hooks/useCanvasInteraction'
 import { CanvasToolbar } from './canvas/components/CanvasToolbar'
 import { CanvasSvgViewport } from './canvas/components/CanvasSvgViewport'
 import { CanvasContextMenu } from './canvas/components/CanvasContextMenu'
+import { CanvasInspector } from './canvas/components/CanvasInspector'
 
 interface Props {
   cfg: FlaschenzugConfig
@@ -35,11 +36,13 @@ export const FlascheCanvasEditor: React.FC<Props> = ({ cfg, setCfg }) => {
           )}
         </div>
 
-        <div className="rounded-lg border border-line bg-raised/50 px-3 py-2 text-xs text-muted">
-          {interaction.mode === 'rope'
-            ? 'Seilmodus: Elemente anklicken. Rechtsklick auf Rollen, Punkte oder Seile öffnet die Einstellungen.'
-            : 'Rasterpunkte werden auf 0,25 Einheiten gerundet; Rechtsklick auf Rollen, Punkte oder Seile öffnet das Kontextmenü.'}
-        </div>
+        <CanvasInspector
+          mode={interaction.mode}
+          selectedElement={interaction.selectedElement}
+          onClearSelection={interaction.clearSelection}
+          cfg={cfg}
+          setCfg={setCfg}
+        />
       </div>
     </Accordion>
   )

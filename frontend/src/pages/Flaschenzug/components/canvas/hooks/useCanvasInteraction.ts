@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AnchorConfig, FlaschenzugConfig, PulleyConfig, RopeConfig, RopeSegmentConfig } from '../../../typesFlasche'
 import { genId } from '../../../utilsFlasche'
 import {
@@ -21,8 +21,15 @@ import {
   getPointerCanvasPoint,
   inferRopeSide,
 } from '../../../utilsFlascheCanvas'
-import type { ContextMenuState } from '../types'
-import { removeRopeSegment, toggleRopeSegmentSide } from '../utils/mutations'
+import type { ContextMenuState, SelectedCanvasElement } from '../types'
+import {
+  removeAnchor,
+  removeManualMount,
+  removeMass,
+  removePulley,
+  removeRopeSegment,
+  toggleRopeSegmentSide,
+} from '../utils/mutations'
 
 export interface CanvasInteractionOptions {
   cfg: FlaschenzugConfig
@@ -39,15 +46,89 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
   const [hoverWorldPoint, setHoverWorldPoint] = useState<CanvasPoint | null>(null)
   const [hoverTarget, setHoverTarget] = useState<CanvasElementHit | null>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
+  const [selectedElement, setSelectedElement] = useState<SelectedCanvasElement | null>(null)
   const [panOffset, setPanOffset] = useState<CanvasPoint>({ x: 0, y: 0 })
   const [zoomLevel, setZoomLevel] = useState<number>(1.0)
   const [isPanning, setIsPanning] = useState(false)
   const [panStart, setPanStart] = useState<{ clientX: number; clientY: number; initialPan: CanvasPoint } | null>(null)
+  const panMovedRef = useRef(false)
 
   const bounds = useMemo(() => getCanvasBounds(cfg, panOffset), [cfg, panOffset])
   const grid = useMemo(() => getGridLines(bounds, zoomLevel), [bounds, zoomLevel])
   const activeRope = cfg.ropes.find(r => r.id === selectedRopeId) ?? cfg.ropes[0]
   const canvasScale = useMemo(() => getCanvasScale(bounds, zoomLevel), [bounds, zoomLevel])
+
+  const activeSelectedElement = useMemo<SelectedCanvasElement | null>(() => {
+    if (!selectedElement) return null
+    switch (selectedElement.kind) {
+      case 'pulley':
+        return cfg.pulleys.some(p => p.id === selectedElement.id) ? selectedElement : null
+      case 'anchor':
+        return cfg.anchors.some(a => a.id === selectedElement.id) ? selectedElement : null
+      case 'mass':
+        return cfg.masses.some(m => m.id === selectedElement.id) ? selectedElement : null
+      case 'manual_mount':
+        return cfg.manual_mounts.some(hm => hm.id === selectedElement.id) ? selectedElement : null
+      case 'rope_segment': {
+        const rope = cfg.ropes.find(r => r.id === selectedElement.ropeId)
+        return rope && rope.path[selectedElement.segmentIndex] ? selectedElement : null
+      }
+    }
+  }, [cfg, selectedElement])
+
+  const clearSelection = useCallback(() => setSelectedElement(null), [])
+
+  const deleteSelectedElement = useCallback(() => {
+    if (!activeSelectedElement) return
+    setCfg(c => {
+      switch (activeSelectedElement.kind) {
+        case 'pulley':
+          return removePulley(c, activeSelectedElement.id)
+        case 'anchor':
+          return removeAnchor(c, activeSelectedElement.id)
+        case 'mass':
+          return removeMass(c, activeSelectedElement.id)
+        case 'manual_mount':
+          return removeManualMount(c, activeSelectedElement.id)
+        case 'rope_segment':
+          return removeRopeSegment(c, activeSelectedElement.ropeId, activeSelectedElement.segmentIndex)
+      }
+    })
+    setSelectedElement(null)
+  }, [activeSelectedElement, setCfg])
+
+  useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false
+      const tag = target.tagName
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (activeSelectedElement) {
+          e.preventDefault()
+          deleteSelectedElement()
+        }
+        return
+      }
+
+      if (e.key === 'Escape') {
+        if (contextMenu) {
+          setContextMenu(null)
+        } else if (activeSelectedElement) {
+          setSelectedElement(null)
+        } else if (mode !== 'move') {
+          setMode('move')
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeSelectedElement, contextMenu, deleteSelectedElement, mode])
 
   useEffect(() => {
     const svgEl = svgRef.current
@@ -215,11 +296,17 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     const hit = findCanvasElementHit(cfg, canvasPoint, bounds, zoomLevel)
 
     if (mode === 'move') {
-      if (hit && (hit.kind === 'pulley' || hit.kind === 'anchor')) {
-        setDragging(hit)
-        event.currentTarget.setPointerCapture(event.pointerId)
+      if (hit) {
+        if (hit.kind === 'pulley' || hit.kind === 'anchor' || hit.kind === 'mass') {
+          setSelectedElement({ kind: hit.kind, id: hit.id })
+        }
+        if (hit.kind === 'pulley' || hit.kind === 'anchor') {
+          setDragging(hit)
+          event.currentTarget.setPointerCapture(event.pointerId)
+        }
       } else {
         setIsPanning(true)
+        panMovedRef.current = false
         setPanStart({
           clientX: event.clientX,
           clientY: event.clientY,
@@ -238,14 +325,18 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     if (mode === 'pulley') {
       if (hit) return
       const point = getWorldPoint(event)
-      setCfg(c => ({ ...c, pulleys: [...c.pulleys, createPulleyAt(c, point)] }))
+      const newPulley = createPulleyAt(cfg, point)
+      setCfg(c => ({ ...c, pulleys: [...c.pulleys, newPulley] }))
+      setSelectedElement({ kind: 'pulley', id: newPulley.id })
       return
     }
 
     if (mode === 'anchor') {
       if (hit) return
       const point = getWorldPoint(event)
-      setCfg(c => ({ ...c, anchors: [...c.anchors, createAnchorAt(c, point)] }))
+      const newAnchor = createAnchorAt(cfg, point)
+      setCfg(c => ({ ...c, anchors: [...c.anchors, newAnchor] }))
+      setSelectedElement({ kind: 'anchor', id: newAnchor.id })
       return
     }
   }
@@ -259,6 +350,9 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     setContextMenu(null)
 
     if (mode === 'move') {
+      if (hit.kind === 'pulley' || hit.kind === 'anchor' || hit.kind === 'mass') {
+        setSelectedElement({ kind: hit.kind, id: hit.id })
+      }
       if (hit.kind === 'pulley' || hit.kind === 'anchor') {
         setDragging(hit)
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -270,6 +364,23 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
       appendRopePoint(hit, getWorldPointRaw(event))
       return
     }
+  }
+
+  const handleManualMountPointerDown = (
+    event: React.PointerEvent<SVGElement>,
+    mountId: string,
+  ) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    setContextMenu(null)
+    if (mode === 'move') {
+      setSelectedElement({ kind: 'manual_mount', id: mountId })
+    }
+  }
+
+  const handleRopeSegmentClick = (ropeId: string, segmentIndex: number) => {
+    setSelectedRopeId(ropeId)
+    setSelectedElement({ kind: 'rope_segment', ropeId, segmentIndex })
   }
 
   const handleCanvasPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -292,6 +403,10 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
       const dxPixels = event.clientX - panStart.clientX
       const dyPixels = event.clientY - panStart.clientY
 
+      if (Math.hypot(dxPixels, dyPixels) > 4) {
+        panMovedRef.current = true
+      }
+
       const dxWorld = dxPixels / scale
       const dyWorld = dyPixels / scale
 
@@ -312,9 +427,13 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
   }
 
   const handleCanvasPointerUp = () => {
+    if (isPanning && !panMovedRef.current) {
+      setSelectedElement(null)
+    }
     setDragging(null)
     setIsPanning(false)
     setPanStart(null)
+    panMovedRef.current = false
   }
 
   const handleCanvasPointerLeave = () => {
@@ -345,6 +464,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
   const handlePulleyContextMenu = (event: React.MouseEvent, pulley: PulleyConfig) => {
     event.preventDefault()
     event.stopPropagation()
+    setSelectedElement({ kind: 'pulley', id: pulley.id })
     const coords = getContextMenuCoords(event, 240, 360)
     setContextMenu({
       type: 'pulley',
@@ -358,6 +478,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
   const handleAnchorContextMenu = (event: React.MouseEvent, anchor: AnchorConfig) => {
     event.preventDefault()
     event.stopPropagation()
+    setSelectedElement({ kind: 'anchor', id: anchor.id })
     const coords = getContextMenuCoords(event, 230, 290)
     setContextMenu({
       type: 'anchor',
@@ -372,6 +493,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     event.preventDefault()
     event.stopPropagation()
     setSelectedRopeId(rope.id)
+    setSelectedElement({ kind: 'rope_segment', ropeId: rope.id, segmentIndex: segmentIdx })
     const coords = getContextMenuCoords(event, 240, 340)
     setContextMenu({
       type: 'rope_segment',
@@ -416,8 +538,14 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     contextMenu,
     setContextMenu,
     closeContextMenu,
+    selectedElement: activeSelectedElement,
+    setSelectedElement,
+    clearSelection,
+    deleteSelectedElement,
     handleCanvasPointerDown,
     handleElementPointerDown,
+    handleManualMountPointerDown,
+    handleRopeSegmentClick,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
     handleCanvasPointerLeave,

@@ -17,7 +17,7 @@ import {
   resolveSvgColor,
   worldToCanvas,
 } from '../../../utilsFlascheCanvas'
-import { SIDE_META } from '../types'
+import { SIDE_META, type SelectedCanvasElement } from '../types'
 
 const LABEL_SVG_OFFSETS: Record<string, { dx: number; dy: number; textAnchor: 'start' | 'middle' | 'end'; dominantBaseline: 'hanging' | 'middle' | 'auto' }> = {
   'above': { dx: 0, dy: 1, textAnchor: 'middle', dominantBaseline: 'auto' },
@@ -44,12 +44,15 @@ export interface CanvasSvgViewportProps {
   ropeSide?: 'cw' | 'ccw' | 'none'
   hoverWorldPoint?: CanvasPoint | null
   hoverTarget?: CanvasElementHit | null
+  selectedElement?: SelectedCanvasElement | null
   handleCanvasPointerDown: (event: React.PointerEvent<SVGSVGElement>) => void
   handleCanvasPointerMove: (event: React.PointerEvent<SVGSVGElement>) => void
   handleCanvasPointerUp: () => void
   handleCanvasPointerLeave?: () => void
   handleCanvasContextMenu: (event: React.MouseEvent<SVGSVGElement>) => void
   handleElementPointerDown: (event: React.PointerEvent<SVGElement>, hit: CanvasElementHit) => void
+  handleManualMountPointerDown?: (event: React.PointerEvent<SVGElement>, mountId: string) => void
+  handleRopeSegmentClick?: (ropeId: string, segmentIdx: number) => void
   handlePulleyContextMenu: (event: React.MouseEvent, pulley: PulleyConfig) => void
   handleAnchorContextMenu: (event: React.MouseEvent, anchor: AnchorConfig) => void
   handleRopeSegmentContextMenu: (event: React.MouseEvent, rope: RopeConfig, segmentIdx: number) => void
@@ -72,12 +75,15 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
       ropeSide = 'cw',
       hoverWorldPoint = null,
       hoverTarget = null,
+      selectedElement = null,
       handleCanvasPointerDown,
       handleCanvasPointerMove,
       handleCanvasPointerUp,
       handleCanvasPointerLeave,
       handleCanvasContextMenu,
       handleElementPointerDown,
+      handleManualMountPointerDown,
+      handleRopeSegmentClick,
       handlePulleyContextMenu,
       handleAnchorContextMenu,
       handleRopeSegmentContextMenu,
@@ -97,31 +103,42 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
           {parts.map((part, idx) => {
             const isArc = part.type === 'arc'
             const isInteractiveArc = isArc && Boolean(handleRopeArcClick)
+            const isPartSelected =
+              selectedElement?.kind === 'rope_segment' &&
+              selectedElement.ropeId === rope.id &&
+              selectedElement.segmentIndex === part.segmentIndex
             return (
-              <g key={`${rope.id}-part-${idx}`} data-editor-element="true" className="group">
+              <g
+                key={`${rope.id}-part-${idx}`}
+                data-editor-element="true"
+                data-selected={isPartSelected ? 'true' : undefined}
+                className="group"
+              >
                 <path
                   d={part.pathD}
                   fill="none"
                   stroke="transparent"
                   strokeWidth={isArc ? 20 : 16}
                   data-rope-arc={isArc ? `${rope.id}:${part.segmentIndex}` : undefined}
-                  className={isInteractiveArc ? 'cursor-pointer' : undefined}
+                  data-rope-part={`${rope.id}:${part.segmentIndex}`}
+                  className={isInteractiveArc || mode === 'move' ? 'cursor-pointer' : undefined}
                   pointerEvents="stroke"
                   onPointerDown={
-                    isInteractiveArc && mode === 'rope'
+                    (isInteractiveArc && mode === 'rope') || (mode === 'move' && handleRopeSegmentClick)
                       ? e => {
                           if (e.button === 0) e.stopPropagation()
                         }
                       : undefined
                   }
-                  onClick={
-                    isInteractiveArc && mode === 'rope'
-                      ? e => {
-                          e.stopPropagation()
-                          handleRopeArcClick?.(rope.id, part.segmentIndex)
-                        }
-                      : undefined
-                  }
+                  onClick={e => {
+                    if (mode === 'rope' && isInteractiveArc) {
+                      e.stopPropagation()
+                      handleRopeArcClick?.(rope.id, part.segmentIndex)
+                    } else if (mode === 'move' && handleRopeSegmentClick) {
+                      e.stopPropagation()
+                      handleRopeSegmentClick(rope.id, part.segmentIndex)
+                    }
+                  }}
                   onDoubleClick={
                     isInteractiveArc && mode === 'move'
                       ? e => {
@@ -136,10 +153,21 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
                     <title>
                       {mode === 'rope'
                         ? 'Klick: Umlaufrichtung umkehren'
-                        : 'Doppelklick: Umlaufrichtung umkehren'}
+                        : 'Klick: Auswählen · Doppelklick: Umlaufrichtung umkehren'}
                     </title>
                   )}
                 </path>
+                {isPartSelected && (
+                  <path
+                    d={part.pathD}
+                    fill="none"
+                    stroke="rgb(59,130,246)"
+                    strokeWidth={strokeW + 6}
+                    strokeLinecap="round"
+                    opacity={0.45}
+                    pointerEvents="none"
+                  />
+                )}
                 {isInteractiveArc && (
                   <path
                     d={part.pathD}
@@ -421,16 +449,31 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
           const center = worldToCanvas(anchor, bounds, zoomLevel)
           const hit: CanvasElementHit = { kind: 'anchor', id: anchor.id, name: anchor.name }
           const sizePx = Math.max(12, (anchor.size || 2.0) * 5)
+          const isAnchorSelected =
+            selectedElement?.kind === 'anchor' && selectedElement.id === anchor.id
 
           return (
             <g
               key={anchor.id}
               data-editor-element="true"
+              data-selected={isAnchorSelected ? 'true' : undefined}
               onPointerDown={event => handleElementPointerDown(event, hit)}
               onContextMenu={event => handleAnchorContextMenu(event, anchor)}
               className="cursor-pointer group"
             >
               <circle cx={center.x} cy={center.y} r={sizePx + 10} fill="transparent" pointerEvents="all" />
+              {isAnchorSelected && (
+                <circle
+                  cx={center.x}
+                  cy={center.y}
+                  r={sizePx / 2 + 7}
+                  fill="rgba(59,130,246,0.12)"
+                  stroke="rgb(59,130,246)"
+                  strokeWidth={2}
+                  strokeDasharray="4 3"
+                  pointerEvents="none"
+                />
+              )}
               {anchor.shape === 'Kreis' && (
                 <circle
                   cx={center.x}
@@ -471,16 +514,31 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
           const center = worldToCanvas(pulley, bounds, zoomLevel)
           const radius = Math.max(14, pulley.radius * canvasScale)
           const hit: CanvasElementHit = { kind: 'pulley', id: pulley.id, name: pulley.name }
+          const isPulleySelected =
+            selectedElement?.kind === 'pulley' && selectedElement.id === pulley.id
 
           return (
             <g
               key={pulley.id}
               data-editor-element="true"
+              data-selected={isPulleySelected ? 'true' : undefined}
               onPointerDown={event => handleElementPointerDown(event, hit)}
               onContextMenu={event => handlePulleyContextMenu(event, pulley)}
               className="cursor-pointer group"
             >
               <circle cx={center.x} cy={center.y} r={radius + 12} fill="transparent" pointerEvents="all" />
+              {isPulleySelected && (
+                <circle
+                  cx={center.x}
+                  cy={center.y}
+                  r={radius + 6}
+                  fill="rgba(59,130,246,0.10)"
+                  stroke="rgb(59,130,246)"
+                  strokeWidth={2.5}
+                  strokeDasharray="5 3"
+                  pointerEvents="none"
+                />
+              )}
 
               <circle
                 cx={center.x}
@@ -532,9 +590,31 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
           const nx = (-dy / len) * 2.5
           const ny = (dx / len) * 2.5
           const isDouble = hm.type === 'Zweiseitig'
+          const isMountSelected =
+            selectedElement?.kind === 'manual_mount' && selectedElement.id === hm.id
 
           return (
-            <g key={`manual-mount-${hm.id}`} data-editor-element="true" data-preview-element="manual-mount" className="cursor-pointer">
+            <g
+              key={`manual-mount-${hm.id}`}
+              data-editor-element="true"
+              data-preview-element="manual-mount"
+              data-selected={isMountSelected ? 'true' : undefined}
+              onPointerDown={e => handleManualMountPointerDown?.(e, hm.id)}
+              className="cursor-pointer"
+            >
+              {isMountSelected && (
+                <line
+                  x1={p1.x}
+                  y1={p1.y}
+                  x2={p2.x}
+                  y2={p2.y}
+                  stroke="rgb(59,130,246)"
+                  strokeWidth={10}
+                  strokeLinecap="round"
+                  opacity={0.4}
+                  pointerEvents="none"
+                />
+              )}
               <line
                 x1={p1.x}
                 y1={p1.y}
@@ -617,12 +697,15 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
           if (!geom) return null
           const { startCanvas, massPt, massW, massH } = geom
           const hit: CanvasElementHit = { kind: 'mass', id: m.id, name: m.name || m.label || 'Masse' }
+          const isMassSelected =
+            selectedElement?.kind === 'mass' && selectedElement.id === m.id
 
           return (
             <g
               key={`mass-${m.id}`}
               data-editor-element="true"
               data-preview-element="mass"
+              data-selected={isMassSelected ? 'true' : undefined}
               pointerEvents="all"
               onPointerDown={event => handleElementPointerDown(event, hit)}
               className="cursor-pointer group"
@@ -635,6 +718,33 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
                 stroke="transparent"
                 strokeWidth={10}
               />
+              {isMassSelected && (
+                <>
+                  <line
+                    x1={startCanvas.x}
+                    y1={startCanvas.y}
+                    x2={massPt.x}
+                    y2={massPt.y}
+                    stroke="rgb(59,130,246)"
+                    strokeWidth={7}
+                    strokeLinecap="round"
+                    opacity={0.4}
+                    pointerEvents="none"
+                  />
+                  <rect
+                    x={massPt.x - massW / 2 - 4}
+                    y={massPt.y - 4}
+                    width={massW + 8}
+                    height={massH + 8}
+                    rx={6}
+                    fill="rgba(59,130,246,0.12)"
+                    stroke="rgb(59,130,246)"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                    pointerEvents="none"
+                  />
+                </>
+              )}
               <line
                 x1={startCanvas.x}
                 y1={startCanvas.y}
