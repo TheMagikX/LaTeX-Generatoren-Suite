@@ -19,7 +19,7 @@ export const COMPONENT_VERSIONS = {
     tikz: "5.0.3",
     arbeitsblattgenerator: "5.1.1",
     flaschenzug: "5.1.0",
-    zahlenstrahlgenerator: "5.0.8",
+    zahlenstrahlgenerator: "5.0.9",
     optikgenerator: "5.1.0",
     bruchgenerator: "5.1.1",
     glucksradgenerator: "5.0.7",
