@@ -8,14 +8,21 @@ import type { CircuitComponent, CircuitNode, SchaltplanConfig } from '../typesSc
 import { SchaltSymbol } from './SchaltSymbol'
 import {
   SCHALT_CANVAS_HEIGHT,
-  SCHALT_CANVAS_PADDING,
   SCHALT_CANVAS_WIDTH,
   type CanvasPoint,
   type NodeHit,
+  type PanStartState,
   type SchaltCanvasMode,
+  buildComponentContextTitle,
+  calculateComponentGeometry,
+  calculatePanOffset,
+  clampContextMenuPosition,
   createSchaltNodeAt,
   findSchaltNodeHit,
+  getComponentStroke,
   getNodeConnectionCount,
+  getNodeMap,
+  getPendingStatusLabel,
   getSchaltCanvasBounds,
   getSchaltGridLines,
   getSchaltPointerCanvasPoint,
@@ -23,14 +30,7 @@ import {
   schaltCanvasToWorld,
   worldToSchaltCanvas,
 } from '../utilsSchaltCanvas'
-
-interface ContextMenuState {
-  type: 'node' | 'component'
-  targetId: string
-  title: string
-  x: number
-  y: number
-}
+import type { ContextMenuState } from './canvas/types'
 
 interface Props {
   config: SchaltplanConfig
@@ -43,22 +43,6 @@ const MODE_OPTIONS: { value: SchaltCanvasMode; label: string; icon: React.ReactN
   { value: 'component', label: 'Bauteil', icon: <Cpu size={14} />, title: 'Bauteil zwischen zwei Knoten setzen' },
 ]
 
-const getComponentStroke = (typeName: string) => {
-  if (typeName.includes('Widerstand')) return 'rgb(245,158,11)'
-  if (typeName.includes('Spannungsquelle') || typeName === 'Batterie') return 'rgb(59,130,246)'
-  if (typeName.includes('Schalter')) return 'rgb(168,85,247)'
-  if (typeName.includes('Masse')) return 'rgb(20,184,166)'
-  if (typeName.includes('Lampe') || typeName.includes('LED') || typeName.includes('Diode')) return 'rgb(248,113,113)'
-  if (typeName === 'Voltmeter' || typeName === 'Amperemeter' || typeName === 'Messgerät') return 'rgb(16,185,129)'
-  return 'rgb(148,163,184)'
-}
-
-const getNodeMap = (nodes: CircuitNode[]) => {
-  const map = new Map<string, CircuitNode>()
-  nodes.forEach(node => map.set(node.name, node))
-  return map
-}
-
 export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
   const [mode, setMode] = useState<SchaltCanvasMode>('component')
   const [componentType, setComponentType] = useState('Draht (Verbindung)')
@@ -69,7 +53,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [panOffset, setPanOffset] = useState<CanvasPoint>({ x: 0, y: 0 })
   const [isPanning, setIsPanning] = useState(false)
-  const [panStart, setPanStart] = useState<{ clientX: number; clientY: number; initialPan: CanvasPoint } | null>(null)
+  const [panStart, setPanStart] = useState<PanStartState | null>(null)
 
   const isEmpty = config.nodes.length === 0 && config.components.length === 0
   const [wasEmpty, setWasEmpty] = useState(isEmpty)
@@ -199,21 +183,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     }
 
     if (isPanning && panStart) {
-      const innerW = SCHALT_CANVAS_WIDTH - SCHALT_CANVAS_PADDING * 2
-      const innerH = SCHALT_CANVAS_HEIGHT - SCHALT_CANVAS_PADDING * 2
-      const spanX = bounds.maxX - bounds.minX
-      const spanY = bounds.maxY - bounds.minY
-
-      const dxPixels = event.clientX - panStart.clientX
-      const dyPixels = event.clientY - panStart.clientY
-
-      const dxWorld = (dxPixels / innerW) * spanX
-      const dyWorld = (dyPixels / innerH) * spanY
-
-      setPanOffset({
-        x: panStart.initialPan.x - dxWorld,
-        y: panStart.initialPan.y + dyWorld,
-      })
+      setPanOffset(calculatePanOffset(event.clientX, event.clientY, panStart, bounds))
     }
   }
 
@@ -277,18 +247,15 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     const svg = event.currentTarget.closest('svg')
     if (!svg) return
     const rect = svg.getBoundingClientRect()
-    const titleText = [component.type_name, component.label ? `(${component.label})` : ''].filter(Boolean).join(' ')
-    const rawX = event.clientX - rect.left
-    const rawY = event.clientY - rect.top
-    const x = Math.min(rawX, SCHALT_CANVAS_WIDTH - 220)
-    const y = Math.min(rawY, SCHALT_CANVAS_HEIGHT - 210)
+    const titleText = buildComponentContextTitle(component)
+    const { x, y } = clampContextMenuPosition(event.clientX - rect.left, event.clientY - rect.top, 220, 210)
 
     setContextMenu({
       type: 'component',
       targetId: component.id,
       title: titleText,
-      x: Math.max(10, x),
-      y: Math.max(10, y),
+      x,
+      y,
     })
   }
 
@@ -298,17 +265,14 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     const svg = event.currentTarget.closest('svg')
     if (!svg) return
     const rect = svg.getBoundingClientRect()
-    const rawX = event.clientX - rect.left
-    const rawY = event.clientY - rect.top
-    const x = Math.min(rawX, SCHALT_CANVAS_WIDTH - 180)
-    const y = Math.min(rawY, SCHALT_CANVAS_HEIGHT - 100)
+    const { x, y } = clampContextMenuPosition(event.clientX - rect.left, event.clientY - rect.top, 180, 100)
 
     setContextMenu({
       type: 'node',
       targetId: nodeName,
       title: `Knoten ${nodeName}`,
-      x: Math.max(10, x),
-      y: Math.max(10, y),
+      x,
+      y,
     })
   }
 
@@ -331,11 +295,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     setContextMenu(null)
   }
 
-  const pendingLabel = pendingNode
-    ? `${pendingNode.name} -> zweiter Punkt`
-    : componentType === 'Masse (Ground)'
-      ? 'Knoten anklicken'
-      : 'Startpunkt anklicken'
+  const pendingLabel = getPendingStatusLabel(pendingNode, componentType)
 
   return (
     <Accordion title="Visueller Editor" icon={<Settings size={18} />} defaultOpen>
@@ -520,10 +480,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
             }
 
             const to = worldToSchaltCanvas(toNode, bounds)
-            const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-            const dx = to.x - from.x
-            const dy = to.y - from.y
-            const angle = (Math.atan2(dy, dx) * 180) / Math.PI
+            const { mid, angle } = calculateComponentGeometry(from, to)
 
             return (
               <g

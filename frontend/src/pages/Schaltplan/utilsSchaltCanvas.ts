@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { CircuitNode, SchaltplanConfig } from './typesSchalt'
+import type { CircuitComponent, CircuitNode, SchaltplanConfig } from './typesSchalt'
 
 export type SchaltCanvasMode = 'move' | 'node' | 'component'
 
@@ -19,6 +19,19 @@ export interface CanvasBounds {
 export interface NodeHit {
   id: string
   name: string
+}
+
+export interface PanStartState {
+  clientX: number
+  clientY: number
+  initialPan: CanvasPoint
+}
+
+export interface ComponentGeometry {
+  mid: CanvasPoint
+  dx: number
+  dy: number
+  angle: number
 }
 
 export const SCHALT_CANVAS_WIDTH = 680
@@ -159,4 +172,69 @@ export const isJunctionNode = (node: CircuitNode, components: SchaltplanConfig['
     return node.show_dot
   }
   return getNodeConnectionCount(node.name, components) >= 3
+}
+
+export const getComponentStroke = (typeName: string): string => {
+  if (typeName.includes('Widerstand')) return 'rgb(245,158,11)'
+  if (typeName.includes('Spannungsquelle') || typeName === 'Batterie') return 'rgb(59,130,246)'
+  if (typeName.includes('Schalter')) return 'rgb(168,85,247)'
+  if (typeName.includes('Masse')) return 'rgb(20,184,166)'
+  if (typeName.includes('Lampe') || typeName.includes('LED') || typeName.includes('Diode')) return 'rgb(248,113,113)'
+  if (typeName === 'Voltmeter' || typeName === 'Amperemeter' || typeName === 'Messgerät') return 'rgb(16,185,129)'
+  return 'rgb(148,163,184)'
+}
+
+export const getNodeMap = (nodes: CircuitNode[]): Map<string, CircuitNode> => {
+  const map = new Map<string, CircuitNode>()
+  nodes.forEach(node => map.set(node.name, node))
+  return map
+}
+
+export const calculatePanOffset = (
+  clientX: number,
+  clientY: number,
+  panStart: PanStartState,
+  bounds: CanvasBounds,
+): CanvasPoint => {
+  const innerW = SCHALT_CANVAS_WIDTH - SCHALT_CANVAS_PADDING * 2
+  const innerH = SCHALT_CANVAS_HEIGHT - SCHALT_CANVAS_PADDING * 2
+  const spanX = bounds.maxX - bounds.minX
+  const spanY = bounds.maxY - bounds.minY
+
+  const dxPixels = clientX - panStart.clientX
+  const dyPixels = clientY - panStart.clientY
+
+  const dxWorld = (dxPixels / innerW) * spanX
+  const dyWorld = (dyPixels / innerH) * spanY
+
+  return {
+    x: panStart.initialPan.x - dxWorld,
+    y: panStart.initialPan.y + dyWorld,
+  }
+}
+
+export const calculateComponentGeometry = (from: CanvasPoint, to: CanvasPoint): ComponentGeometry => {
+  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI
+  return { mid, dx, dy, angle }
+}
+
+export const clampContextMenuPosition = (
+  rawX: number,
+  rawY: number,
+  widthOffset: number,
+  heightOffset: number,
+): CanvasPoint => ({
+  x: Math.max(10, Math.min(rawX, SCHALT_CANVAS_WIDTH - widthOffset)),
+  y: Math.max(10, Math.min(rawY, SCHALT_CANVAS_HEIGHT - heightOffset)),
+})
+
+export const buildComponentContextTitle = (component: CircuitComponent): string =>
+  [component.type_name, component.label ? `(${component.label})` : ''].filter(Boolean).join(' ')
+
+export const getPendingStatusLabel = (pendingNode: NodeHit | null, componentType: string): string => {
+  if (pendingNode) return `${pendingNode.name} -> zweiter Punkt`
+  return componentType === 'Masse (Ground)' ? 'Knoten anklicken' : 'Startpunkt anklicken'
 }
