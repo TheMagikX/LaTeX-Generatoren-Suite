@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Barrier, LightSource, PathNode, RefractionArea } from './typesStrahlen'
+export { resolveTikzColor } from '../../utils/tikzColor'
 
 const EPS = 1e-9
 
@@ -14,61 +15,6 @@ export interface CanvasBounds {
   xmax: number
   ymin: number
   ymax: number
-}
-
-const XCOLOR_BASE: Record<string, [number, number, number]> = {
-  black: [0, 0, 0],
-  white: [255, 255, 255],
-  red: [255, 0, 0],
-  green: [0, 128, 0],
-  blue: [0, 0, 255],
-  cyan: [0, 174, 239],
-  magenta: [236, 0, 140],
-  yellow: [255, 242, 0],
-  gray: [128, 128, 128],
-  grey: [128, 128, 128],
-  darkgray: [64, 64, 64],
-  lightgray: [191, 191, 191],
-  brown: [191, 128, 64],
-  lime: [191, 255, 0],
-  olive: [128, 128, 0],
-  orange: [255, 128, 0],
-  pink: [255, 191, 191],
-  purple: [191, 0, 64],
-  teal: [0, 128, 128],
-  violet: [128, 0, 128],
-}
-
-/**
- * Resolves simple TikZ/xcolor expressions such as "yellow!90!black",
- * "cyan!60", or CSS hex colors into a CSS rgb(...) string.
- */
-export function resolveTikzColor(raw: string | undefined, fallback = '#64748b'): string {
-  if (!raw) return fallback
-  const trimmed = raw.trim()
-  if (!trimmed) return fallback
-  if (trimmed.startsWith('#') || trimmed.startsWith('rgb(') || trimmed.startsWith('rgba(')) {
-    return trimmed
-  }
-
-  const parts = trimmed.split('!').map(p => p.trim())
-  const baseRgb = XCOLOR_BASE[parts[0].toLowerCase()]
-  if (!baseRgb) return fallback
-
-  let [r, g, b] = baseRgb
-
-  for (let i = 1; i < parts.length; i += 2) {
-    const pct = parseFloat(parts[i])
-    if (Number.isNaN(pct)) break
-    const t = Math.max(0, Math.min(100, pct)) / 100
-    const mixName = (parts[i + 1] ?? 'white').toLowerCase()
-    const mixRgb = XCOLOR_BASE[mixName] ?? XCOLOR_BASE.white
-    r = r * t + mixRgb[0] * (1 - t)
-    g = g * t + mixRgb[1] * (1 - t)
-    b = b * t + mixRgb[2] * (1 - t)
-  }
-
-  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
 }
 
 function getArcParams(p1: Point2D, p2: Point2D, bend: number) {
