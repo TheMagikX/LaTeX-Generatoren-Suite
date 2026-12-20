@@ -72,3 +72,23 @@ export function resolveTikzColor(raw: string | undefined, fallback = '#64748b'):
 
   return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
 }
+
+const toHex2 = (n: number) => clampByte(n).toString(16).padStart(2, '0')
+
+/**
+ * Resolves any supported TikZ/xcolor or hex expression into a strict 7-char `#rrggbb` string
+ * suitable for HTML `<input type="color">`.
+ */
+export function tikzColorToHex(raw: string | undefined, fallback = '#64748b'): string {
+  const css = resolveTikzColor(raw, fallback).trim()
+  if (/^#[0-9a-fA-F]{6}$/.test(css)) return css.toLowerCase()
+  const shortHex = /^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/.exec(css)
+  if (shortHex) {
+    return `#${shortHex[1]}${shortHex[1]}${shortHex[2]}${shortHex[2]}${shortHex[3]}${shortHex[3]}`.toLowerCase()
+  }
+  const rgbFn = /^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i.exec(css)
+  if (rgbFn) {
+    return `#${toHex2(parseFloat(rgbFn[1]))}${toHex2(parseFloat(rgbFn[2]))}${toHex2(parseFloat(rgbFn[3]))}`
+  }
+  return /^#[0-9a-fA-F]{6}$/.test(fallback) ? fallback.toLowerCase() : '#64748b'
+}

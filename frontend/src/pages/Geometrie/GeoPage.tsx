@@ -4,7 +4,10 @@ import { useMemo, useState } from 'react'
 import useGeneratorHistory from '../../hooks/useGeneratorHistory'
 import { generateGeometrie, compileLatex, extractApiErrorMessage } from '../../api/client'
 import type { CompileResponse, GeoResponse } from '../../api/client'
-import { Input, Slider, Switch, SecHead, Field, Accordion, FontSelector, ConfirmDialog } from '../../components/ui'
+import { Input, SliderNumberInput, Switch, SecHead, Field, Accordion, FontSelector, ConfirmDialog, Button } from '../../components/ui'
+import { ColorPalettePicker, StrokeStyleBar } from '../Koordinatensystem/components/KoordControls'
+import { LINE_WIDTH_OPTIONS } from '../Koordinatensystem/constantsStylePresets'
+import { buildHelperStyle, parseHelperStyle, solveGeometry } from './geoPreviewMath'
 import { PresetManager } from '../../components/PresetManager'
 import { deepMergeConfig } from '../../utils/deepMergeConfig'
 import {
@@ -19,7 +22,6 @@ import { GeoPreview, type GeoPreviewMode } from './components/GeoPreview'
 import { GeoTabConstruction } from './components/GeoTabConstruction'
 import { GeoTabPointsAngles } from './components/GeoTabPointsAngles'
 import { GeoTabSpecialLines } from './components/GeoTabSpecialLines'
-import { solveGeometry } from './geoPreviewMath'
 
 export default function GeoPage() {
   const [cfg, setCfg, history] = useGeneratorHistory<Config>('ks-geometrie', DEFAULT_CONFIG)
@@ -137,6 +139,122 @@ export default function GeoPage() {
             updQ={updQ}
           />
 
+          <Accordion title="Stil & Farben" icon={<Palette size={18} />}>
+            {(() => {
+              const parsedDefaultHelper = parseHelperStyle(cfg.style.helper_style_default)
+              const updDefaultHelper = (patch: Partial<typeof parsedDefaultHelper>) =>
+                updSt({ helper_style_default: buildHelperStyle({ ...parsedDefaultHelper, ...patch }) })
+
+              const applyDefaultHelperToAll = () => {
+                const nextStyle = cfg.style.helper_style_default
+                setCfg(c => ({
+                  ...c,
+                  elements: {
+                    ...c.elements,
+                    heights: {
+                      ha: { ...c.elements.heights.ha, style: nextStyle },
+                      hb: { ...c.elements.heights.hb, style: nextStyle },
+                      hc: { ...c.elements.heights.hc, style: nextStyle },
+                    },
+                    medians: {
+                      sa: { ...c.elements.medians.sa, style: nextStyle },
+                      sb: { ...c.elements.medians.sb, style: nextStyle },
+                      sc: { ...c.elements.medians.sc, style: nextStyle },
+                    },
+                    angle_bisectors: {
+                      wa: { ...c.elements.angle_bisectors.wa, style: nextStyle },
+                      wb: { ...c.elements.angle_bisectors.wb, style: nextStyle },
+                      wc: { ...c.elements.angle_bisectors.wc, style: nextStyle },
+                    },
+                    perpendicular_bisectors: {
+                      ma: { ...c.elements.perpendicular_bisectors.ma, style: nextStyle },
+                      mb: { ...c.elements.perpendicular_bisectors.mb, style: nextStyle },
+                      mc: { ...c.elements.perpendicular_bisectors.mc, style: nextStyle },
+                    },
+                  },
+                }))
+              }
+
+              return (
+                <div className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-end">
+                    <Field label="Füllfarbe">
+                      <div className="px-2.5 h-[38px] flex items-center rounded-lg bg-raised/20 border border-line/40">
+                        <ColorPalettePicker
+                          value={cfg.style.fill_color}
+                          onChange={v => updSt({ fill_color: v })}
+                          compact
+                        />
+                      </div>
+                    </Field>
+                    <Field label="Deckkraft Füllung">
+                      <SliderNumberInput
+                        min={0} max={1} step={0.05} unit=""
+                        value={cfg.style.fill_opacity}
+                        onChange={v => updSt({ fill_opacity: v })}
+                        className="min-w-0 h-[38px]"
+                      />
+                    </Field>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-end">
+                    <Field label="Linienfarbe">
+                      <div className="px-2.5 h-[38px] flex items-center rounded-lg bg-raised/20 border border-line/40">
+                        <ColorPalettePicker
+                          value={cfg.style.stroke_color}
+                          onChange={v => updSt({ stroke_color: v })}
+                          compact
+                        />
+                      </div>
+                    </Field>
+                    <Field label="Linienstärke">
+                      <select
+                        value={cfg.style.line_width}
+                        onChange={e => updSt({ line_width: e.target.value })}
+                        className="w-full px-3 h-[38px] bg-panel/50 border border-rim/50 rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                      >
+                        {LINE_WIDTH_OPTIONS.map(opt => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </select>
+                    </Field>
+                  </div>
+                  <div className="border-t border-line/80 pt-5 mt-2 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <SecHead>Hilfslinien-Stil</SecHead>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={applyDefaultHelperToAll}
+                        title="Überträgt diesen Stil auf alle Höhen, Seiten-, Winkelhalbierenden und Mittelsenkrechten"
+                      >
+                        Auf alle Linien anwenden
+                      </Button>
+                    </div>
+                    <Field label="Standard-Stil für Hilfslinien">
+                      <StrokeStyleBar
+                        color={parsedDefaultHelper.color}
+                        lineWidth={parsedDefaultHelper.lineWidth}
+                        lineStyle={parsedDefaultHelper.lineStyle}
+                        onChangeColor={color => updDefaultHelper({ color })}
+                        onChangeLineWidth={lineWidth => updDefaultHelper({ lineWidth })}
+                        onChangeLineStyle={lineStyle => updDefaultHelper({ lineStyle })}
+                      />
+                    </Field>
+                    <Field label="Roh-TikZ-Stil (optional)">
+                      <Input
+                        value={cfg.style.helper_style_default}
+                        onChange={e => updSt({ helper_style_default: e.target.value })}
+                        className="bg-panel/50 font-mono text-xs"
+                        placeholder="z. B. dashed, color=#2563eb, thin"
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )
+            })()}
+          </Accordion>
+
           <GeoTabPointsAngles
             cfg={cfg}
             updEl={updEl}
@@ -211,44 +329,6 @@ export default function GeoPage() {
               </div>
             </Accordion>
           )}
-
-          <Accordion title="Stil & Farben" icon={<Palette size={18} />}>
-            <div className="space-y-5">
-              <Field label="Füllfarbe (TikZ)">
-                <Input value={cfg.style.fill_color} onChange={e => updSt({ fill_color: e.target.value })} className="bg-panel/50" />
-              </Field>
-              <Slider
-                label={`Deckkraft Füllung: ${cfg.style.fill_opacity}`}
-                min={0} max={1} step={0.05}
-                value={cfg.style.fill_opacity}
-                onChange={v => updSt({ fill_opacity: v })}
-              />
-              <Field label="Linienfarbe (TikZ)">
-                <Input value={cfg.style.stroke_color} onChange={e => updSt({ stroke_color: e.target.value })} className="bg-panel/50" />
-              </Field>
-              <Field label="Linienstärke">
-                <select
-                  value={cfg.style.line_width}
-                  onChange={e => updSt({ line_width: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-panel/50 border border-rim/50 rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary appearance-none"
-                >
-                  {['thin', 'semithick', 'thick', 'very thick'].map(o => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
-              </Field>
-              <div className="border-t border-line/80 pt-5 mt-2">
-                <SecHead>Hilfslinien-Stil</SecHead>
-                <Field label="Standard-Stil für Hilfslinien">
-                  <Input
-                    value={cfg.style.helper_style_default}
-                    onChange={e => updSt({ helper_style_default: e.target.value })}
-                    className="bg-panel/50"
-                  />
-                </Field>
-              </div>
-            </div>
-          </Accordion>
 
           <Accordion title="Erweiterte LaTeX Einstellungen" icon={<Settings size={18} />}>
             <div className="space-y-4">

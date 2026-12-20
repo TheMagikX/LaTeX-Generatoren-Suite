@@ -6,6 +6,7 @@ import { Info, Check, Pipette } from 'lucide-react'
 import { Label, Switch, NumberInput } from '../../../components/ui'
 import { FILL_PATTERNS } from '../constantsKoord'
 import { COLOR_PRESETS, LINE_STYLE_PRESETS, LINE_WIDTH_OPTIONS } from '../constantsStylePresets'
+import { tikzColorToHex } from '../../../utils/tikzColor'
 
 const LEGACY_TIKZ_COLOR_MAP: Record<string, string> = {
   black: '#1e293b',
@@ -27,7 +28,10 @@ export const resolveDisplayHex = (color?: string | null, fallback = '#2563eb'): 
   const trimmed = color.trim()
   if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed
   const baseName = trimmed.split('!')[0].toLowerCase()
-  return LEGACY_TIKZ_COLOR_MAP[baseName] || fallback
+  if (trimmed.indexOf('!') === -1 && LEGACY_TIKZ_COLOR_MAP[baseName]) {
+    return LEGACY_TIKZ_COLOR_MAP[baseName]
+  }
+  return tikzColorToHex(trimmed, LEGACY_TIKZ_COLOR_MAP[baseName] || fallback)
 }
 
 export const ColorPalettePicker = ({
@@ -40,15 +44,19 @@ export const ColorPalettePicker = ({
   compact?: boolean
 }) => {
   const displayHex = resolveDisplayHex(value)
+  const normalizedValue = (value || '').trim().toLowerCase()
+  const compareHex = /^[0-9a-f]{3}$|^[0-9a-f]{6}$/.test(normalizedValue) || normalizedValue.startsWith('#')
+    ? displayHex.toLowerCase()
+    : normalizedValue
   const isCustomColor = !COLOR_PRESETS.some(
-    cp => cp.color.toLowerCase() === (value || '').toLowerCase()
+    cp => cp.color.toLowerCase() === compareHex
   )
   const sizeCls = compact ? 'w-5 h-5' : 'w-6 h-6'
 
   return (
     <div className="flex items-center gap-1 flex-wrap">
       {COLOR_PRESETS.map(cp => {
-        const isActive = (value || '').toLowerCase() === cp.color.toLowerCase()
+        const isActive = compareHex === cp.color.toLowerCase()
         return (
           <button
             key={cp.id}

@@ -102,7 +102,7 @@ function HelperSegment({
   line: HelperLine; from: Pt; to: Pt; vp: GeoViewport; showRightAngleAt?: [Pt, Pt]
 }) {
   if (!line.show) return null
-  const { color, dasharray } = mapHelperStroke(line.style)
+  const { color, dasharray, strokeWidth } = mapHelperStroke(line.style)
   const sf = vp.toSvg(from)
   const st = vp.toSvg(to)
   const mx = (sf[0] + st[0]) / 2
@@ -110,7 +110,7 @@ function HelperSegment({
   const lbl = line.show_label ? formatGeoLabel(line.label) : ''
   return (
     <g>
-      <line x1={sf[0]} y1={sf[1]} x2={st[0]} y2={st[1]} stroke={color} strokeWidth={1.25} strokeDasharray={dasharray} />
+      <line x1={sf[0]} y1={sf[1]} x2={st[0]} y2={st[1]} stroke={color} strokeWidth={strokeWidth} strokeDasharray={dasharray} />
       {line.show_right_angle && showRightAngleAt && (
         <path d={rightAnglePath(to, showRightAngleAt[0], showRightAngleAt[1], 8, vp)} fill="none" stroke={color} strokeWidth={1} />
       )}

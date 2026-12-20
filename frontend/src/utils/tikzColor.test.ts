@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { resolveTikzColor } from './tikzColor'
+import { resolveTikzColor, tikzColorToHex } from './tikzColor'
 
 describe('resolveTikzColor', () => {
   it('returns fallback for empty or unknown values', () => {
@@ -26,5 +26,15 @@ describe('resolveTikzColor', () => {
     expect(resolveTikzColor('blue')).toBe('rgb(0, 0, 255)')
     expect(resolveTikzColor('red!10')).toBe('rgb(255, 230, 230)')
     expect(resolveTikzColor('teal!80!black')).toBe('rgb(0, 102, 102)')
+  })
+})
+
+describe('tikzColorToHex', () => {
+  it('normalizes hex, bare hex, rgb, and xcolor expressions to #rrggbb', () => {
+    expect(tikzColorToHex('#0af')).toBe('#00aaff')
+    expect(tikzColorToHex('F1C40F')).toBe('#f1c40f')
+    expect(tikzColorToHex('{rgb,255:red,230; green,126; blue,34}')).toBe('#e67e22')
+    expect(tikzColorToHex('blue')).toBe('#0000ff')
+    expect(tikzColorToHex('unknown', '#1e293b')).toBe('#1e293b')
   })
 })

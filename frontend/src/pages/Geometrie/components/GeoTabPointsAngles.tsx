@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Edit3 } from 'lucide-react'
-import { Accordion, SecHead, Switch, Field, Input, Slider } from '../../../components/ui'
+import { Accordion, SecHead, Switch, Field, Input, SliderNumberInput } from '../../../components/ui'
+import { ColorPalettePicker } from '../../Koordinatensystem/components/KoordControls'
 import type { Config } from '../typesGeo'
 
 interface GeoTabPointsAnglesProps {
@@ -48,17 +49,27 @@ export const GeoTabPointsAngles = ({ cfg, updEl }: GeoTabPointsAnglesProps) => {
                   <div className="font-semibold text-ink text-sm flex items-center justify-between">
                     <span>{k === 'alpha' ? 'α (bei A)' : k === 'beta' ? 'β (bei B)' : k === 'gamma' ? 'γ (bei C)' : 'δ (bei D)'}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-[minmax(140px,1fr)_minmax(210px,1.5fr)] gap-4 items-end">
                     <Field label="Label">
                       <Input value={cfg.elements.angles.labels[k]} onChange={e => updEl({ angles: { ...cfg.elements.angles, labels: { ...cfg.elements.angles.labels, [k]: e.target.value } } })} className="bg-panel/50" />
                     </Field>
-                    <Field label="Farbe (Hex)">
-                      <Input value={cfg.elements.angles.colors[k]} onChange={e => updEl({ angles: { ...cfg.elements.angles, colors: { ...cfg.elements.angles.colors, [k]: e.target.value } } })} className="bg-panel/50 font-mono" />
+                    <Field label="Radius">
+                      <SliderNumberInput min={3} max={15} step={1} unit="mm" value={cfg.elements.angles.radii[k]} onChange={(v: number) => updEl({ angles: { ...cfg.elements.angles, radii: { ...cfg.elements.angles.radii, [k]: v } } })} className="min-w-0 h-[38px]" />
                     </Field>
                   </div>
-                  <div className="grid grid-cols-2 gap-6 pt-2">
-                    <Slider label="Radius" min={3} max={15} step={1} value={cfg.elements.angles.radii[k]} onChange={(v: number) => updEl({ angles: { ...cfg.elements.angles, radii: { ...cfg.elements.angles.radii, [k]: v } } })} />
-                    <Slider label="Deckkraft" min={0} max={1} step={0.05} value={cfg.elements.angles.opacities[k]} onChange={(v: number) => updEl({ angles: { ...cfg.elements.angles, opacities: { ...cfg.elements.angles.opacities, [k]: v } } })} />
+                  <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-end">
+                    <Field label="Farbe">
+                      <div className="px-2.5 h-[38px] flex items-center rounded-lg bg-panel/40 border border-line/40">
+                        <ColorPalettePicker
+                          value={cfg.elements.angles.colors[k]}
+                          onChange={v => updEl({ angles: { ...cfg.elements.angles, colors: { ...cfg.elements.angles.colors, [k]: v } } })}
+                          compact
+                        />
+                      </div>
+                    </Field>
+                    <Field label="Deckkraft">
+                      <SliderNumberInput min={0} max={1} step={0.05} unit="" value={cfg.elements.angles.opacities[k]} onChange={(v: number) => updEl({ angles: { ...cfg.elements.angles, opacities: { ...cfg.elements.angles.opacities, [k]: v } } })} className="min-w-0 h-[38px]" />
+                    </Field>
                   </div>
                 </div>
               )

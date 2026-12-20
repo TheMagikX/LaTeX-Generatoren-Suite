@@ -1,0 +1,75 @@
+{
+  "shape": "Triangle",
+  "construction": {
+    "mode": "SSS",
+    "a": 5.0,
+    "b": 4.5,
+    "c": 6.0,
+    "rotation": 0.0,
+    "step": 0
+  },
+  "style": {
+    "fill_color": "#2563eb",
+    "fill_opacity": 0.25,
+    "stroke_color": "#1e293b",
+    "line_width": "thick",
+    "helper_style_default": "dashdotted, color=#8b5cf6, semithick"
+  },
+  "elements": {
+    "angles": {
+      "show_arcs": true,
+      "show_labels": true,
+      "colors": {
+        "alpha": "#f97316",
+        "beta": "#10b981",
+        "gamma": "#ef4444"
+      },
+      "radii": {
+        "alpha": 8.0,
+        "beta": 7.0,
+        "gamma": 9.0
+      },
+      "opacities": {
+        "alpha": 0.3,
+        "beta": 0.25,
+        "gamma": 0.3
+      }
+    },
+    "heights": {
+      "hc": {
+        "show": true,
+        "show_label": true,
+        "show_right_angle": true,
+        "label": "$h_c$",
+        "style": "dashed, color=#ef4444, thick"
+      }
+    },
+    "medians": {
+      "sa": {
+        "show": true,
+        "show_label": true,
+        "show_right_angle": false,
+        "label": "$s_a$",
+        "style": "densely dashed, color=#10b981, semithick"
+      }
+    },
+    "angle_bisectors": {
+      "wb": {
+        "show": true,
+        "show_label": true,
+        "show_right_angle": false,
+        "label": "$w_\\beta$",
+        "style": "dashdotted, draw=#8b5cf6, thin"
+      }
+    },
+    "perpendicular_bisectors": {
+      "mc": {
+        "show": true,
+        "show_label": true,
+        "show_right_angle": false,
+        "label": "$m_c$",
+        "style": "dotted, #06b6d4, very thick"
+      }
+    }
+  }
+}

@@ -8,7 +8,9 @@ import {
   computePythagorasSquares,
   formatAngleText,
   formatGeoLabel,
+  buildHelperStyle,
   mapHelperStroke,
+  parseHelperStyle,
   projectOntoLine,
   rotatePoint,
   solveQuadrilateral,
@@ -119,6 +121,25 @@ describe('constructions, rotation and formatting', () => {
     expect(formatAngleText('$\\alpha$', 36.87, true, true)).toBe('α = 36.9°')
     expect(formatAngleText('$\\alpha$', 36.87, false, true)).toBe('36.9°')
 
-    expect(mapHelperStroke('dashed, color=teal')).toEqual({ color: 'rgb(0, 128, 128)', dasharray: '6 4' })
+    expect(mapHelperStroke('dashed, color=teal')).toEqual({
+      color: 'rgb(0, 128, 128)',
+      dasharray: '6 4',
+      strokeWidth: 1.1,
+    })
+
+    expect(mapHelperStroke('dashdotted, color=#2563eb, thick')).toEqual({
+      color: '#2563eb',
+      dasharray: '6 2 2 2',
+      strokeWidth: 2.4,
+    })
+
+    const parsedRgb = parseHelperStyle('densely dashed, color={rgb,255:red,230; green,126; blue,34}, semithick, opacity=0.8')
+    expect(parsedRgb).toEqual({
+      color: '{rgb,255:red,230; green,126; blue,34}',
+      lineWidth: 'semithick',
+      lineStyle: 'densely dashed',
+      extraTokens: ['opacity=0.8'],
+    })
+    expect(buildHelperStyle(parsedRgb)).toBe('densely dashed, color={rgb,255:red,230; green,126; blue,34}, semithick, opacity=0.8')
   })
 })

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 import math
+import re
 
 from core.math_utils import normalize_hex6
 from models.geometrie import GeometrieConfig
@@ -27,6 +28,45 @@ def _angle_color_opt(color: str | None) -> str:
     if h6 is not None:
         return f"hexcol={h6}"
     return c
+
+
+def _hex_to_xcolor_rgb255(hex6: str) -> str:
+    r, g, b = int(hex6[0:2], 16), int(hex6[2:4], 16), int(hex6[4:6], 16)
+    return f"{{rgb,255:red,{r}; green,{g}; blue,{b}}}"
+
+
+def _xcolor_expr(color: str | None, fallback: str = "black") -> str:
+    """Formatiert eine Farbe (#RGB, #RRGGBB, Bare-Hex, benannt oder {rgb,255:...}) für TikZ draw=/fill=/color=."""
+    c = (color or "").strip()
+    if not c:
+        return fallback
+    h6 = normalize_hex6(c)
+    if h6 is not None:
+        return _hex_to_xcolor_rgb255(h6)
+    return c
+
+
+_COLOR_HEX_OPT_RE = re.compile(r"\b(color|draw|fill)\s*=\s*(#[0-9a-fA-F]{3,6})\b")
+_STANDALONE_HEX_RE = re.compile(r"(?<![A-Za-z0-9_=#])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-fA-F])")
+
+
+def _normalize_helper_style(style: str | None) -> str:
+    """Wandelt Hex-Farbangaben in Hilfslinien-Stilen in gültige xcolor-Ausdrücke um."""
+    s = (style or "").strip()
+    if not s:
+        return "dashed, color=gray"
+
+    def _repl_color_opt(m: re.Match[str]) -> str:
+        h6 = normalize_hex6(m.group(2))
+        return f"{m.group(1)}={_hex_to_xcolor_rgb255(h6)}" if h6 is not None else m.group(0)
+
+    def _repl_bare_hex(m: re.Match[str]) -> str:
+        h6 = normalize_hex6(m.group(1))
+        return f"color={_hex_to_xcolor_rgb255(h6)}" if h6 is not None else m.group(0)
+
+    s = _COLOR_HEX_OPT_RE.sub(_repl_color_opt, s)
+    s = _STANDALONE_HEX_RE.sub(_repl_bare_hex, s)
+    return s
 
 
 def _format_side_label(name: str, length: float, show_val: bool, role: str, trig: str) -> str:
@@ -90,13 +130,15 @@ def _render_triangle_outline(
     l_b = _format_side_label("b", b_len, ms.b, roles["b"], trig)
     l_c = _format_side_label("c", c_len, ms.c, roles["c"], trig)
 
+    stroke_c = _xcolor_expr(st.stroke_color, "black")
+    fill_c = _xcolor_expr(st.fill_color, "white")
     if ms.a or ms.b or ms.c or trig != "none":
         return [
-            f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, fill opacity={st.fill_opacity}] "
+            f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, fill opacity={st.fill_opacity}] "
             f"(B) -- node[auto] {{{l_a}}} (C) -- node[auto] {{{l_b}}} (A) -- node[auto] {{{l_c}}} (B) -- cycle;"
         ]
     return [
-        f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, "
+        f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, "
         f"fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;"
     ]
 
@@ -123,7 +165,7 @@ def _render_characteristic_lines(
             lines.append(f"  \\coordinate ({proj_name}) at ($({p1})!({from_pt})!({p2})$);")
             lbl = h.label if h.show_label else ""
             node = f" node[{h.options}] {{{lbl}}}" if lbl else ""
-            lines.append(f"  \\draw[{h.style}] ({from_pt}) -- ({proj_name}){node};")
+            lines.append(f"  \\draw[{_normalize_helper_style(h.style)}] ({from_pt}) -- ({proj_name}){node};")
             if h.show_right_angle:
                 lines.append(f"  \\pic [draw, angle radius=3mm] {{right angle = {from_pt}--{proj_name}--{p2}}};")
 
@@ -137,7 +179,7 @@ def _render_characteristic_lines(
         if m.show:
             lbl = m.label if m.show_label else ""
             node = f" node[{m.options}] {{{lbl}}}" if lbl else ""
-            lines.append(f"  \\draw[{m.style}] ({from_pt}) -- ({mid}){node};")
+            lines.append(f"  \\draw[{_normalize_helper_style(m.style)}] ({from_pt}) -- ({mid}){node};")
 
     # Angle bisectors
     ab = el.angle_bisectors
@@ -152,7 +194,7 @@ def _render_characteristic_lines(
             Wy = (w1 * y1 + w2 * y2) / (w1 + w2)
             lbl = w.label if w.show_label else ""
             node = f" node[{w.options}] {{{lbl}}}" if lbl else ""
-            lines.append(f"  \\draw[{w.style}] ({from_pt}) -- ({Wx:.3f},{Wy:.3f}){node};")
+            lines.append(f"  \\draw[{_normalize_helper_style(w.style)}] ({from_pt}) -- ({Wx:.3f},{Wy:.3f}){node};")
 
     # Perpendicular bisectors
     ext = "-1cm"
@@ -167,7 +209,7 @@ def _render_characteristic_lines(
             lbl = m.label if m.show_label else ""
             node = f" node[pos=0.5, auto, font=\\tiny] {{{lbl}}}" if lbl else ""
             lines.append(
-                f"  \\draw[{m.style}, shorten >={ext}] ({Mx:.3f},{My:.3f}) -- ({Ux:.3f},{Uy:.3f}){node};"
+                f"  \\draw[{_normalize_helper_style(m.style)}, shorten >={ext}] ({Mx:.3f},{My:.3f}) -- ({Ux:.3f},{Uy:.3f}){node};"
             )
 
     return lines
@@ -247,9 +289,11 @@ def _render_construction_steps(
     L = el.points.labels
     lines: list[str] = []
 
+    stroke_c = _xcolor_expr(st.stroke_color, "black")
+    fill_c = _xcolor_expr(st.fill_color, "white")
     if step >= 1:
         lines.append("  % Schritt 1: Grundseite c")
-        lines.append(f"  \\draw[{st.line_width}, draw={st.stroke_color}] (A) -- (B);")
+        lines.append(f"  \\draw[{st.line_width}, draw={stroke_c}] (A) -- (B);")
         lines.append(f"  \\fill (A) circle (1.5pt) node[below left] {{{L.A}}};")
         lines.append(f"  \\fill (B) circle (1.5pt) node[below right] {{{L.B}}};")
 
@@ -264,7 +308,7 @@ def _render_construction_steps(
             lines.append(f"  \\draw[dashed, gray] (B) ++({ang_BC_val - 20}:{a_len:.3f}) arc ({ang_BC_val - 20}:{ang_BC_val + 20}:{a_len:.3f});")
         if step >= 4:
             lines.append("  % Schritt 4: Fertiges Dreieck")
-            lines.append(f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;")
+            lines.append(f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;")
             lines.append(f"  \\fill (C) circle (1.5pt) node[above] {{{L.C}}};")
 
     elif mode == "SWS":
@@ -274,11 +318,11 @@ def _render_construction_steps(
             lines.append(f"  \\pic [draw, \"\", angle radius=10mm] {{angle = B--A--C}};")
         if step >= 3:
             lines.append(f"  % Schritt 3: Seite b abtragen")
-            lines.append(f"  \\draw[{st.line_width}, draw={st.stroke_color}] (A) -- (C);")
+            lines.append(f"  \\draw[{st.line_width}, draw={stroke_c}] (A) -- (C);")
             lines.append(f"  \\fill (C) circle (1.5pt) node[above] {{{L.C}}};")
         if step >= 4:
             lines.append("  % Schritt 4: Fertiges Dreieck")
-            lines.append(f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;")
+            lines.append(f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;")
 
     elif mode == "WSW":
         if step >= 2:
@@ -291,7 +335,7 @@ def _render_construction_steps(
             lines.append(f"  \\pic [draw, \"\", angle radius=10mm] {{angle = C--B--A}};")
         if step >= 4:
             lines.append("  % Schritt 4: Schnittpunkt C und fertiges Dreieck")
-            lines.append(f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;")
+            lines.append(f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;")
             lines.append(f"  \\fill (C) circle (1.5pt) node[above] {{{L.C}}};")
 
     elif mode == "Right":
@@ -312,7 +356,7 @@ def _render_construction_steps(
         if step >= 4:
             lines.append("  % Schritt 4: Schnittpunkt C und fertiges Dreieck")
             lines.append(
-                f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, "
+                f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, "
                 f"fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- cycle;"
             )
             lines.append(f"  \\fill (C) circle (1.5pt) node[above] {{{L.C}}};")
@@ -438,14 +482,16 @@ def _generate_tikz_quad(cfg: GeometrieConfig, result: dict) -> str:
     l_c = rf"$c = {sides['c']:.1f}\text{{ cm}}$" if ms.c else ""
     l_d = rf"$d = {sides['d']:.1f}\text{{ cm}}$" if ms.d else ""
 
+    stroke_c = _xcolor_expr(st.stroke_color, "black")
+    fill_c = _xcolor_expr(st.fill_color, "white")
     if ms.a or ms.b or ms.c or ms.d:
         code.append(
-            f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, fill opacity={st.fill_opacity}] "
+            f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, fill opacity={st.fill_opacity}] "
             f"(A) -- node[auto] {{{l_a}}} (B) -- node[auto] {{{l_b}}} (C) -- node[auto] {{{l_c}}} (D) -- node[auto] {{{l_d}}} cycle;"
         )
     else:
         code.append(
-            f"  \\draw[{st.line_width}, draw={st.stroke_color}, fill={st.fill_color}, "
+            f"  \\draw[{st.line_width}, draw={stroke_c}, fill={fill_c}, "
             f"fill opacity={st.fill_opacity}] (A) -- (B) -- (C) -- (D) -- cycle;"
         )
 
@@ -455,7 +501,7 @@ def _generate_tikz_quad(cfg: GeometrieConfig, result: dict) -> str:
         code.append(f"  \\coordinate (Hq) at ($(A)!(C)!(B)$);")
         lbl = h.label if h.show_label else ""
         node = f" node[{h.options}] {{{lbl}}}" if lbl else ""
-        code.append(f"  \\draw[{h.style}] (C) -- (Hq){node};")
+        code.append(f"  \\draw[{_normalize_helper_style(h.style)}] (C) -- (Hq){node};")
         if h.show_right_angle:
             code.append(f"  \\pic [draw, angle radius=3mm] {{right angle = C--Hq--B}};")
 

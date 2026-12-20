@@ -465,18 +465,146 @@ export function formatAngleText(
 
 export function mapTikzLineWidth(w: string | undefined): number {
   switch (w) {
+    case 'ultra thin': return 0.6
+    case 'very thin': return 0.9
     case 'thin': return 1.1
+    case 'semithick': return 1.7
     case 'thick': return 2.4
     case 'very thick': return 3.4
+    case 'ultra thick': return 4.4
     default: return 1.7
   }
 }
 
-export function mapHelperStroke(style: string | undefined): { color: string; dasharray?: string } {
-  const s = (style || '').toLowerCase()
-  const colorMatch = /color\s*=\s*([^,\]]+)/i.exec(style || '')
-  const color = resolveTikzColor(colorMatch ? colorMatch[1] : undefined, '#64748b')
-  if (s.includes('dotted')) return { color, dasharray: '2 4' }
-  if (s.includes('dashed')) return { color, dasharray: '6 4' }
-  return { color }
+const KNOWN_LINE_WIDTHS = [
+  'ultra thin',
+  'very thin',
+  'very thick',
+  'ultra thick',
+  'semithick',
+  'thick',
+  'thin',
+]
+
+const KNOWN_LINE_STYLES: Array<{ value: string; dasharray?: string }> = [
+  { value: 'densely dashed', dasharray: '3 2' },
+  { value: 'loosely dashed', dasharray: '7 5' },
+  { value: 'dashdotted', dasharray: '6 2 2 2' },
+  { value: 'dashed', dasharray: '6 4' },
+  { value: 'dotted', dasharray: '2 4' },
+  { value: 'solid', dasharray: undefined },
+]
+
+const KNOWN_TIKZ_COLORS = new Set([
+  'black', 'white', 'red', 'green', 'blue', 'cyan', 'magenta', 'yellow',
+  'gray', 'grey', 'darkgray', 'lightgray', 'brown', 'lime', 'olive',
+  'orange', 'pink', 'purple', 'teal', 'violet',
+])
+
+export interface ParsedHelperStyle {
+  color: string
+  lineWidth: string
+  lineStyle: string
+  extraTokens: string[]
+}
+
+function splitTopLevelCommas(raw: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let current = ''
+  for (const ch of raw) {
+    if (ch === '{') depth++
+    else if (ch === '}') depth = Math.max(0, depth - 1)
+    if (ch === ',' && depth === 0) {
+      const trimmed = current.trim()
+      if (trimmed) parts.push(trimmed)
+      current = ''
+    } else {
+      current += ch
+    }
+  }
+  const tail = current.trim()
+  if (tail) parts.push(tail)
+  return parts
+}
+
+/**
+ * Splits a TikZ helper-line style string (e.g. "dashed, color=#2563eb, thick, opacity=0.8")
+ * into structured controls plus any leftover raw TikZ options.
+ */
+export function parseHelperStyle(raw: string | undefined): ParsedHelperStyle {
+  const parts = splitTopLevelCommas(raw || '')
+
+  let color = ''
+  let lineWidth = 'thin'
+  let lineStyle = 'dashed'
+  let foundStyle = false
+  let foundWidth = false
+  const extraTokens: string[] = []
+
+  for (const part of parts) {
+    const low = part.toLowerCase()
+    const colorOpt = /^(?:color|draw)\s*=\s*(.+)$/i.exec(part)
+    if (colorOpt && !color) {
+      color = colorOpt[1].trim()
+      continue
+    }
+    if (!color && (/^#[0-9a-fA-F]{3,6}$/.test(part) || /^\{?\s*rgb\s*,\s*255/i.test(part))) {
+      color = part
+      continue
+    }
+    if (!color && KNOWN_TIKZ_COLORS.has(low.split('!')[0].trim())) {
+      color = part
+      continue
+    }
+    if (!foundStyle && KNOWN_LINE_STYLES.some(ls => ls.value === low)) {
+      lineStyle = low
+      foundStyle = true
+      continue
+    }
+    if (!foundWidth && KNOWN_LINE_WIDTHS.includes(low)) {
+      lineWidth = low
+      foundWidth = true
+      continue
+    }
+    extraTokens.push(part)
+  }
+
+  return {
+    color: color || 'gray',
+    lineWidth,
+    lineStyle,
+    extraTokens,
+  }
+}
+
+export function buildHelperStyle(parsed: ParsedHelperStyle): string {
+  const tokens: string[] = []
+  if (parsed.lineStyle && parsed.lineStyle !== 'solid') {
+    tokens.push(parsed.lineStyle)
+  } else {
+    tokens.push('solid')
+  }
+  if (parsed.color) {
+    tokens.push(`color=${parsed.color}`)
+  }
+  if (parsed.lineWidth) {
+    tokens.push(parsed.lineWidth)
+  }
+  for (const extra of parsed.extraTokens) {
+    const trimmed = extra.trim()
+    if (trimmed) tokens.push(trimmed)
+  }
+  return tokens.join(', ')
+}
+
+export function mapHelperStroke(style: string | undefined): { color: string; dasharray?: string; strokeWidth: number } {
+  const parsed = parseHelperStyle(style)
+  const color = resolveTikzColor(parsed.color, '#64748b')
+  const matchedStyle = KNOWN_LINE_STYLES.find(ls => ls.value === parsed.lineStyle)
+  return {
+    color,
+    dasharray: matchedStyle?.dasharray,
+    strokeWidth: mapTikzLineWidth(parsed.lineWidth),
+  }
 }
