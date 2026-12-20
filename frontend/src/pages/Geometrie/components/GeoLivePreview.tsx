@@ -80,6 +80,22 @@ function sideLabelPos(p: Pt, q: Pt, offsetPx: number, vp: GeoViewport): Pt {
   return [mx - (dy / len) * offsetPx, my + (dx / len) * offsetPx]
 }
 
+function arcSegmentPath(center: Pt, radius: number, startDeg: number, endDeg: number, vp: GeoViewport): string {
+  const steps = 20
+  const parts: string[] = []
+  for (let i = 0; i <= steps; i++) {
+    const a = ((startDeg + ((endDeg - startDeg) * i) / steps) * Math.PI) / 180
+    const [sx, sy] = vp.toSvg([center[0] + Math.cos(a) * radius, center[1] + Math.sin(a) * radius])
+    parts.push(`${i === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`)
+  }
+  return parts.join(' ')
+}
+
+function raySegment(origin: Pt, angleDeg: number, length: number): [Pt, Pt] {
+  const r = (angleDeg * Math.PI) / 180
+  return [origin, [origin[0] + Math.cos(r) * length, origin[1] + Math.sin(r) * length]]
+}
+
 function HelperSegment({
   line, from, to, vp, showRightAngleAt,
 }: {
@@ -263,8 +279,20 @@ export const GeoLivePreview = ({ cfg, extraOverlay }: GeoLivePreviewProps) => {
             {/* Main polygon */}
             <polygon points={polyPts} fill={fillColor} fillOpacity={st.fill_opacity} stroke={strokeColor} strokeWidth={strokeW} strokeLinejoin="round" />
 
-            {/* Side length labels (triangle & quad) */}
+            {/* Side length & trig labels (triangle & quad) */}
             {(() => {
+              const trig = isTri ? (el.others.trig_labels ?? 'none') : 'none'
+              const roles: Record<'a' | 'b' | 'c' | 'd', string> = trig === 'alpha'
+                ? { a: 'Gegenkathete', b: 'Ankathete', c: 'Hypotenuse', d: '' }
+                : trig === 'beta'
+                  ? { a: 'Ankathete', b: 'Gegenkathete', c: 'Hypotenuse', d: '' }
+                  : { a: '', b: '', c: '', d: '' }
+              const fmtEdge = (key: 'a' | 'b' | 'c' | 'd', len: number, show: boolean) => {
+                const role = roles[key]
+                if (role && show) return `${role} (${key} = ${len.toFixed(1)} cm)`
+                if (role) return role
+                return show ? `${key} = ${len.toFixed(1)} cm` : ''
+              }
               const edges: Array<{ key: 'a' | 'b' | 'c' | 'd'; p: Pt; q: Pt; len: number; show: boolean }> = rD
                 ? [
                     { key: 'a', p: rA, q: rB, len: res.sides.a, show: ms.a },
@@ -277,9 +305,11 @@ export const GeoLivePreview = ({ cfg, extraOverlay }: GeoLivePreviewProps) => {
                     { key: 'b', p: rC, q: rA, len: res.sides.b, show: ms.b },
                     { key: 'c', p: rA, q: rB, len: res.sides.c, show: ms.c },
                   ]
-              return edges.filter(e => e.show).map(e => {
-                const [lx, ly] = sideLabelPos(e.p, e.q, 14, vp)
-                return <text key={`side-${e.key}`} x={lx} y={ly} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={500} fill="#0f172a">{`${e.key} = ${e.len.toFixed(1)} cm`}</text>
+              return edges.map(e => {
+                const txt = fmtEdge(e.key, e.len, e.show)
+                if (!txt) return null
+                const [lx, ly] = sideLabelPos(e.p, e.q, 15, vp)
+                return <text key={`side-${e.key}`} x={lx} y={ly} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={500} fill="#0f172a">{txt}</text>
               })
             })()}
 
@@ -363,6 +393,58 @@ export const GeoLivePreview = ({ cfg, extraOverlay }: GeoLivePreviewProps) => {
             )}
           </>
         )}
+
+        {hideFullBody && (() => {
+          const step = cfg.construction.step
+          const mode = cfg.construction.mode
+          const { A, B, C } = res.coords
+          const angAC = (Math.atan2(C[1] - A[1], C[0] - A[0]) * 180) / Math.PI + rotDeg
+          const angBC = (Math.atan2(C[1] - B[1], C[0] - B[0]) * 180) / Math.PI + rotDeg
+          const sA = vp.toSvg(rA)
+          const sB = vp.toSvg(rB)
+          const sC = vp.toSvg(rC)
+          const rayA = raySegment(rA, res.angles.alpha + rotDeg, res.sides.b + 1)
+          const rayB = raySegment(rB, 180 - res.angles.beta + rotDeg, res.sides.a + 1)
+          const lblA = formatGeoLabel(el.points.labels.A)
+          const lblB = formatGeoLabel(el.points.labels.B)
+          const lblC = formatGeoLabel(el.points.labels.C)
+          const showC = step >= 4 || (mode === 'SWS' && step >= 3)
+          return (
+            <g>
+              {step >= 4 && <polygon points={polyPts} fill={fillColor} fillOpacity={st.fill_opacity} stroke={strokeColor} strokeWidth={strokeW} strokeLinejoin="round" />}
+              {step >= 1 && (
+                <>
+                  <line x1={sA[0]} y1={sA[1]} x2={sB[0]} y2={sB[1]} stroke={strokeColor} strokeWidth={strokeW} />
+                  <circle cx={sA[0]} cy={sA[1]} r={3} fill="#0f172a" />
+                  <text x={sA[0] - 10} y={sA[1] + 12} textAnchor="middle" fontSize={12} fontWeight={600} fill="#0f172a">{lblA}</text>
+                  <circle cx={sB[0]} cy={sB[1]} r={3} fill="#0f172a" />
+                  <text x={sB[0] + 10} y={sB[1] + 12} textAnchor="middle" fontSize={12} fontWeight={600} fill="#0f172a">{lblB}</text>
+                </>
+              )}
+              {mode === 'SSS' && step >= 2 && <path d={arcSegmentPath(rA, res.sides.b, angAC - 20, angAC + 20, vp)} fill="none" stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />}
+              {mode === 'SSS' && step >= 3 && <path d={arcSegmentPath(rB, res.sides.a, angBC - 20, angBC + 20, vp)} fill="none" stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />}
+              {(mode === 'SWS' || mode === 'WSW') && step >= 2 && (
+                <line x1={sA[0]} y1={sA[1]} x2={vp.toSvg(rayA[1])[0]} y2={vp.toSvg(rayA[1])[1]} stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />
+              )}
+              {mode === 'SWS' && step >= 3 && <line x1={sA[0]} y1={sA[1]} x2={sC[0]} y2={sC[1]} stroke={strokeColor} strokeWidth={strokeW} />}
+              {mode === 'WSW' && step >= 3 && (
+                <line x1={sB[0]} y1={sB[1]} x2={vp.toSvg(rayB[1])[0]} y2={vp.toSvg(rayB[1])[1]} stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />
+              )}
+              {mode === 'Right' && step >= 2 && <path d={thalesArcD} fill="none" stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />}
+              {mode === 'Right' && step >= 3 && (cfg.construction.right_mode === 'thales'
+                ? <line x1={sA[0]} y1={sA[1]} x2={vp.toSvg(rayA[1])[0]} y2={vp.toSvg(rayA[1])[1]} stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />
+                : <path d={arcSegmentPath(rB, res.sides.a, angBC - 20, angBC + 20, vp)} fill="none" stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />
+              )}
+              {mode === 'Right' && step >= 4 && <path d={rightAnglePath(rC, rB, rA, 12, vp)} fill="none" stroke={strokeColor} strokeWidth={1.2} />}
+              {showC && (
+                <>
+                  <circle cx={sC[0]} cy={sC[1]} r={3} fill="#0f172a" />
+                  <text x={sC[0]} y={sC[1] - 11} textAnchor="middle" fontSize={12} fontWeight={600} fill="#0f172a">{lblC}</text>
+                </>
+              )}
+            </g>
+          )
+        })()}
 
         {extraOverlay?.({ result: res, vp, rot })}
       </svg>

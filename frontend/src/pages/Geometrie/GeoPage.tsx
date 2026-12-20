@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import useGeneratorHistory from '../../hooks/useGeneratorHistory'
 import { generateGeometrie, compileLatex, extractApiErrorMessage } from '../../api/client'
 import type { CompileResponse, GeoResponse } from '../../api/client'
@@ -19,6 +19,7 @@ import { GeoPreview, type GeoPreviewMode } from './components/GeoPreview'
 import { GeoTabConstruction } from './components/GeoTabConstruction'
 import { GeoTabPointsAngles } from './components/GeoTabPointsAngles'
 import { GeoTabSpecialLines } from './components/GeoTabSpecialLines'
+import { solveGeometry } from './geoPreviewMath'
 
 export default function GeoPage() {
   const [cfg, setCfg, history] = useGeneratorHistory<Config>('ks-geometrie', DEFAULT_CONFIG)
@@ -39,6 +40,13 @@ export default function GeoPage() {
   const [compileResult, setCompileResult] = useState<CompileResponse | null>(null)
   const [isCompiling, setIsCompiling] = useState(false)
   const [showResetConfirm, setShowResetConfirm] = useState(false)
+  const liveOutcome = useMemo(() => solveGeometry(cfg), [cfg])
+  const infoSolved = previewMode === 'live'
+    ? (liveOutcome.ok ? liveOutcome.result : undefined)
+    : (genData?.solved ?? (liveOutcome.ok ? liveOutcome.result : undefined))
+  const infoError = previewMode === 'live'
+    ? (liveOutcome.ok ? undefined : liveOutcome.error)
+    : genData?.error
 
   const handleCompile = async () => {
     setPreviewMode('latex')
@@ -98,8 +106,8 @@ export default function GeoPage() {
 
       <GeoSolvedInfo
         shape={cfg.shape}
-        solved={genData?.solved}
-        solveError={genData?.error}
+        solved={infoSolved}
+        solveError={infoError}
       />
 
       <div className="flex gap-6 flex-1 overflow-hidden pb-4 relative">
