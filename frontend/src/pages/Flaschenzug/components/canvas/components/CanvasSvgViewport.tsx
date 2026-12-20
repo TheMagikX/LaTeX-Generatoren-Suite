@@ -9,6 +9,9 @@ import {
   type CanvasEditorMode,
   type CanvasElementHit,
   computeRopeCanvasPath,
+  getForceOriginWorld,
+  getMassGeometry,
+  resolveSvgColor,
   worldToCanvas,
 } from '../../../utilsFlascheCanvas'
 
@@ -124,6 +127,18 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
         role="img"
         aria-label="Interaktiver Flaschenzug-Editor"
       >
+        <defs>
+          <pattern
+            id="flasche-ceiling-hatch"
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(148,163,184,0.6)" strokeWidth="2" />
+          </pattern>
+        </defs>
+
         <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="transparent" pointerEvents="all" />
         {grid.vertical.map(x => {
           const a = worldToCanvas({ x, y: 0 }, bounds, zoomLevel)
@@ -195,6 +210,66 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
             </g>
           )
         })}
+
+        {/* Boden (Umgebung) */}
+        {cfg.environment?.show_boden && (() => {
+          const left = -cfg.environment.boden_width / 2
+          const right = cfg.environment.boden_width / 2
+          const topLeft = worldToCanvas({ x: left, y: cfg.environment.boden_y }, bounds, zoomLevel)
+          const bottomRight = worldToCanvas({ x: right, y: cfg.environment.boden_y - 0.3 }, bounds, zoomLevel)
+          const width = Math.max(0, bottomRight.x - topLeft.x)
+          const height = Math.max(4, bottomRight.y - topLeft.y)
+          return (
+            <g data-preview-element="boden" pointerEvents="none">
+              <rect
+                x={topLeft.x}
+                y={topLeft.y}
+                width={width}
+                height={height}
+                fill="rgba(100,116,139,0.35)"
+                stroke="rgba(148,163,184,0.8)"
+                strokeWidth={1.5}
+              />
+              <line
+                x1={topLeft.x}
+                y1={topLeft.y}
+                x2={topLeft.x + width}
+                y2={topLeft.y}
+                stroke="rgba(226,232,240,0.85)"
+                strokeWidth={2.5}
+              />
+            </g>
+          )
+        })()}
+
+        {/* Decke (Umgebung) */}
+        {cfg.environment?.show_decke && (() => {
+          const left = -cfg.environment.decke_width / 2
+          const right = cfg.environment.decke_width / 2
+          const topLeft = worldToCanvas({ x: left, y: cfg.environment.decke_y + 0.3 }, bounds, zoomLevel)
+          const bottomRight = worldToCanvas({ x: right, y: cfg.environment.decke_y }, bounds, zoomLevel)
+          const width = Math.max(0, bottomRight.x - topLeft.x)
+          const height = Math.max(4, bottomRight.y - topLeft.y)
+          return (
+            <g data-preview-element="decke" pointerEvents="none">
+              <rect
+                x={topLeft.x}
+                y={topLeft.y}
+                width={width}
+                height={height}
+                fill="url(#flasche-ceiling-hatch)"
+              />
+              <line
+                x1={topLeft.x}
+                y1={topLeft.y + height}
+                x2={topLeft.x + width}
+                y2={topLeft.y + height}
+                stroke="rgba(226,232,240,0.9)"
+                strokeWidth={2.5}
+              />
+            </g>
+          )
+        })()}
 
         {cfg.ropes.map(renderRopePath)}
 
@@ -303,6 +378,66 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
           )
         })}
 
+        {/* Manuelle Halterungen */}
+        {(cfg.manual_mounts ?? []).map(hm => {
+          const p1 = worldToCanvas({ x: hm.x1, y: hm.y1 }, bounds, zoomLevel)
+          const p2 = worldToCanvas({ x: hm.x2, y: hm.y2 }, bounds, zoomLevel)
+          const dx = p2.x - p1.x
+          const dy = p2.y - p1.y
+          const len = Math.hypot(dx, dy) || 1
+          const nx = (-dy / len) * 2.5
+          const ny = (dx / len) * 2.5
+          const isDouble = hm.type === 'Zweiseitig'
+
+          return (
+            <g key={`manual-mount-${hm.id}`} data-editor-element="true" data-preview-element="manual-mount" className="cursor-pointer">
+              <line
+                x1={p1.x}
+                y1={p1.y}
+                x2={p2.x}
+                y2={p2.y}
+                stroke="transparent"
+                strokeWidth={12}
+                pointerEvents="stroke"
+              />
+              {isDouble ? (
+                <>
+                  <line
+                    x1={p1.x + nx}
+                    y1={p1.y + ny}
+                    x2={p2.x + nx}
+                    y2={p2.y + ny}
+                    stroke="rgb(251,191,36)"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={p1.x - nx}
+                    y1={p1.y - ny}
+                    x2={p2.x - nx}
+                    y2={p2.y - ny}
+                    stroke="rgb(251,191,36)"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                  />
+                </>
+              ) : (
+                <line
+                  x1={p1.x}
+                  y1={p1.y}
+                  x2={p2.x}
+                  y2={p2.y}
+                  stroke="rgb(251,191,36)"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                />
+              )}
+              <circle cx={p1.x} cy={p1.y} r={3} fill="rgb(251,191,36)" />
+              <circle cx={p2.x} cy={p2.y} r={3} fill="rgb(251,191,36)" />
+            </g>
+          )
+        })}
+
         {/* Halterungen im Vordergrund */}
         {cfg.pulleys
           .filter(p => p.mount !== 'Keine')
@@ -334,29 +469,31 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
 
         {/* Massestücke */}
         {cfg.masses?.map(m => {
-          const pulley = cfg.pulleys.find(p => p.name === m.ref)
-          const anchor = !pulley ? cfg.anchors.find(a => a.name === m.ref) : undefined
-          const elem = pulley || anchor
-          if (!elem) return null
-
-          let sx = elem.x
-          const sy = elem.y
-          if (pulley) {
-            if (m.relation === 'Links') sx -= pulley.radius
-            else if (m.relation === 'Rechts') sx += pulley.radius
-          }
-          const massWorldY = sy - (m.length || 1.0)
-          const startPt = worldToCanvas({ x: sx, y: sy }, bounds, zoomLevel)
-          const massPt = worldToCanvas({ x: sx, y: massWorldY }, bounds, zoomLevel)
-
-          const massW = Math.max(20, (m.width || 0.8) * canvasScale)
-          const massH = Math.max(16, (m.height || 0.6) * canvasScale)
+          const geom = getMassGeometry(cfg, m, bounds, zoomLevel)
+          if (!geom) return null
+          const { startCanvas, massPt, massW, massH } = geom
+          const hit: CanvasElementHit = { kind: 'mass', id: m.id, name: m.name || m.label || 'Masse' }
 
           return (
-            <g key={`mass-${m.id}`} pointerEvents="none">
+            <g
+              key={`mass-${m.id}`}
+              data-editor-element="true"
+              data-preview-element="mass"
+              pointerEvents="all"
+              onPointerDown={event => handleElementPointerDown(event, hit)}
+              className="cursor-pointer group"
+            >
               <line
-                x1={startPt.x}
-                y1={startPt.y}
+                x1={startCanvas.x}
+                y1={startCanvas.y}
+                x2={massPt.x}
+                y2={massPt.y}
+                stroke="transparent"
+                strokeWidth={10}
+              />
+              <line
+                x1={startCanvas.x}
+                y1={startCanvas.y}
                 x2={massPt.x}
                 y2={massPt.y}
                 stroke="rgb(245,158,11)"
@@ -373,16 +510,78 @@ export const CanvasSvgViewport = forwardRef<SVGSVGElement, CanvasSvgViewportProp
                 fill="rgba(30,41,59,0.98)"
                 stroke="rgb(100,0,0)"
                 strokeWidth={2}
+                className="group-hover:stroke-amber-400 transition-colors"
               />
               <text
                 x={massPt.x}
                 y={massPt.y + massH / 2}
                 textAnchor="middle"
                 dominantBaseline="central"
-                className="fill-slate-200 text-[11px] font-mono select-none"
+                className="fill-slate-200 text-[11px] font-mono select-none pointer-events-none"
               >
                 {m.label ? m.label.replace(/[$\\]/g, '') : (m.name || 'm')}
               </text>
+            </g>
+          )
+        })}
+
+        {/* Kraftpfeile */}
+        {(cfg.forces ?? []).map(f => {
+          const originWorld = getForceOriginWorld(cfg, f)
+          if (!originWorld) return null
+          const rad = (f.angle * Math.PI) / 180
+          const endWorld = {
+            x: originWorld.x + Math.cos(rad) * f.magnitude,
+            y: originWorld.y + Math.sin(rad) * f.magnitude,
+          }
+          const start = worldToCanvas(originWorld, bounds, zoomLevel)
+          const end = worldToCanvas(endWorld, bounds, zoomLevel)
+          const dx = end.x - start.x
+          const dy = end.y - start.y
+          const len = Math.hypot(dx, dy)
+          if (len < 1) return null
+
+          const ux = dx / len
+          const uy = dy / len
+          const headLen = Math.min(12, Math.max(7, len * 0.35))
+          const headHalfW = headLen * 0.42
+          const baseX = end.x - ux * headLen
+          const baseY = end.y - uy * headLen
+          const pLeftX = baseX - uy * headHalfW
+          const pLeftY = baseY + ux * headHalfW
+          const pRightX = baseX + uy * headHalfW
+          const pRightY = baseY - ux * headHalfW
+          const arrowColor = resolveSvgColor(f.color, '#ef4444')
+          const labelX = start.x + dx * 1.15
+          const labelY = start.y + dy * 1.15
+
+          return (
+            <g key={`force-${f.id}`} data-preview-element="force" pointerEvents="none">
+              <line
+                x1={start.x}
+                y1={start.y}
+                x2={baseX}
+                y2={baseY}
+                stroke={arrowColor}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
+              <polygon
+                points={`${end.x},${end.y} ${pLeftX},${pLeftY} ${pRightX},${pRightY}`}
+                fill={arrowColor}
+              />
+              {f.label && (
+                <text
+                  x={labelX}
+                  y={labelY}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill={arrowColor}
+                  className="text-[11px] font-semibold select-none"
+                >
+                  {f.label.replace(/[$\\]/g, '')}
+                </text>
+              )}
             </g>
           )
         })}

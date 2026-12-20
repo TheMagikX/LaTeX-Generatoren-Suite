@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { AnchorConfig, FlaschenzugConfig, PulleyConfig, RopeConfig } from './typesFlasche'
+import type { AnchorConfig, FlaschenzugConfig, ForceConfig, MassConfig, PulleyConfig, RopeConfig } from './typesFlasche'
 import { genId, getNextName } from './utilsFlasche'
 
 export type CanvasEditorMode = 'move' | 'pulley' | 'anchor' | 'rope'
-export type CanvasElementKind = 'pulley' | 'anchor'
+export type CanvasElementKind = 'pulley' | 'anchor' | 'mass'
 
 export interface CanvasPoint {
   x: number
@@ -44,15 +44,25 @@ export const getCanvasBounds = (
   const xs = [
     ...cfg.pulleys.map(p => p.x),
     ...cfg.anchors.map(a => a.x),
+    ...(cfg.manual_mounts ?? []).flatMap(hm => [hm.x1, hm.x2]),
     -4,
     4,
   ]
   const ys = [
     ...cfg.pulleys.map(p => p.y),
     ...cfg.anchors.map(a => a.y),
+    ...(cfg.manual_mounts ?? []).flatMap(hm => [hm.y1, hm.y2]),
     -2,
     5,
   ]
+
+  // Decke/Boden nur in Y berücksichtigen, damit breite Decken/Böden nicht unnötig herauszoomen
+  if (cfg.environment?.show_boden) {
+    ys.push(cfg.environment.boden_y - 0.5)
+  }
+  if (cfg.environment?.show_decke) {
+    ys.push(cfg.environment.decke_y + 0.5)
+  }
 
   const baseMinX = Math.min(-4, Math.floor(Math.min(...xs) - 1))
   const baseMaxX = Math.max(4, Math.ceil(Math.max(...xs) + 1))
@@ -133,6 +143,112 @@ export const createAnchorAt = (cfg: FlaschenzugConfig, point: CanvasPoint): Anch
   size: 2.0,
 })
 
+export interface MassCanvasGeometry {
+  startWorld: CanvasPoint
+  massWorldY: number
+  startCanvas: CanvasPoint
+  massPt: CanvasPoint
+  massW: number
+  massH: number
+}
+
+export const getMassGeometry = (
+  cfg: FlaschenzugConfig,
+  mass: MassConfig,
+  bounds: CanvasBounds,
+  zoomLevel = 1.0,
+): MassCanvasGeometry | null => {
+  const pulley = cfg.pulleys.find(p => p.name === mass.ref)
+  const anchor = !pulley ? cfg.anchors.find(a => a.name === mass.ref) : undefined
+  const elem = pulley || anchor
+  if (!elem) return null
+
+  let sx = elem.x
+  const sy = elem.y
+  if (pulley) {
+    if (mass.relation === 'Links') sx -= pulley.radius
+    else if (mass.relation === 'Rechts') sx += pulley.radius
+  }
+  const massWorldY = sy - (mass.length || 1.0)
+  const scale = getCanvasScale(bounds, zoomLevel)
+  const startWorld = { x: sx, y: sy }
+  const startCanvas = worldToCanvas(startWorld, bounds, zoomLevel)
+  const massPt = worldToCanvas({ x: sx, y: massWorldY }, bounds, zoomLevel)
+  const massW = Math.max(20, (mass.width || 0.8) * scale)
+  const massH = Math.max(16, (mass.height || 0.6) * scale)
+
+  return { startWorld, massWorldY, startCanvas, massPt, massW, massH }
+}
+
+export const getForceOriginWorld = (
+  cfg: FlaschenzugConfig,
+  force: ForceConfig,
+): CanvasPoint | null => {
+  if (force.ref_type === 'pulley' || force.ref_type === 'anchor') {
+    const pulley = cfg.pulleys.find(p => p.name === force.ref_name)
+    if (pulley) return { x: pulley.x, y: pulley.y }
+    const anchor = cfg.anchors.find(a => a.name === force.ref_name)
+    if (anchor) return { x: anchor.x, y: anchor.y }
+    return null
+  }
+
+  if (force.ref_type === 'mass') {
+    const mass = cfg.masses.find(m => m.name === force.ref_name)
+    if (!mass) return null
+    const pulley = cfg.pulleys.find(p => p.name === mass.ref)
+    const anchor = !pulley ? cfg.anchors.find(a => a.name === mass.ref) : undefined
+    const elem = pulley || anchor
+    if (!elem) return null
+
+    let startX = elem.x
+    if (pulley) {
+      if (mass.relation === 'Links') startX -= pulley.radius
+      else if (mass.relation === 'Rechts') startX += pulley.radius
+    }
+    const h = mass.height || 0.6
+    return { x: startX, y: elem.y - mass.length - h / 2 }
+  }
+
+  return null
+}
+
+const XCOLOR_MAP: Record<string, string> = {
+  black: '#e2e8f0',
+  white: '#ffffff',
+  red: '#ef4444',
+  green: '#22c55e',
+  blue: '#3b82f6',
+  cyan: '#06b6d4',
+  magenta: '#d946ef',
+  yellow: '#eab308',
+  gray: '#94a3b8',
+  darkgray: '#64748b',
+  lightgray: '#cbd5e1',
+  orange: '#f97316',
+  purple: '#a855f7',
+  violet: '#8b5cf6',
+  teal: '#14b8a6',
+  brown: '#a16207',
+  olive: '#84cc16',
+  lime: '#a3e635',
+  pink: '#ec4899',
+}
+
+export const resolveSvgColor = (color: string | undefined, fallback = '#ef4444'): string => {
+  if (!color || typeof color !== 'string') return fallback
+  const trimmed = color.trim()
+  if (!trimmed) return fallback
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed) || /^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    return trimmed
+  }
+  if (trimmed.toLowerCase().startsWith('hexcol=')) {
+    const hex = trimmed.slice(7).trim().replace(/^#/, '')
+    if (/^[0-9a-fA-F]{6}$/.test(hex)) return `#${hex}`
+  }
+  const baseName = trimmed.split('!')[0].trim().toLowerCase()
+  return XCOLOR_MAP[baseName] ?? fallback
+}
+
 export const findCanvasElementHit = (
   cfg: FlaschenzugConfig,
   canvasPoint: CanvasPoint,
@@ -150,6 +266,20 @@ export const findCanvasElementHit = (
     const center = worldToCanvas(anchor, bounds, zoomLevel)
     if (Math.hypot(canvasPoint.x - center.x, canvasPoint.y - center.y) <= 20) {
       return { kind: 'anchor', id: anchor.id, name: anchor.name }
+    }
+  }
+
+  for (const mass of [...(cfg.masses ?? [])].reverse()) {
+    const geom = getMassGeometry(cfg, mass, bounds, zoomLevel)
+    if (!geom) continue
+    const halfW = geom.massW / 2
+    if (
+      canvasPoint.x >= geom.massPt.x - halfW - 4 &&
+      canvasPoint.x <= geom.massPt.x + halfW + 4 &&
+      canvasPoint.y >= geom.massPt.y - 4 &&
+      canvasPoint.y <= geom.massPt.y + geom.massH + 4
+    ) {
+      return { kind: 'mass', id: mass.id, name: mass.name || mass.label || 'Masse' }
     }
   }
 

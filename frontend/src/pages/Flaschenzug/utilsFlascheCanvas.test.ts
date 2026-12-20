@@ -3,7 +3,14 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONFIG } from './constantsFlasche'
 import type { FlaschenzugConfig } from './typesFlasche'
-import { computeRopeCanvasPath, getCanvasBounds } from './utilsFlascheCanvas'
+import {
+  computeRopeCanvasPath,
+  findCanvasElementHit,
+  getCanvasBounds,
+  getForceOriginWorld,
+  getMassGeometry,
+  resolveSvgColor,
+} from './utilsFlascheCanvas'
 
 const createBaseConfig = (): FlaschenzugConfig => ({
   ...DEFAULT_CONFIG,
@@ -85,5 +92,86 @@ describe('computeRopeCanvasPath segmentIndex', () => {
 
     expect(arcs.map(a => a.segmentIndex)).toEqual([2, 3])
     expect(lines.map(l => l.segmentIndex)).toEqual([0, 2])
+  })
+})
+
+describe('getCanvasBounds environment & manual mounts', () => {
+  it('berücksichtigt sichtbare Decke/Boden nur in Y und manuelle Halterungen in X/Y', () => {
+    const cfg = createBaseConfig()
+    cfg.environment = {
+      show_boden: true,
+      boden_y: -5,
+      boden_width: 40,
+      show_decke: true,
+      decke_y: 8,
+      decke_width: 40,
+    }
+    cfg.manual_mounts = [{ id: 'hm1', x1: -7, y1: 1, x2: 6, y2: 2, type: 'Einseitig' }]
+
+    const bounds = getCanvasBounds(cfg)
+    expect(bounds.minY).toBeLessThanOrEqual(-6)
+    expect(bounds.maxY).toBeGreaterThanOrEqual(9)
+    // X orientiert sich an den manuellen Halterungen, nicht an boden_width=40
+    expect(bounds.minX).toBe(-8)
+    expect(bounds.maxX).toBe(7)
+  })
+
+  it('ignoriert unsichtbare Decke/Boden bei der Bounds-Berechnung', () => {
+    const cfg = createBaseConfig()
+    cfg.environment = {
+      show_boden: false,
+      boden_y: -20,
+      boden_width: 40,
+      show_decke: false,
+      decke_y: 20,
+      decke_width: 40,
+    }
+    const bounds = getCanvasBounds(cfg)
+    expect(bounds.minY).toBe(-3)
+    expect(bounds.maxY).toBe(6)
+  })
+})
+
+describe('mass hit-testing, force origin & color mapping', () => {
+  it('trifft ein Massestück per Hit-Test und verfehlt außerhalb des Rechtecks', () => {
+    const cfg = createBaseConfig()
+    cfg.masses = [
+      { id: 'm1', ref: 'R1', name: 'M1', length: 1, width: 0.8, height: 0.6, label: 'm', relation: 'Links' },
+    ]
+    const bounds = getCanvasBounds(cfg)
+    const geom = getMassGeometry(cfg, cfg.masses[0], bounds, 1)
+    expect(geom).not.toBeNull()
+
+    const inside = { x: geom!.massPt.x, y: geom!.massPt.y + geom!.massH / 2 }
+    const hit = findCanvasElementHit(cfg, inside, bounds, 1)
+    expect(hit).toEqual({ kind: 'mass', id: 'm1', name: 'M1' })
+
+    const outside = { x: geom!.massPt.x + geom!.massW + 40, y: geom!.massPt.y + geom!.massH / 2 }
+    expect(findCanvasElementHit(cfg, outside, bounds, 1)).toBeNull()
+  })
+
+  it('berechnet Kraft-Ursprung für Rolle, Anker und Masse (inkl. Relation)', () => {
+    const cfg = createBaseConfig()
+    cfg.masses = [
+      { id: 'm1', ref: 'R1', name: 'M1', length: 1, width: 0.8, height: 0.6, label: 'm', relation: 'Rechts' },
+    ]
+
+    expect(
+      getForceOriginWorld(cfg, { id: 'f1', ref_type: 'pulley', ref_name: 'R1', magnitude: 1, angle: 0, label: '', color: 'red' }),
+    ).toEqual({ x: 0, y: 2 })
+    expect(
+      getForceOriginWorld(cfg, { id: 'f2', ref_type: 'anchor', ref_name: 'A1', magnitude: 1, angle: 0, label: '', color: 'blue' }),
+    ).toEqual({ x: -1, y: 4 })
+    expect(
+      getForceOriginWorld(cfg, { id: 'f3', ref_type: 'mass', ref_name: 'M1', magnitude: 1, angle: -90, label: 'FG', color: 'red' }),
+    ).toEqual({ x: 0.5, y: 0.7 })
+  })
+
+  it('löst Hex-, hexcol- und xcolor-Farben sicher für SVG auf', () => {
+    expect(resolveSvgColor('#123456')).toBe('#123456')
+    expect(resolveSvgColor('hexcol=abcdef')).toBe('#abcdef')
+    expect(resolveSvgColor('blue')).toBe('#3b82f6')
+    expect(resolveSvgColor('red!60!black')).toBe('#ef4444')
+    expect(resolveSvgColor('unknown-color', '#111111')).toBe('#111111')
   })
 })

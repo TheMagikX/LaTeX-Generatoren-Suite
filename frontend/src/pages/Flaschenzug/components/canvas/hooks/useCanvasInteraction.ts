@@ -93,6 +93,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     canvasToWorld(getCanvasPoint(event), bounds, zoomLevel)
 
   const appendRopePoint = (hit: CanvasElementHit) => {
+    if (hit.kind !== 'pulley' && hit.kind !== 'anchor') return
     setCfg(c => {
       const existingRopeId = c.ropes.some(r => r.id === selectedRopeId)
         ? selectedRopeId
@@ -174,7 +175,7 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     const hit = findCanvasElementHit(cfg, canvasPoint, bounds, zoomLevel)
 
     if (mode === 'move') {
-      if (hit) {
+      if (hit && (hit.kind === 'pulley' || hit.kind === 'anchor')) {
         setDragging(hit)
         event.currentTarget.setPointerCapture(event.pointerId)
       } else {
@@ -218,8 +219,10 @@ export function useCanvasInteraction({ cfg, setCfg, svgRef }: CanvasInteractionO
     setContextMenu(null)
 
     if (mode === 'move') {
-      setDragging(hit)
-      event.currentTarget.setPointerCapture(event.pointerId)
+      if (hit.kind === 'pulley' || hit.kind === 'anchor') {
+        setDragging(hit)
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }
       return
     }
 
