@@ -15,7 +15,7 @@ import type { Config } from './typesGeo'
 import { DEFAULT_CONFIG } from './constantsGeo'
 import { GeoHeader } from './components/GeoHeader'
 import { GeoSolvedInfo } from './components/GeoSolvedInfo'
-import { GeoPreview } from './components/GeoPreview'
+import { GeoPreview, type GeoPreviewMode } from './components/GeoPreview'
 import { GeoTabConstruction } from './components/GeoTabConstruction'
 import { GeoTabPointsAngles } from './components/GeoTabPointsAngles'
 import { GeoTabSpecialLines } from './components/GeoTabSpecialLines'
@@ -23,6 +23,7 @@ import { GeoTabSpecialLines } from './components/GeoTabSpecialLines'
 export default function GeoPage() {
   const [cfg, setCfg, history] = useGeneratorHistory<Config>('ks-geometrie', DEFAULT_CONFIG)
   const [dpi, setDpi] = useState(600)
+  const [previewMode, setPreviewMode] = useState<GeoPreviewMode>('live')
 
   // Typed setters
   const updC = (patch: Partial<Config['construction']>) =>
@@ -40,6 +41,7 @@ export default function GeoPage() {
   const [showResetConfirm, setShowResetConfirm] = useState(false)
 
   const handleCompile = async () => {
+    setPreviewMode('latex')
     setIsCompiling(true)
     try {
       const gen = await generateGeometrie(cfg)
@@ -271,6 +273,9 @@ export default function GeoPage() {
         </div>
 
         <GeoPreview
+          cfg={cfg}
+          previewMode={previewMode}
+          setPreviewMode={setPreviewMode}
           latexCode={genData?.latex}
           isCompiling={isCompiling}
           compileResult={compileResult}
