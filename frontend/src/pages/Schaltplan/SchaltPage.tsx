@@ -24,15 +24,25 @@ export default function SchaltPage() {
 
   const [latexCode, setLatexCode] = useState<string | null>(null)
   const [compileData, setCompileData] = useState<{ ok: boolean; png_base64?: string; pdf_base64?: string; svg_base64?: string; log?: string } | null>(null)
+  const [lastCompiledConfigJson, setLastCompiledConfigJson] = useState<string | null>(null)
   const [isCompiling, setIsCompiling] = useState(false)
+
+  const isOutdated =
+    compileData?.ok === true &&
+    lastCompiledConfigJson !== null &&
+    lastCompiledConfigJson !== JSON.stringify(config)
 
   const handleCompile = async () => {
     setIsCompiling(true)
+    const configSnapshot = JSON.stringify(config)
     try {
       const gen = await generateSchaltplan(config)
       setLatexCode(gen.latex)
       const result = await compileLatex(gen.latex, dpi)
       setCompileData(result)
+      if (result.ok) {
+        setLastCompiledConfigJson(configSnapshot)
+      }
     } catch (err: unknown) {
       const msg = extractApiErrorMessage(err, 'Fehler bei der Code-Generierung')
       setCompileData({ ok: false, log: msg })
@@ -52,7 +62,7 @@ export default function SchaltPage() {
       />
 
       <div className="flex-1 flex gap-6 overflow-hidden pb-4">
-        <div className="w-[750px] flex flex-col gap-4 overflow-hidden">
+        <div className="flex-[1.15] min-w-[540px] max-w-[880px] flex flex-col gap-4 overflow-hidden">
           <Card className="flex-1 flex flex-col overflow-hidden">
             <Tabs
               activeTab={activeTab}
@@ -97,6 +107,7 @@ export default function SchaltPage() {
           config={config}
           setConfig={setConfig}
           isCompiling={isCompiling}
+          isOutdated={isOutdated}
           compileData={compileData}
           latexCode={latexCode}
           dpi={dpi}

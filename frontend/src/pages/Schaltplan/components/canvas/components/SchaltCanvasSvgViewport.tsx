@@ -80,7 +80,7 @@ export const SchaltCanvasSvgViewport: React.FC<SchaltCanvasSvgViewportProps> = (
   return (
     <svg
       viewBox={`0 0 ${SCHALT_CANVAS_WIDTH} ${SCHALT_CANVAS_HEIGHT}`}
-      className={`h-[420px] w-full touch-none select-none rounded-xl border border-line bg-canvas shadow-inner ${cursorClass}`}
+      className={`min-h-[380px] h-[clamp(380px,48vh,560px)] w-full touch-none select-none rounded-xl border border-line bg-canvas shadow-inner ${cursorClass}`}
       onPointerDown={onCanvasPointerDown}
       onPointerMove={onCanvasPointerMove}
       onPointerUp={onCanvasPointerUp}

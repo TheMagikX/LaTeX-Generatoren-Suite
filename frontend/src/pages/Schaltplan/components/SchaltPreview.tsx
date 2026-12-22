@@ -10,6 +10,7 @@ interface SchaltPreviewProps {
   config: SchaltplanConfig
   setConfig: React.Dispatch<React.SetStateAction<SchaltplanConfig>>
   isCompiling: boolean
+  isOutdated?: boolean
   compileData: { ok: boolean; png_base64?: string; pdf_base64?: string; svg_base64?: string; log?: string } | null
   latexCode: string | null
   dpi: number
@@ -20,6 +21,7 @@ export const SchaltPreview: React.FC<SchaltPreviewProps> = ({
   config,
   setConfig,
   isCompiling,
+  isOutdated = false,
   compileData,
   latexCode,
   dpi,
@@ -47,10 +49,20 @@ export const SchaltPreview: React.FC<SchaltPreviewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col gap-4 min-w-0 relative">
-      <div className="flex items-center justify-between px-1">
-        <h2 className="text-sm font-bold text-muted uppercase tracking-widest flex items-center gap-2">
-          <Play size={14} className="text-primary" /> Vorschau
-        </h2>
+      <div className="flex items-center justify-between px-1 gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-bold text-muted uppercase tracking-widest flex items-center gap-2">
+            <Play size={14} className="text-primary" /> Vorschau
+          </h2>
+          {isOutdated && (
+            <span
+              className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-400"
+              role="status"
+            >
+              Vorschau veraltet – neu kompilieren
+            </span>
+          )}
+        </div>
         <div className="flex gap-2">
           <button
             onClick={() => setConfig(p => ({ ...p, show_nodes: !p.show_nodes }))}
