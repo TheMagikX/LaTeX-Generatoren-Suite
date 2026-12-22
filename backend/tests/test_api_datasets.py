@@ -80,3 +80,50 @@ def test_delete_dataset():
     list_res = client.get("/api/datasets")
     assert list_res.status_code == 200
     assert list_res.json() == []
+
+
+def test_get_datasets_internal_error(monkeypatch):
+    monkeypatch.setattr("api.datasets.list_csv_datasets", lambda: (_ for _ in ()).throw(RuntimeError("io error")))
+    res = client.get("/api/datasets")
+    assert res.status_code == 500
+
+
+def test_upload_oversized_dataset():
+    from core.csv_sanitizer import MAX_CSV_SIZE_BYTES
+
+    huge = b"a" * (MAX_CSV_SIZE_BYTES + 1)
+    res = client.post(
+        "/api/datasets/upload",
+        files={"file": ("huge.csv", huge, "text/csv")},
+    )
+    assert res.status_code == 400
+    assert "zu groß" in res.json()["detail"]
+
+
+def test_upload_unexpected_error(monkeypatch):
+    def _boom(_name, _content):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr("api.datasets.save_csv_dataset", _boom)
+    res = client.post(
+        "/api/datasets/upload",
+        files={"file": ("ok.csv", b"x,y\n1,2\n", "text/csv")},
+    )
+    assert res.status_code == 500
+
+
+def test_delete_dataset_not_found():
+    res = client.delete("/api/datasets/does_not_exist.csv")
+    assert res.status_code == 404
+
+
+def test_delete_dataset_invalid_filename():
+    res = client.delete("/api/datasets/evil.tex")
+    assert res.status_code == 400
+
+
+def test_delete_dataset_outside_dir(monkeypatch):
+    monkeypatch.setattr(config, "is_within_datasets_dir", lambda _p: False)
+    res = client.delete("/api/datasets/escape.csv")
+    assert res.status_code == 400
+

@@ -108,3 +108,55 @@ def test_browse_latex_endpoint():
         assert "available" in data
         assert "path" in data
         assert data["path"] == "user_data/custom_latex/commands.tex"
+
+
+def test_upload_latex_file_sty_rejects_tex_extension():
+    response = client.post(
+        "/api/settings/latex/upload",
+        files={"file": ("wrong.tex", io.BytesIO(b"% tex"), "text/plain")},
+        data={"category": "sty"},
+    )
+    assert response.status_code == 400
+    assert ".sty-Dateien" in response.json()["detail"]
+
+
+def test_upload_latex_file_rejects_invalid_utf8():
+    response = client.post(
+        "/api/settings/latex/upload",
+        files={"file": ("bad_encoding.tex", io.BytesIO(b"\xff\xfe\x00\x01"), "text/plain")},
+        data={"category": "commands"},
+    )
+    assert response.status_code == 400
+    assert "UTF-8" in response.json()["detail"]
+
+
+def test_browse_latex_unavailable_outside_windows():
+    with patch("sys.platform", "linux"):
+        response = client.post("/api/settings/latex/browse", json={})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["available"] is False
+    assert data["path"] is None
+
+
+def test_browse_latex_cancelled_dialog():
+    with (
+        patch("sys.platform", "win32"),
+        patch.dict("os.environ", {"IS_DOCKER": ""}, clear=False),
+        patch("api.settings._open_native_dialog", return_value=None),
+    ):
+        response = client.post("/api/settings/latex/browse", json={})
+    assert response.status_code == 200
+    assert response.json() == {"path": None, "available": True}
+
+
+def test_browse_latex_rejects_non_tex_extension():
+    with (
+        patch("sys.platform", "win32"),
+        patch.dict("os.environ", {"IS_DOCKER": ""}, clear=False),
+        patch("api.settings._open_native_dialog", return_value="C:/fakepath/notes.txt"),
+    ):
+        response = client.post("/api/settings/latex/browse", json={})
+    assert response.status_code == 400
+    assert ".tex- oder .sty-Dateien" in response.json()["detail"]
+
