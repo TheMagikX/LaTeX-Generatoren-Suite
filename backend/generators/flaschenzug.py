@@ -17,6 +17,90 @@ from core.latex_document import (
 from core.math_utils import normalize_hex6
 
 
+FLASCHENZUG_FALLBACK_TIKZ_DEFS = r"""
+\tikzstyle{boden}=[preaction={fill,top color=black!10,bottom color=black!5,shading angle=20},
+fill,pattern=north east lines,draw,minimum width=0.3,minimum height=0.6]
+\tikzstyle{rolle}=[left color=gray!80, right color=gray!60, middle color=gray!15]
+\tikzstyle{masse}=[line width=0.6,red!30!black,fill=red!40!black!10,rounded corners=1,
+top color=red!40!black!20,bottom color=red!40!black!10,shading angle=20]
+\tikzstyle{halterung}=[blue!20!black,fill,top color=blue!20!black!70,bottom color=blue!20!black!40,shading angle=10]
+\tikzstyle{seil}=[black,line width=2pt,cap=round]
+
+\def\pulleySmallRadius{0.05}
+\tikzset{
+	pics/Rolle/.style={
+		code={
+			\draw[rolle,line width=0.6] (0,0) circle (#1);
+			\draw[rolle,thick] (0,0) circle (\pulleySmallRadius);
+	}},
+	pics/HalterungEinseitig/.style args={#1:#2}{
+		code={
+			\draw[halterung] (0,0)++(#1-90:0.9*\pulleySmallRadius) arc (#1-90:#1-270:0.9*\pulleySmallRadius) --++ (#1:#2) --++ (#1-90:1.8*\pulleySmallRadius) -- cycle;
+	}},
+	pics/HalterungZweiseitig/.style args={#1:#2}{
+		code={
+			\draw[halterung] (0,0)++(#1-90:0.9*\pulleySmallRadius) arc (#1-90:#1-270:0.9*\pulleySmallRadius) --++ (#1:#2) arc (#1+90:#1-90:0.9*\pulleySmallRadius) -- cycle;
+	}},
+}
+
+\pgfkeys{/tikz/.cd,
+	rope width/.store in=\RopeWidth,
+	rope width=5pt,
+	rope step/.store in=\RopeStep,
+	rope step=2mm,
+}
+
+\pgfdeclaredecoration{rope}{initial}
+{%
+	\state{initial}[width=\RopeStep,next state=cont] {
+		\pgfmoveto{\pgfpoint{0pt}{-\RopeWidth/2}}
+		\pgfpathcurveto
+		{\pgfpoint{5*\RopeStep/6}{0.25*\RopeWidth}}
+		{\pgfpoint{7*\RopeStep/6}{0.45*\RopeWidth}}
+		{\pgfpoint{1.5*\RopeStep}{\RopeWidth/2}}
+		\pgfpathcurveto
+		{\pgfpoint{10*\RopeStep/6}{0.55*\RopeWidth}}
+		{\pgfpoint{11*\RopeStep/6}{0.6*\RopeWidth}}
+		{\pgfpoint{13.5*\RopeStep/6}{\RopeWidth/2}}
+		\pgfcoordinate{lastup}{\pgfpoint{-1.5*\RopeStep/6}{-\RopeWidth/2}}
+	}
+	\state{cont}[width=\RopeStep]{
+		\pgfmoveto{\pgfpointanchor{lastup}{center}}
+		\pgfpathcurveto
+		{\pgfpoint{-5*\RopeStep/6}{-0.6*\RopeWidth}}
+		{\pgfpoint{-4*\RopeStep/6}{-0.55*\RopeWidth}}
+		{\pgfpoint{-3*\RopeStep/6}{-0.55*\RopeWidth}}
+		\pgfpathcurveto
+		{\pgfpoint{-\RopeStep/6}{-0.45*\RopeWidth}}
+		{\pgfpoint{\RopeStep/6}{-0.25*\RopeWidth}}
+		{\pgfpoint{3*\RopeStep/6}{0pt}}
+		\pgfpathcurveto
+		{\pgfpoint{5*\RopeStep/6}{0.25*\RopeWidth}}
+		{\pgfpoint{7*\RopeStep/6}{0.45*\RopeWidth}}
+		{\pgfpoint{9*\RopeStep/6}{\RopeWidth/2}}
+		\pgfpathcurveto
+		{\pgfpoint{10*\RopeStep/6}{0.55*\RopeWidth}}
+		{\pgfpoint{11*\RopeStep/6}{0.6*\RopeWidth}}
+		{\pgfpoint{13.5*\RopeStep/6}{\RopeWidth/2}}
+		\pgfcoordinate{lastup}{\pgfpoint{-1.5*\RopeStep/6}{-\RopeWidth/2}}
+	}
+	\state{final}[width=5pt]
+	{
+		\pgfmoveto{\pgfpointanchor{lastup}{center}}
+		\pgfpathcurveto
+		{\pgfpoint{-5*\RopeStep/6}{-0.6*\RopeWidth}}
+		{\pgfpoint{-4*\RopeStep/6}{-0.55*\RopeWidth}}
+		{\pgfpoint{-0.5*\RopeStep}{-0.55*\RopeWidth}}
+		\pgfpathcurveto
+		{\pgfpoint{-\RopeStep/6}{-0.45*\RopeWidth}}
+		{\pgfpoint{\RopeStep/6}{-0.25*\RopeWidth}}
+		{\pgfpoint{0.5*\RopeStep}{0pt}}
+		\pgfmoveto{\pgfpointdecoratedpathlast}
+	}
+}
+"""
+
+
 def _safe_flaschenzug_color(color: str, default: str = "black") -> str:
     """Validates a color string for use in TikZ/xcolor options."""
     if not color or not isinstance(color, str):
@@ -457,15 +541,21 @@ def generate_flaschenzug_latex(cfg: FlaschenzugConfig) -> str:
     \usepackage{siunitx}
     \sisetup{locale=DE}"""
 
+    # Fallback-TikZ-Definitionen, falls keine TikZ.tex vorhanden/eingebunden ist
+    commands_part = shared_commands_input(getattr(cfg, "command_laden", True))
+    tikz_part = shared_tikz_input(getattr(cfg, "use_tikz", True))
+    if not tikz_part and "tikz.tex" not in commands_part.lower():
+        tikz_part = FLASCHENZUG_FALLBACK_TIKZ_DEFS
+
     return render_latex_document(
         LatexDocumentSpec(
             body=code,
             class_options=("border=2pt",),
             preamble_parts=(
                 shared_package_input(getattr(cfg, "pakete_laden", True), default_pakete),
-                shared_commands_input(getattr(cfg, "command_laden", True)),
+                commands_part,
                 font_input(getattr(cfg, "font_family", "Lato")),
-                shared_tikz_input(getattr(cfg, "use_tikz", True)),
+                tikz_part,
                 HEXCOL_TIKZ_KEY,
             ),
             indent_body=True,
