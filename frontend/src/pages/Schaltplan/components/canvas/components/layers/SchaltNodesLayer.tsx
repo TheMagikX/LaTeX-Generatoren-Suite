@@ -14,6 +14,7 @@ interface SchaltNodesLayerProps {
   components: CircuitComponent[]
   nodeMap: Map<string, CircuitNode>
   pendingNode: NodeHit | null
+  draggingNodeId?: string | null
   bounds: CanvasBounds
   onNodePointerDown: (event: React.PointerEvent, node: CircuitNode) => void
   onNodeContextMenu: (event: React.MouseEvent, nodeName: string) => void
@@ -24,6 +25,7 @@ export const SchaltNodesLayer: React.FC<SchaltNodesLayerProps> = ({
   components,
   nodeMap,
   pendingNode,
+  draggingNodeId,
   bounds,
   onNodePointerDown,
   onNodeContextMenu,
@@ -90,6 +92,29 @@ export const SchaltNodesLayer: React.FC<SchaltNodesLayerProps> = ({
             >
               {node.name}
             </text>
+            {draggingNodeId === node.id && (
+              <g className="pointer-events-none">
+                <rect
+                  x={center.x + 12}
+                  y={center.y - 11}
+                  width={54}
+                  height={20}
+                  rx={5}
+                  fill="rgb(15,23,42)"
+                  stroke="rgb(59,130,246)"
+                  strokeWidth={1}
+                  opacity={0.92}
+                />
+                <text
+                  x={center.x + 39}
+                  y={center.y + 3}
+                  textAnchor="middle"
+                  className="select-none fill-blue-300 font-mono text-[10px] font-semibold"
+                >
+                  ({node.x}, {node.y})
+                </text>
+              </g>
+            )}
           </g>
         )
       })}

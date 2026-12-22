@@ -3,12 +3,16 @@
 import React, { useMemo, useState } from 'react'
 import type { CircuitComponent, CircuitNode, SchaltplanConfig } from '../../../typesSchalt'
 import {
+  type CanvasBounds,
+  type CanvasPoint,
   type NodeHit,
   type SchaltCanvasMode,
   buildComponentContextTitle,
   clampContextMenuPosition,
   createSchaltNodeAt,
   findSchaltNodeHit,
+  getDefaultLabelForType,
+  getNextComponentLabel,
   getNodeMap,
   getPendingStatusLabel,
   getSchaltCanvasBounds,
@@ -32,7 +36,10 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
   const [componentValue, setComponentValue] = useState('')
   const [pendingNode, setPendingNode] = useState<NodeHit | null>(null)
   const [dragging, setDragging] = useState<NodeHit | null>(null)
+  const [hoverWorldPoint, setHoverWorldPoint] = useState<CanvasPoint | null>(null)
+  const [chainMode, setChainMode] = useState(false)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
+  const [frozenBounds, setFrozenBounds] = useState<CanvasBounds | null>(null)
 
   const panning = useSchaltPanning()
 
@@ -68,7 +75,8 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     },
   })
 
-  const bounds = useMemo(() => getSchaltCanvasBounds(config, panning.panOffset), [config, panning.panOffset])
+  const computedBounds = useMemo(() => getSchaltCanvasBounds(config, panning.panOffset), [config, panning.panOffset])
+  const bounds = dragging && frozenBounds ? frozenBounds : computedBounds
   const grid = useMemo(() => getSchaltGridLines(bounds), [bounds])
   const nodeMap = useMemo(() => getNodeMap(config.nodes), [config.nodes])
 
@@ -78,7 +86,7 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
   const getWorldPoint = (event: React.PointerEvent<SVGSVGElement>) =>
     schaltCanvasToWorld(getCanvasPoint(event), bounds)
 
-  const handleComponentTarget = (target: NodeHit) => {
+  const handleComponentTarget = (target: NodeHit, shiftKey = false) => {
     const draft = { type: componentType, label: componentLabel, value: componentValue }
     if (componentType === 'Masse (Ground)') {
       actions.createComponent(target.name, '', draft)
@@ -91,20 +99,34 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
       return
     }
 
-    actions.createComponent(pendingNode.name, target.name, draft)
-    setPendingNode(null)
+    if (pendingNode.name !== target.name) {
+      actions.createComponent(pendingNode.name, target.name, draft)
+      if (componentLabel.trim()) {
+        setComponentLabel(prev => getNextComponentLabel(prev, config.components))
+      }
+    }
+
+    if (chainMode || shiftKey) {
+      setPendingNode(target)
+    } else {
+      setPendingNode(null)
+    }
   }
 
   const handleModeChange = (nextMode: SchaltCanvasMode) => {
     setMode(nextMode)
     setPendingNode(null)
     setContextMenu(null)
+    if (nextMode === 'move') setHoverWorldPoint(null)
   }
 
   const handleComponentTypeChange = (nextType: string) => {
     setComponentType(nextType)
+    setComponentLabel(getDefaultLabelForType(nextType, config.components))
     setPendingNode(null)
   }
+
+  const toggleChainMode = () => setChainMode(prev => !prev)
 
   const clearPendingNode = () => setPendingNode(null)
 
@@ -116,13 +138,14 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     const hit = { id: node.id, name: node.name }
 
     if (mode === 'move') {
+      setFrozenBounds(bounds)
       setDragging(hit)
       event.currentTarget.setPointerCapture(event.pointerId)
       return
     }
 
     if (mode === 'component') {
-      handleComponentTarget(hit)
+      handleComponentTarget(hit, event.shiftKey)
     }
   }
 
@@ -134,6 +157,7 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
 
     if (mode === 'move') {
       if (hit) {
+        setFrozenBounds(bounds)
         setDragging(hit)
         event.currentTarget.setPointerCapture(event.pointerId)
       } else {
@@ -158,14 +182,15 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
         setConfig(prev => ({ ...prev, nodes: [...prev.nodes, newNode] }))
         target = { id: newNode.id, name: newNode.name }
       }
-      handleComponentTarget(target)
+      handleComponentTarget(target, event.shiftKey)
       return
     }
   }
 
   const handleCanvasPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     if (dragging) {
-      const point = getWorldPoint(event)
+      const activeBounds = frozenBounds ?? bounds
+      const point = schaltCanvasToWorld(getCanvasPoint(event), activeBounds)
       setConfig(prev => ({
         ...prev,
         nodes: prev.nodes.map(node => (node.id === dragging.id ? { ...node, x: point.x, y: point.y } : node)),
@@ -175,12 +200,30 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
 
     if (panning.isPanning) {
       panning.updatePan(event.clientX, event.clientY, bounds)
+      return
+    }
+
+    if (mode === 'node' || mode === 'component') {
+      const canvasPoint = getCanvasPoint(event)
+      const hit = findSchaltNodeHit(config, canvasPoint, bounds)
+      if (hit) {
+        const hitNode = nodeMap.get(hit.name)
+        setHoverWorldPoint(hitNode ? { x: hitNode.x, y: hitNode.y } : schaltCanvasToWorld(canvasPoint, bounds))
+      } else {
+        setHoverWorldPoint(schaltCanvasToWorld(canvasPoint, bounds))
+      }
     }
   }
 
   const handleCanvasPointerUp = () => {
+    setFrozenBounds(null)
     setDragging(null)
     panning.stopPan()
+  }
+
+  const handleCanvasPointerLeave = () => {
+    setHoverWorldPoint(null)
+    handleCanvasPointerUp()
   }
 
   const handleComponentContextMenu = (event: React.MouseEvent, component: CircuitComponent) => {
@@ -246,6 +289,8 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     componentValue,
     pendingNode,
     dragging,
+    hoverWorldPoint,
+    chainMode,
     contextMenu,
     isPanning: panning.isPanning,
     hasPanOffset: panning.hasPanOffset,
@@ -256,6 +301,7 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     pendingLabel,
     handleModeChange,
     handleComponentTypeChange,
+    toggleChainMode,
     setComponentLabel,
     setComponentValue,
     clearPendingNode,
@@ -263,6 +309,7 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     handleCanvasPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
+    handleCanvasPointerLeave,
     handleComponentContextMenu,
     handleNodeContextMenu,
     handleCanvasContextMenu,

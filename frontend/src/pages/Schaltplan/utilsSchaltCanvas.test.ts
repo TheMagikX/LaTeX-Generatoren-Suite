@@ -13,6 +13,8 @@ import {
   clampContextMenuPosition,
   findSchaltNodeHit,
   getComponentStroke,
+  getDefaultLabelForType,
+  getNextComponentLabel,
   getNextNodeName,
   getNodeConnectionCount,
   getNodeMap,
@@ -191,5 +193,41 @@ describe('styling, pan, geometry & UI helpers', () => {
     expect(getPendingStatusLabel({ id: '1', name: 'A' }, 'Widerstand (R)')).toBe('A -> zweiter Punkt')
     expect(getPendingStatusLabel(null, 'Masse (Ground)')).toBe('Knoten anklicken')
     expect(getPendingStatusLabel(null, 'Draht (Verbindung)')).toBe('Startpunkt anklicken')
+  })
+})
+
+describe('getNextComponentLabel & getDefaultLabelForType', () => {
+  it('increments indexed labels and fills gaps', () => {
+    expect(getNextComponentLabel('R1', [])).toBe('R2')
+    expect(getNextComponentLabel('R1', [makeComp('c1', 'Widerstand (R)', 'A', 'B', 'R1')])).toBe('R2')
+    expect(
+      getNextComponentLabel('R1', [
+        makeComp('c1', 'Widerstand (R)', 'A', 'B', 'R1'),
+        makeComp('c3', 'Widerstand (R)', 'B', 'C', 'R3'),
+      ]),
+    ).toBe('R2')
+    expect(
+      getNextComponentLabel('R1', [
+        makeComp('c1', 'Widerstand (R)', 'A', 'B', 'R1'),
+        makeComp('c2', 'Widerstand (R)', 'B', 'C', 'R2'),
+      ]),
+    ).toBe('R3')
+    expect(getNextComponentLabel('C1', [makeComp('c1', 'Kondensator (C)', 'A', 'B', 'C1')])).toBe('C2')
+  })
+
+  it('leaves empty strings and free-form labels unchanged', () => {
+    expect(getNextComponentLabel('', [])).toBe('')
+    expect(getNextComponentLabel('   ', [])).toBe('')
+    expect(getNextComponentLabel('Hauptschalter', [makeComp('c1', 'Schalter (Offen)', 'A', 'B', 'S1')])).toBe(
+      'Hauptschalter',
+    )
+  })
+
+  it('returns default indexed labels for component types and empty for wire/ground', () => {
+    expect(getDefaultLabelForType('Widerstand (R)', [])).toBe('R1')
+    expect(getDefaultLabelForType('Widerstand (R)', [makeComp('c1', 'Widerstand (R)', 'A', 'B', 'R1')])).toBe('R2')
+    expect(getDefaultLabelForType('Kondensator (C)', [])).toBe('C1')
+    expect(getDefaultLabelForType('Draht (Verbindung)', [])).toBe('')
+    expect(getDefaultLabelForType('Masse (Ground)', [])).toBe('')
   })
 })

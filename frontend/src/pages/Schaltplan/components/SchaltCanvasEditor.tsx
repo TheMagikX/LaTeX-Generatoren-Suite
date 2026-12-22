@@ -20,6 +20,8 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     componentValue,
     pendingNode,
     dragging,
+    hoverWorldPoint,
+    chainMode,
     contextMenu,
     isPanning,
     hasPanOffset,
@@ -30,6 +32,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     pendingLabel,
     handleModeChange,
     handleComponentTypeChange,
+    toggleChainMode,
     setComponentLabel,
     setComponentValue,
     clearPendingNode,
@@ -37,6 +40,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     handleCanvasPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
+    handleCanvasPointerLeave,
     handleComponentContextMenu,
     handleNodeContextMenu,
     handleCanvasContextMenu,
@@ -60,6 +64,8 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
           onComponentValueChange={setComponentValue}
           hasPendingNode={Boolean(pendingNode)}
           onClearPendingNode={clearPendingNode}
+          chainMode={chainMode}
+          onToggleChainMode={toggleChainMode}
           pendingLabel={pendingLabel}
           hasPanOffset={hasPanOffset}
           onResetPan={resetPan}
@@ -70,17 +76,21 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
         <div className="relative">
           <SchaltCanvasSvgViewport
             mode={mode}
+            componentType={componentType}
             isPanning={isPanning}
             isDragging={Boolean(dragging)}
+            draggingNodeId={dragging?.id ?? null}
             bounds={bounds}
             grid={grid}
             nodes={config.nodes}
             components={config.components}
             nodeMap={nodeMap}
             pendingNode={pendingNode}
+            hoverWorldPoint={hoverWorldPoint}
             onCanvasPointerDown={handleCanvasPointerDown}
             onCanvasPointerMove={handleCanvasPointerMove}
             onCanvasPointerUp={handleCanvasPointerUp}
+            onCanvasPointerLeave={handleCanvasPointerLeave}
             onCanvasContextMenu={handleCanvasContextMenu}
             onNodePointerDown={handleNodePointerDown}
             onNodeContextMenu={handleNodeContextMenu}

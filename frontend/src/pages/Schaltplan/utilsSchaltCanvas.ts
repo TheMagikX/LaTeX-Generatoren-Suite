@@ -62,6 +62,58 @@ export const getNextNodeName = (nodes: CircuitNode[]): string => {
   return `N${nodes.length + 1}`
 }
 
+const COMPONENT_LABEL_PREFIXES: Record<string, string> = {
+  'Widerstand (R)': 'R',
+  'Widerstand (Veränderbar)': 'R',
+  'Kondensator (C)': 'C',
+  Elko: 'C',
+  'Spule (L)': 'L',
+  Batterie: 'U',
+  'Spannungsquelle (DC)': 'U',
+  'Spannungsquelle (AC)': 'U',
+  Stromquelle: 'I',
+  Lampe: 'E',
+  Diode: 'D',
+  LED: 'D',
+  'Schalter (Offen)': 'S',
+  'Schalter (Geschlossen)': 'S',
+  'Schalter (Taster)': 'S',
+  Voltmeter: 'V',
+  Amperemeter: 'A',
+  Messgerät: 'M',
+  'Draht (Verbindung)': '',
+  'Masse (Ground)': '',
+}
+
+const findFirstFreeIndexedLabel = (prefix: string, existing: Set<string>): string => {
+  for (let idx = 1; idx < 1000; idx++) {
+    const candidate = `${prefix}${idx}`
+    if (!existing.has(candidate)) return candidate
+  }
+  return `${prefix}${existing.size + 1}`
+}
+
+export const getDefaultLabelForType = (typeName: string, components: CircuitComponent[]): string => {
+  const prefix = COMPONENT_LABEL_PREFIXES[typeName] ?? ''
+  if (!prefix) return ''
+  const existing = new Set(components.map(comp => comp.label.trim()).filter(Boolean))
+  return findFirstFreeIndexedLabel(prefix, existing)
+}
+
+export const getNextComponentLabel = (label: string, components: CircuitComponent[]): string => {
+  const trimmed = label.trim()
+  if (!trimmed) return ''
+
+  const match = /^([A-Za-zÄÖÜäöüß]+)(\d+)$/.exec(trimmed)
+  if (!match) return label
+
+  const prefix = match[1]
+  const existing = new Set(components.map(comp => comp.label.trim()).filter(Boolean))
+  existing.add(trimmed)
+
+  return findFirstFreeIndexedLabel(prefix, existing)
+}
+
 export const getSchaltCanvasBounds = (
   cfg: SchaltplanConfig,
   panOffset: CanvasPoint = { x: 0, y: 0 }

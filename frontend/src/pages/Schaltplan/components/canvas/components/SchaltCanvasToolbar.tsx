@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import React from 'react'
-import { Cpu, MapPin, MousePointer2, RotateCcw } from 'lucide-react'
+import { Cpu, Link2, MapPin, MousePointer2, RotateCcw } from 'lucide-react'
 import { Field, Input } from '../../../../../components/ui'
 import { COMP_TYPES } from '../../../constantsSchalt'
 import type { SchaltCanvasMode } from '../../../utilsSchaltCanvas'
@@ -23,6 +23,8 @@ interface SchaltCanvasToolbarProps {
   onComponentValueChange: (value: string) => void
   hasPendingNode: boolean
   onClearPendingNode: () => void
+  chainMode: boolean
+  onToggleChainMode: () => void
   pendingLabel: string
   hasPanOffset: boolean
   onResetPan: () => void
@@ -41,6 +43,8 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
   onComponentValueChange,
   hasPendingNode,
   onClearPendingNode,
+  chainMode,
+  onToggleChainMode,
   pendingLabel,
   hasPanOffset,
   onResetPan,
@@ -66,7 +70,7 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
       ))}
     </div>
 
-    <div className="grid grid-cols-[1fr_0.75fr_0.75fr_auto] items-end gap-2">
+    <div className="grid grid-cols-[1fr_0.75fr_0.75fr_auto_auto] items-end gap-2">
       <Field label="Bauteil-Typ">
         <select
           value={componentType}
@@ -97,6 +101,20 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
           title="TikZ-Option: a="
         />
       </Field>
+      <button
+        type="button"
+        onClick={onToggleChainMode}
+        disabled={mode !== 'component'}
+        aria-pressed={chainMode}
+        title="Ketten-Modus: Endknoten automatisch als nächsten Startpunkt übernehmen (oder Shift+Klick)"
+        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
+          chainMode
+            ? 'border-primary bg-primary/15 text-primary'
+            : 'border-line bg-raised text-muted hover:bg-overlay hover:text-ink'
+        }`}
+      >
+        <Link2 size={15} />
+      </button>
       <button
         type="button"
         onClick={onClearPendingNode}
