@@ -12,7 +12,7 @@ export const COMPONENT_VERSIONS = {
     koordinatensystem: "5.2.1",
     koordinatensystem_3d: "5.0.8",
     baumdiagramm: "5.3.0",
-    schaltplan: "5.0.5",
+    schaltplan: "5.1.0",
     geometrie: "5.3.0",
     latex: "5.0.4",
     erwartungshorizont: "5.0.5",
