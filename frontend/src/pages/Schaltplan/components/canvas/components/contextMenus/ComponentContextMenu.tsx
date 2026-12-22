@@ -31,22 +31,24 @@ export const ComponentContextMenu: React.FC<ComponentContextMenuProps> = ({
 
     <div className="grid grid-cols-2 gap-1.5">
       <div className="space-y-1">
-        <label className="text-[10px] font-bold uppercase tracking-wider text-muted">Label (l=)</label>
+        <label className="text-[10px] font-bold uppercase tracking-wider text-muted" title="TikZ-Option: l=">Bezeichnung</label>
         <input
           type="text"
           value={component.label || ''}
           onChange={e => onUpdateField(component.id, 'label', e.target.value)}
           placeholder="R1"
+          title="TikZ-Option: l="
           className="w-full bg-raised border border-line rounded-md px-2 py-1 text-xs text-ink placeholder:text-muted/50 focus:outline-none focus:ring-1 focus:ring-primary"
         />
       </div>
       <div className="space-y-1">
-        <label className="text-[10px] font-bold uppercase tracking-wider text-muted">Wert (a=)</label>
+        <label className="text-[10px] font-bold uppercase tracking-wider text-muted" title="TikZ-Option: a=">Wert</label>
         <input
           type="text"
           value={component.value || ''}
           onChange={e => onUpdateField(component.id, 'value', e.target.value)}
           placeholder="100Ω"
+          title="TikZ-Option: a="
           className="w-full bg-raised border border-line rounded-md px-2 py-1 text-xs text-ink placeholder:text-muted/50 focus:outline-none focus:ring-1 focus:ring-primary"
         />
       </div>

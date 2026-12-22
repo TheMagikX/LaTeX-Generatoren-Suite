@@ -3,16 +3,19 @@
 import type React from 'react'
 import type { SchaltplanConfig } from '../../../typesSchalt'
 import type { ComponentDraft } from '../types'
+import { removeNodeInConfig, renameNodeInConfig, reverseComponentInConfig } from '../utils/mutations'
 
 interface UseSchaltCanvasActionsOptions {
   setConfig: React.Dispatch<React.SetStateAction<SchaltplanConfig>>
   onNodeRemoved?: (nodeName: string) => void
+  onNodeRenamed?: (oldName: string, newName: string) => void
   onComponentRemoved?: (componentId: string) => void
 }
 
 export function useSchaltCanvasActions({
   setConfig,
   onNodeRemoved,
+  onNodeRenamed,
   onComponentRemoved,
 }: UseSchaltCanvasActionsOptions) {
   const createComponent = (fromNode: string, toNode: string, draft: ComponentDraft) => {
@@ -36,12 +39,16 @@ export function useSchaltCanvasActions({
   }
 
   const removeNode = (nodeName: string) => {
-    setConfig(prev => ({
-      ...prev,
-      nodes: prev.nodes.filter(node => node.name !== nodeName),
-      components: prev.components.filter(component => component.from_node !== nodeName && component.to_node !== nodeName),
-    }))
+    setConfig(prev => removeNodeInConfig(prev, nodeName))
     onNodeRemoved?.(nodeName)
+  }
+
+  const renameNode = (oldName: string, newName: string) => {
+    const trimmed = newName.trim()
+    setConfig(prev => renameNodeInConfig(prev, oldName, trimmed).config)
+    if (trimmed && trimmed !== oldName) {
+      onNodeRenamed?.(oldName, trimmed)
+    }
   }
 
   const toggleNodeDot = (nodeName: string, value: boolean | null) => {
@@ -57,6 +64,10 @@ export function useSchaltCanvasActions({
       components: prev.components.filter(component => component.id !== componentId),
     }))
     onComponentRemoved?.(componentId)
+  }
+
+  const reverseComponent = (componentId: string) => {
+    setConfig(prev => reverseComponentInConfig(prev, componentId))
   }
 
   const changeComponentType = (id: string, newType: string) => {
@@ -84,8 +95,10 @@ export function useSchaltCanvasActions({
   return {
     createComponent,
     removeNode,
+    renameNode,
     toggleNodeDot,
     removeComponent,
+    reverseComponent,
     changeComponentType,
     updateComponentField,
   }

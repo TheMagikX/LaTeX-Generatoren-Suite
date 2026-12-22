@@ -54,6 +54,15 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
       setDragging(prev => (prev?.name === nodeName ? null : prev))
       setContextMenu(null)
     },
+    onNodeRenamed: (oldName, newName) => {
+      setPendingNode(prev => (prev?.name === oldName ? { ...prev, name: newName } : prev))
+      setDragging(prev => (prev?.name === oldName ? { ...prev, name: newName } : prev))
+      setContextMenu(prev =>
+        prev && prev.type === 'node' && prev.targetId === oldName
+          ? { ...prev, targetId: newName, title: `Knoten ${newName}` }
+          : prev,
+      )
+    },
     onComponentRemoved: () => {
       setContextMenu(null)
     },
@@ -214,12 +223,13 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     const hitNode = findSchaltNodeHit(config, canvasPoint, bounds)
     if (hitNode) {
       const rect = event.currentTarget.getBoundingClientRect()
+      const { x, y } = clampContextMenuPosition(event.clientX - rect.left, event.clientY - rect.top, 180, 100)
       setContextMenu({
         type: 'node',
         targetId: hitNode.name,
         title: `Knoten ${hitNode.name}`,
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
+        x,
+        y,
       })
       return
     }

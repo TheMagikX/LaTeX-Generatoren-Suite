@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import React from 'react'
-import { Settings } from 'lucide-react'
-import { Accordion } from '../../../components/ui'
 import type { SchaltplanConfig } from '../typesSchalt'
 import { SchaltCanvasContextMenu } from './canvas/components/SchaltCanvasContextMenu'
 import { SchaltCanvasSvgViewport } from './canvas/components/SchaltCanvasSvgViewport'
@@ -50,9 +48,8 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
   } = useSchaltCanvasInteraction({ config, setConfig })
 
   return (
-    <Accordion title="Visueller Editor" icon={<Settings size={18} />} defaultOpen>
-      <div className="space-y-4">
-        <SchaltCanvasToolbar
+    <div className="rounded-xl border border-line bg-panel p-4 space-y-4">
+      <SchaltCanvasToolbar
           mode={mode}
           onModeChange={handleModeChange}
           componentType={componentType}
@@ -90,20 +87,19 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
             onComponentContextMenu={handleComponentContextMenu}
           />
 
-          {contextMenu && (
-            <SchaltCanvasContextMenu
-              state={contextMenu}
-              nodes={config.nodes}
-              components={config.components}
-              onToggleNodeDot={toggleNodeDot}
-              onChangeComponentType={changeComponentType}
-              onUpdateComponentField={updateComponentField}
-              onRemoveNode={removeNode}
-              onRemoveComponent={removeComponent}
-            />
-          )}
-        </div>
+        {contextMenu && (
+          <SchaltCanvasContextMenu
+            state={contextMenu}
+            nodes={config.nodes}
+            components={config.components}
+            onToggleNodeDot={toggleNodeDot}
+            onChangeComponentType={changeComponentType}
+            onUpdateComponentField={updateComponentField}
+            onRemoveNode={removeNode}
+            onRemoveComponent={removeComponent}
+          />
+        )}
       </div>
-    </Accordion>
+    </div>
   )
 }

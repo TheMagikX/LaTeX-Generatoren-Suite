@@ -78,11 +78,21 @@ export const SchaltTabComponents: React.FC<SchaltTabComponentsProps> = ({ config
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Name (l=)">
-              <Input value={newComp.label} onChange={e => setNewComp(p => ({ ...p, label: e.target.value }))} placeholder="z.B. R1" />
+            <Field label="Bezeichnung">
+              <Input
+                value={newComp.label}
+                onChange={e => setNewComp(p => ({ ...p, label: e.target.value }))}
+                placeholder="z.B. R1"
+                title="TikZ-Option: l="
+              />
             </Field>
-            <Field label="Wert (a=)">
-              <Input value={newComp.value} onChange={e => setNewComp(p => ({ ...p, value: e.target.value }))} placeholder="z.B. 100Ω" />
+            <Field label="Wert">
+              <Input
+                value={newComp.value}
+                onChange={e => setNewComp(p => ({ ...p, value: e.target.value }))}
+                placeholder="z.B. 100Ω"
+                title="TikZ-Option: a="
+              />
             </Field>
           </div>
         </div>
@@ -153,7 +163,7 @@ export const SchaltTabComponents: React.FC<SchaltTabComponentsProps> = ({ config
                       {config.nodes.map(n => <option key={n.id} value={n.name}>{n.name}</option>)}
                     </select>
                   </Field>
-                  <Field label="Label">
+                  <Field label="Bezeichnung">
                     <Input
                       value={comp.label}
                       onChange={e => {
@@ -163,6 +173,7 @@ export const SchaltTabComponents: React.FC<SchaltTabComponentsProps> = ({ config
                           components: p.components.map(c => c.id === comp.id ? { ...c, label: val } : c)
                         }))
                       }}
+                      title="TikZ-Option: l="
                       className="h-8 text-xs"
                     />
                   </Field>
@@ -176,6 +187,7 @@ export const SchaltTabComponents: React.FC<SchaltTabComponentsProps> = ({ config
                           components: p.components.map(c => c.id === comp.id ? { ...c, value: val } : c)
                         }))
                       }}
+                      title="TikZ-Option: a="
                       className="h-8 text-xs"
                     />
                   </Field>

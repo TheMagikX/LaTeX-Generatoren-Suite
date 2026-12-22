@@ -4,6 +4,8 @@ import React, { useState, useMemo } from 'react'
 import { Plus, MapPin, Grid3X3, Trash2 } from 'lucide-react'
 import { SecHead, Field, Input, NumberInput, Button, Accordion } from '../../../components/ui'
 import type { SchaltplanConfig, CircuitNode } from '../typesSchalt'
+import { getNextNodeName } from '../utilsSchaltCanvas'
+import { removeNodeInConfig } from './canvas/utils/mutations'
 
 interface SchaltTabNodesProps {
   config: SchaltplanConfig
@@ -14,18 +16,7 @@ export const SchaltTabNodes: React.FC<SchaltTabNodesProps> = ({ config, setConfi
   const [newNode, setNewNode] = useState({ name: '', x: 0, y: 0 })
   const [grid, setGrid] = useState({ cols: 3, rows: 2, spacing: 3 })
 
-  const nextAutoName = useMemo(() => {
-    const existing = new Set(config.nodes.map(n => n.name))
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    for (let i = 0; i < 100; i++) {
-      const suffix = i === 0 ? '' : (i + 1).toString()
-      for (const char of alphabet) {
-        const name = char + suffix
-        if (!existing.has(name)) return name
-      }
-    }
-    return "N1"
-  }, [config.nodes])
+  const nextAutoName = useMemo(() => getNextNodeName(config.nodes), [config.nodes])
 
   const addNode = () => {
     const name = newNode.name.trim() || nextAutoName
@@ -74,11 +65,7 @@ export const SchaltTabNodes: React.FC<SchaltTabNodesProps> = ({ config, setConfi
   const removeNode = (id: string) => {
     const node = config.nodes.find(n => n.id === id)
     if (!node) return
-    setConfig(prev => ({
-      ...prev,
-      nodes: prev.nodes.filter(n => n.id !== id),
-      components: prev.components.filter(c => c.from_node !== node.name && c.to_node !== node.name)
-    }))
+    setConfig(prev => removeNodeInConfig(prev, node.name))
   }
 
   return (

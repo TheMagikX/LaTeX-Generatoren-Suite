@@ -77,13 +77,14 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
           {COMP_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
         </select>
       </Field>
-      <Field label="Label">
+      <Field label="Bezeichnung">
         <Input
           value={componentLabel}
           onChange={event => onComponentLabelChange(event.target.value)}
           disabled={mode !== 'component'}
           className="h-10 text-xs"
           placeholder="R1"
+          title="TikZ-Option: l="
         />
       </Field>
       <Field label="Wert">
@@ -93,6 +94,7 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
           disabled={mode !== 'component'}
           className="h-10 text-xs"
           placeholder="100Ω"
+          title="TikZ-Option: a="
         />
       </Field>
       <button
@@ -109,7 +111,7 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
     <div className="flex h-9 items-center justify-between gap-3 rounded-lg border border-line bg-raised/50 px-3 text-xs text-muted">
       <span>
         {mode === 'component'
-          ? `${pendingLabel}; nur vorhandene Knoten werden verbunden.`
+          ? `${pendingLabel} (freie Rasterpunkte erzeugen neue Knoten).`
           : mode === 'node'
             ? 'Freie Rasterpunkte erzeugen Knoten.'
             : 'Knoten ziehen, Hintergrund ziehen verschiebt Ansicht.'}
