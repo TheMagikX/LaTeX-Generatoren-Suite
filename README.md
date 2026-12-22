@@ -427,7 +427,8 @@ Beiträge, Fehlerkorrekturen und neue Generatoren-Ideen sind herzlich willkommen
    npm run build
    ```
 3. **Backend testen:**
-   Führe die automatisierte Test-Suite im Ordner `backend` via `pytest` aus. Für manuelles API-Debugging kann die interaktive Swagger-Dokumentation unter `http://localhost:9000/docs` über die Umgebungsvariable `ENABLE_API_DOCS=true` aktiviert werden (standardmäßig aus Sicherheitsgründen deaktiviert).
+   Führe die schnellen Tests im Ordner `backend` via `pytest -m "not compile"` aus. Für die vollständige XeLaTeX-Kompilierung aller Presets lokal `pytest -m compile` (bzw. gezielt `pytest -m compile -k "<feature>"`) nutzen; in der CI läuft der separate Workflow *„LaTeX Compile Tests“* (`.github/workflows/latex-compile.yml`) automatisch bei LaTeX-Änderungen, nächtlich sowie manuell über *Actions → Run workflow*.
+   Für manuelles API-Debugging kann die interaktive Swagger-Dokumentation unter `http://localhost:9000/docs` über die Umgebungsvariable `ENABLE_API_DOCS=true` aktiviert werden (standardmäßig aus Sicherheitsgründen deaktiviert).
 4. **Commits & PRs:**
    Beschreibe in Pull Requests kurz, welche didaktische Funktion oder Fehlerbehebung ergänzt wurde. Bitte keine sensiblen Dateien (`.env`, Cache-Dateien, `.venv`, temporäre `.tex`-Dateien) committen.
 

@@ -34,10 +34,10 @@ jobs:
           cache-dependency-path: "backend/requirements.txt"
 
       - name: Install Dependencies
-        run: pip install -r requirements.txt pytest
+        run: pip install -r requirements.txt pytest pytest-cov
 
-      - name: Run Non-Compile Tests
-        run: pytest -m "not compile"
+      - name: Run Non-Compile Tests with Coverage
+        run: pytest -m "not compile" --cov=api --cov=core --cov=generators --cov=models --cov-report=term-missing:skip-covered
 
   frontend:
     name: Frontend Lint, Build & Tests
@@ -66,5 +66,5 @@ jobs:
       - name: Typecheck & Production Build
         run: npm run build
 
-      - name: Unit & Component Tests (Vitest)
-        run: npm test
+      - name: Unit & Component Tests with Coverage (Vitest)
+        run: npm run test:coverage

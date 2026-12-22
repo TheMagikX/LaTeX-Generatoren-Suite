@@ -1,0 +1,69 @@
+# LaTeX Compile Tests (XeLaTeX / TikZ)
+#
+# Führt die vollständige Kompilierungs-Suite (`pytest -m compile`) im offiziellen
+# Produktions-Container (TeX Live + Custom Fonts) aus.
+#
+# Manuell / Lokal ausführen:
+#   - Lokal:  cd backend && pytest -m compile
+#   - Gezielt: cd backend && pytest -m compile -k "<feature>"
+#   - GitHub Actions: Reiter "Actions" -> "LaTeX Compile Tests" -> "Run workflow"
+
+name: LaTeX Compile Tests
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/generators/**'
+      - 'backend/latex_files/**'
+      - 'backend/core/latex_*.py'
+      - 'backend/tests/test_presets/**'
+      - 'backend/tests/test_generator_presets.py'
+      - 'backend/tests/test_compile_and_process_security.py'
+      - 'Dockerfile'
+      - '.github/workflows/latex-compile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/generators/**'
+      - 'backend/latex_files/**'
+      - 'backend/core/latex_*.py'
+      - 'backend/tests/test_presets/**'
+      - 'backend/tests/test_generator_presets.py'
+      - 'backend/tests/test_compile_and_process_security.py'
+      - 'Dockerfile'
+      - '.github/workflows/latex-compile.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  latex-compile:
+    name: XeLaTeX Compile Tests (pytest -m compile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: themagik/latex-generatoren-suite:latest
+      # Dockerfile setzt USER appuser (UID 1000); als root laufen, damit
+      # actions/checkout@v4 und pip install Schreibrechte im Container haben.
+      options: --user 0:0
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Test Dependencies
+        run: pip install --no-cache-dir -r requirements.txt pytest
+
+      - name: Run Compile Tests
+        run: pytest -m compile -v
