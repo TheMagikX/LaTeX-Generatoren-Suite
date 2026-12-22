@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { describe, it, expect } from 'vitest'
-import { render, screen, within, fireEvent } from '@testing-library/react'
+import { render, screen, within, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FlascheTabSeile, getSegmentKey } from './FlascheTabSeile'
 import { DEFAULT_CONFIG } from '../constantsFlasche'
@@ -104,7 +104,9 @@ describe('FlascheTabSeile ReorderList Integration', () => {
     expect(items).toHaveLength(3)
 
     // Erstes Segment (A1) per Tastatur greifen, eine Position nach unten schieben und ablegen
-    items[0].focus()
+    act(() => {
+      items[0].focus()
+    })
     fireEvent.keyDown(items[0], { key: ' ' })
     fireEvent.keyDown(items[0], { key: 'ArrowDown' })
     fireEvent.keyDown(items[0], { key: ' ' })
