@@ -47,6 +47,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     removeNode,
     toggleNodeDot,
     removeComponent,
+    reverseComponent,
     changeComponentType,
     updateComponentField,
   } = useSchaltCanvasInteraction({ config, setConfig })
@@ -105,6 +106,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
             onToggleNodeDot={toggleNodeDot}
             onChangeComponentType={changeComponentType}
             onUpdateComponentField={updateComponentField}
+            onReverseComponent={reverseComponent}
             onRemoveNode={removeNode}
             onRemoveComponent={removeComponent}
           />

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import React, { useState } from 'react'
-import { Plus, Cpu } from 'lucide-react'
+import { ArrowLeftRight, Plus, Cpu } from 'lucide-react'
 import { SecHead, Field, Input, Button, Collapsible } from '../../../components/ui'
 import { COMP_TYPES } from '../constantsSchalt'
 import type { SchaltplanConfig } from '../typesSchalt'
+import { reverseComponentInConfig } from './canvas/utils/mutations'
 
 interface SchaltTabComponentsProps {
   config: SchaltplanConfig
@@ -192,6 +193,16 @@ export const SchaltTabComponents: React.FC<SchaltTabComponentsProps> = ({ config
                     />
                   </Field>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setConfig(p => reverseComponentInConfig(p, comp.id))}
+                  disabled={comp.type_name === 'Masse (Ground)'}
+                  title={comp.type_name === 'Masse (Ground)' ? 'Für Masse nicht verfügbar' : 'Richtung umkehren'}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-overlay disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ArrowLeftRight size={13} />
+                  <span>Richtung umkehren</span>
+                </button>
               </div>
             </Collapsible>
           ))}

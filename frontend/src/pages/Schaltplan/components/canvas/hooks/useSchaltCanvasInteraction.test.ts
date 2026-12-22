@@ -160,4 +160,33 @@ describe('useSchaltCanvasInteraction', () => {
     expect(result.current.interaction.contextMenu!.x).toBeLessThanOrEqual(SCHALT_CANVAS_WIDTH - 180)
     expect(result.current.interaction.contextMenu!.y).toBeLessThanOrEqual(SCHALT_CANVAS_HEIGHT - 100)
   })
+
+  it('allows Space + drag panning in component mode without changing mode', () => {
+    const svg = createMockSvg()
+    const { result } = renderHook(() => useHarness({ ...DEFAULT_CONFIG, nodes: [NODE_A] }))
+    expect(result.current.interaction.mode).toBe('component')
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
+    })
+    expect(result.current.interaction.spacePressed).toBe(true)
+
+    act(() => {
+      result.current.interaction.handleCanvasPointerDown(makePointerEvent(svg, 200, 200))
+    })
+    expect(result.current.interaction.isPanning).toBe(true)
+    expect(result.current.interaction.mode).toBe('component')
+
+    act(() => {
+      result.current.interaction.handleCanvasPointerMove(makePointerEvent(svg, 260, 230))
+    })
+    expect(result.current.interaction.hasPanOffset).toBe(true)
+
+    act(() => {
+      result.current.interaction.handleCanvasPointerUp()
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }))
+    })
+    expect(result.current.interaction.isPanning).toBe(false)
+    expect(result.current.interaction.spacePressed).toBe(false)
+  })
 })

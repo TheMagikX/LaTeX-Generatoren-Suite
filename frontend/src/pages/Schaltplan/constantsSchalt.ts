@@ -15,6 +15,15 @@ export const COMP_TYPES = [
   "Schalter (Taster)", "Masse (Ground)", "Voltmeter", "Amperemeter", "Messgerät"
 ]
 
+export const COMP_CATEGORIES: { label: string; types: string[] }[] = [
+  { label: 'Leitung', types: ['Draht (Verbindung)', 'Masse (Ground)'] },
+  { label: 'Passiv', types: ['Widerstand (R)', 'Widerstand (Veränderbar)', 'Kondensator (C)', 'Elko', 'Spule (L)'] },
+  { label: 'Quellen', types: ['Batterie', 'Spannungsquelle (DC)', 'Spannungsquelle (AC)', 'Stromquelle'] },
+  { label: 'Licht / Halbl.', types: ['Lampe', 'Diode', 'LED'] },
+  { label: 'Schalter', types: ['Schalter (Offen)', 'Schalter (Geschlossen)', 'Schalter (Taster)'] },
+  { label: 'Messgeräte', types: ['Voltmeter', 'Amperemeter', 'Messgerät'] },
+]
+
 export const EXAMPLE_CIRCUITS: Record<string, ExampleCircuit> = {
   "Einfacher Stromkreis": {
     "nodes": [

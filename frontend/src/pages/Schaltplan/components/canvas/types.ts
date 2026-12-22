@@ -17,3 +17,7 @@ export interface ComponentDraft {
   label: string
   value: string
 }
+
+export type SelectedElement =
+  | { type: 'node'; id: string; name: string }
+  | { type: 'component'; id: string }

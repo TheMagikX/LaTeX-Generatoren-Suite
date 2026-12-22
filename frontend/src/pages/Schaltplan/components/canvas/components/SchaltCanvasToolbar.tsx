@@ -3,8 +3,8 @@
 import React from 'react'
 import { Cpu, Link2, MapPin, MousePointer2, RotateCcw } from 'lucide-react'
 import { Field, Input } from '../../../../../components/ui'
-import { COMP_TYPES } from '../../../constantsSchalt'
 import type { SchaltCanvasMode } from '../../../utilsSchaltCanvas'
+import { SchaltComponentPalette } from './SchaltComponentPalette'
 
 const MODE_OPTIONS: { value: SchaltCanvasMode; label: string; icon: React.ReactNode; title: string }[] = [
   { value: 'move', label: 'Bewegen', icon: <MousePointer2 size={14} />, title: 'Knoten verschieben' },
@@ -70,23 +70,19 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
       ))}
     </div>
 
-    <div className="grid grid-cols-[1fr_0.75fr_0.75fr_auto_auto] items-end gap-2">
-      <Field label="Bauteil-Typ">
-        <select
-          value={componentType}
-          onChange={event => onComponentTypeChange(event.target.value)}
-          disabled={mode !== 'component'}
-          className="h-10 w-full rounded-lg border border-line bg-raised px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
-        >
-          {COMP_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
-        </select>
-      </Field>
+    <SchaltComponentPalette
+      selectedType={componentType}
+      isComponentMode={mode === 'component'}
+      onSelectType={onComponentTypeChange}
+    />
+
+    <div className="grid grid-cols-[1fr_1fr_auto_auto] items-end gap-2">
       <Field label="Bezeichnung">
         <Input
           value={componentLabel}
           onChange={event => onComponentLabelChange(event.target.value)}
           disabled={mode !== 'component'}
-          className="h-10 text-xs"
+          className="h-9 text-xs"
           placeholder="R1"
           title="TikZ-Option: l="
         />
@@ -96,7 +92,7 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
           value={componentValue}
           onChange={event => onComponentValueChange(event.target.value)}
           disabled={mode !== 'component'}
-          className="h-10 text-xs"
+          className="h-9 text-xs"
           placeholder="100Ω"
           title="TikZ-Option: a="
         />
@@ -107,7 +103,7 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
         disabled={mode !== 'component'}
         aria-pressed={chainMode}
         title="Ketten-Modus: Endknoten automatisch als nächsten Startpunkt übernehmen (oder Shift+Klick)"
-        className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
+        className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
           chainMode
             ? 'border-primary bg-primary/15 text-primary'
             : 'border-line bg-raised text-muted hover:bg-overlay hover:text-ink'
@@ -120,7 +116,7 @@ export const SchaltCanvasToolbar: React.FC<SchaltCanvasToolbarProps> = ({
         onClick={onClearPendingNode}
         disabled={!hasPendingNode}
         title="Bauteil-Auswahl zurücksetzen"
-        className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-raised text-muted hover:bg-overlay hover:text-ink disabled:opacity-40"
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-raised text-muted hover:bg-overlay hover:text-ink disabled:opacity-40"
       >
         <RotateCcw size={15} />
       </button>

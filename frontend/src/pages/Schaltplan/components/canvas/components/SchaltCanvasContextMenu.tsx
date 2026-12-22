@@ -14,6 +14,7 @@ interface SchaltCanvasContextMenuProps {
   onToggleNodeDot: (nodeName: string, value: boolean | null) => void
   onChangeComponentType: (id: string, newType: string) => void
   onUpdateComponentField: (id: string, field: 'label' | 'value', val: string) => void
+  onReverseComponent?: (id: string) => void
   onRemoveNode: (nodeName: string) => void
   onRemoveComponent: (componentId: string) => void
 }
@@ -25,6 +26,7 @@ export const SchaltCanvasContextMenu: React.FC<SchaltCanvasContextMenuProps> = (
   onToggleNodeDot,
   onChangeComponentType,
   onUpdateComponentField,
+  onReverseComponent,
   onRemoveNode,
   onRemoveComponent,
 }) => {
@@ -54,6 +56,7 @@ export const SchaltCanvasContextMenu: React.FC<SchaltCanvasContextMenuProps> = (
           component={targetComponent}
           onChangeType={onChangeComponentType}
           onUpdateField={onUpdateComponentField}
+          onReverseComponent={onReverseComponent}
         />
       )}
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_CONFIG } from './constantsSchalt'
+import { COMP_CATEGORIES, COMP_TYPES, DEFAULT_CONFIG } from './constantsSchalt'
 import type { CircuitComponent, CircuitNode, SchaltplanConfig } from './typesSchalt'
 import {
   SCHALT_CANVAS_HEIGHT,
@@ -229,5 +229,14 @@ describe('getNextComponentLabel & getDefaultLabelForType', () => {
     expect(getDefaultLabelForType('Kondensator (C)', [])).toBe('C1')
     expect(getDefaultLabelForType('Draht (Verbindung)', [])).toBe('')
     expect(getDefaultLabelForType('Masse (Ground)', [])).toBe('')
+  })
+})
+
+describe('COMP_CATEGORIES', () => {
+  it('contains every COMP_TYPES entry exactly once without duplicates', () => {
+    const flattened = COMP_CATEGORIES.flatMap(category => category.types)
+    expect(flattened).toHaveLength(COMP_TYPES.length)
+    expect(new Set(flattened).size).toBe(COMP_TYPES.length)
+    expect(new Set(flattened)).toEqual(new Set(COMP_TYPES))
   })
 })

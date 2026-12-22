@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import type { CircuitComponent, CircuitNode, SchaltplanConfig } from '../../../typesSchalt'
 import {
   type CanvasBounds,
@@ -20,7 +20,7 @@ import {
   getSchaltPointerCanvasPoint,
   schaltCanvasToWorld,
 } from '../../../utilsSchaltCanvas'
-import type { ContextMenuState } from '../types'
+import type { ContextMenuState, SelectedElement } from '../types'
 import { useSchaltCanvasActions } from './useSchaltCanvasActions'
 import { useSchaltPanning } from './useSchaltPanning'
 
@@ -38,6 +38,8 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
   const [dragging, setDragging] = useState<NodeHit | null>(null)
   const [hoverWorldPoint, setHoverWorldPoint] = useState<CanvasPoint | null>(null)
   const [chainMode, setChainMode] = useState(false)
+  const [selected, setSelected] = useState<SelectedElement | null>(null)
+  const [spacePressed, setSpacePressed] = useState(false)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [frozenBounds, setFrozenBounds] = useState<CanvasBounds | null>(null)
 
@@ -49,6 +51,7 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     setWasEmpty(true)
     panning.resetPan()
     setPendingNode(null)
+    setSelected(null)
     setContextMenu(null)
   } else if (!isEmpty && wasEmpty) {
     setWasEmpty(false)
@@ -59,18 +62,21 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     onNodeRemoved: nodeName => {
       setPendingNode(prev => (prev?.name === nodeName ? null : prev))
       setDragging(prev => (prev?.name === nodeName ? null : prev))
+      setSelected(prev => (prev?.type === 'node' && prev.name === nodeName ? null : prev))
       setContextMenu(null)
     },
     onNodeRenamed: (oldName, newName) => {
       setPendingNode(prev => (prev?.name === oldName ? { ...prev, name: newName } : prev))
       setDragging(prev => (prev?.name === oldName ? { ...prev, name: newName } : prev))
+      setSelected(prev => (prev?.type === 'node' && prev.name === oldName ? { ...prev, name: newName } : prev))
       setContextMenu(prev =>
         prev && prev.type === 'node' && prev.targetId === oldName
           ? { ...prev, targetId: newName, title: `Knoten ${newName}` }
           : prev,
       )
     },
-    onComponentRemoved: () => {
+    onComponentRemoved: componentId => {
+      setSelected(prev => (prev?.type === 'component' && prev.id === componentId ? null : prev))
       setContextMenu(null)
     },
   })
@@ -121,10 +127,96 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
   }
 
   const handleComponentTypeChange = (nextType: string) => {
+    setMode('component')
     setComponentType(nextType)
     setComponentLabel(getDefaultLabelForType(nextType, config.components))
     setPendingNode(null)
+    setContextMenu(null)
   }
+
+  const isTypingTarget = (target: EventTarget | null): boolean => {
+    if (!(target instanceof HTMLElement)) return false
+    const tag = target.tagName.toLowerCase()
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable
+  }
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isTypingTarget(event.target)) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+
+      if (event.code === 'Space') {
+        event.preventDefault()
+        setSpacePressed(true)
+        return
+      }
+
+      if (event.key === 'Escape') {
+        setPendingNode(null)
+        setContextMenu(null)
+        setSelected(null)
+        return
+      }
+
+      if (event.key === '1') {
+        setMode('move')
+        setPendingNode(null)
+        setContextMenu(null)
+        setHoverWorldPoint(null)
+        return
+      }
+
+      if (event.key === '2') {
+        setMode('node')
+        setPendingNode(null)
+        setContextMenu(null)
+        return
+      }
+
+      if (event.key === '3') {
+        setMode('component')
+        setPendingNode(null)
+        setContextMenu(null)
+        return
+      }
+
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        if (!selected) return
+        event.preventDefault()
+        if (selected.type === 'node') {
+          actions.removeNode(selected.name)
+        } else {
+          actions.removeComponent(selected.id)
+        }
+        return
+      }
+
+      if (event.key.toLowerCase() === 'r' && selected?.type === 'component') {
+        const comp = config.components.find(c => c.id === selected.id)
+        if (comp && comp.type_name !== 'Masse (Ground)') {
+          event.preventDefault()
+          actions.reverseComponent(comp.id)
+        }
+      }
+    }
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.code === 'Space') {
+        setSpacePressed(false)
+      }
+    }
+
+    const handleBlur = () => setSpacePressed(false)
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('keyup', handleKeyUp)
+    window.addEventListener('blur', handleBlur)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keyup', handleKeyUp)
+      window.removeEventListener('blur', handleBlur)
+    }
+  }, [actions, config.components, selected])
 
   const toggleChainMode = () => setChainMode(prev => !prev)
 
@@ -135,9 +227,17 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     event.stopPropagation()
     setContextMenu(null)
 
+    if (spacePressed) {
+      panning.startPan(event.clientX, event.clientY)
+      const svg = event.currentTarget.closest('svg')
+      svg?.setPointerCapture(event.pointerId)
+      return
+    }
+
     const hit = { id: node.id, name: node.name }
 
     if (mode === 'move') {
+      setSelected({ type: 'node', id: node.id, name: node.name })
       setFrozenBounds(bounds)
       setDragging(hit)
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -149,18 +249,44 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     }
   }
 
+  const handleComponentPointerDown = (event: React.PointerEvent, component: CircuitComponent) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    setContextMenu(null)
+
+    if (spacePressed) {
+      panning.startPan(event.clientX, event.clientY)
+      const svg = event.currentTarget.closest('svg')
+      svg?.setPointerCapture(event.pointerId)
+      return
+    }
+
+    if (mode === 'move') {
+      setSelected({ type: 'component', id: component.id })
+    }
+  }
+
   const handleCanvasPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.button !== 0) return
     setContextMenu(null)
+
+    if (spacePressed) {
+      panning.startPan(event.clientX, event.clientY)
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+
     const canvasPoint = getCanvasPoint(event)
     const hit = findSchaltNodeHit(config, canvasPoint, bounds)
 
     if (mode === 'move') {
       if (hit) {
+        setSelected({ type: 'node', id: hit.id, name: hit.name })
         setFrozenBounds(bounds)
         setDragging(hit)
         event.currentTarget.setPointerCapture(event.pointerId)
       } else {
+        setSelected(null)
         panning.startPan(event.clientX, event.clientY)
         event.currentTarget.setPointerCapture(event.pointerId)
       }
@@ -291,6 +417,9 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     dragging,
     hoverWorldPoint,
     chainMode,
+    selected,
+    setSelected,
+    spacePressed,
     contextMenu,
     isPanning: panning.isPanning,
     hasPanOffset: panning.hasPanOffset,
@@ -306,6 +435,7 @@ export function useSchaltCanvasInteraction({ config, setConfig }: UseSchaltCanva
     setComponentValue,
     clearPendingNode,
     handleNodePointerDown,
+    handleComponentPointerDown,
     handleCanvasPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
