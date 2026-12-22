@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type React from 'react'
+import { EXAMPLE_CIRCUITS } from '../../../constantsSchalt'
 import type { SchaltplanConfig } from '../../../typesSchalt'
 import type { ComponentDraft } from '../types'
 import { removeNodeInConfig, renameNodeInConfig, reverseComponentInConfig } from '../utils/mutations'
@@ -58,6 +59,24 @@ export function useSchaltCanvasActions({
     }))
   }
 
+  const updateNodePosition = (nodeId: string, axis: 'x' | 'y', value: number) => {
+    if (Number.isNaN(value)) return
+    setConfig(prev => ({
+      ...prev,
+      nodes: prev.nodes.map(n => (n.id === nodeId ? { ...n, [axis]: value } : n)),
+    }))
+  }
+
+  const loadExampleCircuit = (exampleName: string) => {
+    const template = EXAMPLE_CIRCUITS[exampleName]
+    if (!template) return
+    setConfig(prev => ({
+      ...prev,
+      nodes: template.nodes.map(node => ({ ...node, id: crypto.randomUUID() })),
+      components: template.components.map(comp => ({ ...comp, id: crypto.randomUUID() })),
+    }))
+  }
+
   const removeComponent = (componentId: string) => {
     setConfig(prev => ({
       ...prev,
@@ -96,6 +115,8 @@ export function useSchaltCanvasActions({
     createComponent,
     removeNode,
     renameNode,
+    updateNodePosition,
+    loadExampleCircuit,
     toggleNodeDot,
     removeComponent,
     reverseComponent,

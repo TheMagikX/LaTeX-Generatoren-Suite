@@ -10,6 +10,7 @@ import {
   type NodeHit,
   type SchaltCanvasMode,
 } from '../../../utilsSchaltCanvas'
+import type { SelectedElement } from '../types'
 import { SchaltComponentsLayer } from './layers/SchaltComponentsLayer'
 import { SchaltGridLayer } from './layers/SchaltGridLayer'
 import { SchaltNodesLayer } from './layers/SchaltNodesLayer'
@@ -30,6 +31,7 @@ interface SchaltCanvasSvgViewportProps {
   components: CircuitComponent[]
   nodeMap: Map<string, CircuitNode>
   pendingNode: NodeHit | null
+  selected?: SelectedElement | null
   hoverWorldPoint: CanvasPoint | null
   onCanvasPointerDown: (event: React.PointerEvent<SVGSVGElement>) => void
   onCanvasPointerMove: (event: React.PointerEvent<SVGSVGElement>) => void
@@ -37,6 +39,7 @@ interface SchaltCanvasSvgViewportProps {
   onCanvasPointerLeave?: () => void
   onCanvasContextMenu: (event: React.MouseEvent<SVGSVGElement>) => void
   onNodePointerDown: (event: React.PointerEvent, node: CircuitNode) => void
+  onComponentPointerDown?: (event: React.PointerEvent, component: CircuitComponent) => void
   onNodeContextMenu: (event: React.MouseEvent, nodeName: string) => void
   onComponentContextMenu: (event: React.MouseEvent, component: CircuitComponent) => void
 }
@@ -53,6 +56,7 @@ export const SchaltCanvasSvgViewport: React.FC<SchaltCanvasSvgViewportProps> = (
   components,
   nodeMap,
   pendingNode,
+  selected,
   hoverWorldPoint,
   onCanvasPointerDown,
   onCanvasPointerMove,
@@ -60,6 +64,7 @@ export const SchaltCanvasSvgViewport: React.FC<SchaltCanvasSvgViewportProps> = (
   onCanvasPointerLeave,
   onCanvasContextMenu,
   onNodePointerDown,
+  onComponentPointerDown,
   onNodeContextMenu,
   onComponentContextMenu,
 }) => {
@@ -92,6 +97,8 @@ export const SchaltCanvasSvgViewport: React.FC<SchaltCanvasSvgViewportProps> = (
         components={components}
         nodeMap={nodeMap}
         bounds={bounds}
+        selectedComponentId={selected?.type === 'component' ? selected.id : null}
+        onComponentPointerDown={onComponentPointerDown}
         onComponentContextMenu={onComponentContextMenu}
       />
 
@@ -111,6 +118,7 @@ export const SchaltCanvasSvgViewport: React.FC<SchaltCanvasSvgViewportProps> = (
         components={components}
         nodeMap={nodeMap}
         pendingNode={pendingNode}
+        selectedNodeId={selected?.type === 'node' ? selected.id : null}
         draggingNodeId={draggingNodeId}
         bounds={bounds}
         onNodePointerDown={onNodePointerDown}

@@ -5,16 +5,98 @@ import { Plus, MapPin, Grid3X3, Trash2 } from 'lucide-react'
 import { SecHead, Field, Input, NumberInput, Button, Accordion } from '../../../components/ui'
 import type { SchaltplanConfig, CircuitNode } from '../typesSchalt'
 import { getNextNodeName } from '../utilsSchaltCanvas'
-import { removeNodeInConfig } from './canvas/utils/mutations'
+import { removeNodeInConfig, renameNodeInConfig } from './canvas/utils/mutations'
 
 interface SchaltTabNodesProps {
   config: SchaltplanConfig
   setConfig: React.Dispatch<React.SetStateAction<SchaltplanConfig>>
 }
 
+const NodeRow: React.FC<{
+  node: CircuitNode
+  config: SchaltplanConfig
+  onRename: (oldName: string, newName: string) => { error?: string }
+  onUpdateCoord: (id: string, axis: 'x' | 'y', value: number) => void
+  onRemove: (id: string) => void
+}> = ({ node, config, onRename, onUpdateCoord, onRemove }) => {
+  const [nameDraft, setNameDraft] = useState(node.name)
+  const [prevName, setPrevName] = useState(node.name)
+  const [error, setError] = useState<string | null>(null)
+
+  if (node.name !== prevName) {
+    setPrevName(node.name)
+    setNameDraft(node.name)
+    setError(null)
+  }
+
+  const commit = () => {
+    const check = renameNodeInConfig(config, node.name, nameDraft)
+    if (check.error) {
+      setError(check.error)
+      return
+    }
+    setError(null)
+    if (check.renamed) {
+      onRename(node.name, nameDraft)
+    }
+  }
+
+  return (
+    <div className="space-y-1 p-2 bg-raised/50 border border-rim/50 rounded-lg">
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          aria-label={`Name von Knoten ${node.name}`}
+          value={nameDraft}
+          onChange={e => {
+            setNameDraft(e.target.value)
+            if (error) setError(null)
+          }}
+          onBlur={commit}
+          onKeyDown={e => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              commit()
+            }
+          }}
+          className="w-16 rounded border border-line bg-panel px-2 py-1 font-display text-sm font-bold text-primary focus:outline-none focus:ring-1 focus:ring-primary"
+        />
+        <div className="flex items-center gap-1 flex-1">
+          <span className="text-[11px] text-muted">X</span>
+          <NumberInput
+            aria-label={`X von Knoten ${node.name}`}
+            value={node.x}
+            onChange={e => onUpdateCoord(node.id, 'x', parseFloat(e.target.value))}
+            step={0.5}
+            className="h-7 w-16 px-1.5 text-xs"
+          />
+          <span className="text-[11px] text-muted ml-1">Y</span>
+          <NumberInput
+            aria-label={`Y von Knoten ${node.name}`}
+            value={node.y}
+            onChange={e => onUpdateCoord(node.id, 'y', parseFloat(e.target.value))}
+            step={0.5}
+            className="h-7 w-16 px-1.5 text-xs"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => onRemove(node.id)}
+          aria-label={`Knoten ${node.name} löschen`}
+          className="p-1 text-ghost hover:text-red-400"
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+      {error && <p className="text-[11px] text-error px-1">{error}</p>}
+    </div>
+  )
+}
+
 export const SchaltTabNodes: React.FC<SchaltTabNodesProps> = ({ config, setConfig }) => {
   const [newNode, setNewNode] = useState({ name: '', x: 0, y: 0 })
   const [grid, setGrid] = useState({ cols: 3, rows: 2, spacing: 3 })
+  const [confirmClearAll, setConfirmClearAll] = useState(false)
 
   const nextAutoName = useMemo(() => getNextNodeName(config.nodes), [config.nodes])
 
@@ -22,14 +104,14 @@ export const SchaltTabNodes: React.FC<SchaltTabNodesProps> = ({ config, setConfi
     const name = newNode.name.trim() || nextAutoName
     setConfig(prev => ({
       ...prev,
-      nodes: [...prev.nodes, { ...newNode, name, id: crypto.randomUUID() }]
+      nodes: [...prev.nodes, { ...newNode, name, id: crypto.randomUUID() }],
     }))
     setNewNode({ name: '', x: 0, y: 0 })
   }
 
   const createGrid = () => {
     const existing = new Set(config.nodes.map(n => n.name))
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
     const newNodes: CircuitNode[] = []
 
     let charIdx = 0
@@ -53,13 +135,30 @@ export const SchaltTabNodes: React.FC<SchaltTabNodesProps> = ({ config, setConfi
           id: crypto.randomUUID(),
           name,
           x: c * grid.spacing,
-          y: -r * grid.spacing
+          y: -r * grid.spacing,
         })
         existing.add(name)
       }
     }
 
     setConfig(prev => ({ ...prev, nodes: [...prev.nodes, ...newNodes] }))
+  }
+
+  const handleRenameNode = (oldName: string, newName: string) => {
+    const check = renameNodeInConfig(config, oldName, newName)
+    if (check.error) return { error: check.error }
+    if (check.renamed) {
+      setConfig(prev => renameNodeInConfig(prev, oldName, newName).config)
+    }
+    return {}
+  }
+
+  const handleUpdateCoord = (id: string, axis: 'x' | 'y', value: number) => {
+    if (Number.isNaN(value)) return
+    setConfig(prev => ({
+      ...prev,
+      nodes: prev.nodes.map(n => (n.id === id ? { ...n, [axis]: value } : n)),
+    }))
   }
 
   const removeNode = (id: string) => {
@@ -120,22 +219,48 @@ export const SchaltTabNodes: React.FC<SchaltTabNodesProps> = ({ config, setConfi
       <div>
         <div className="flex justify-between items-center mb-4">
           <SecHead>Liste der Knoten</SecHead>
-          <button
-            onClick={() => { if (confirm('Alle Knoten löschen?')) setConfig(p => ({ ...p, nodes: [], components: [] })) }}
-            className="text-red-400 hover:text-red-300 text-caption"
-          >
-            Alle löschen
-          </button>
+          {config.nodes.length > 0 && (
+            confirmClearAll ? (
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfig(p => ({ ...p, nodes: [], components: [] }))
+                    setConfirmClearAll(false)
+                  }}
+                  className="rounded border border-error/40 bg-error/15 px-2 py-0.5 font-semibold text-error hover:bg-error/25"
+                >
+                  Ja, löschen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAll(false)}
+                  className="text-muted hover:text-ink"
+                >
+                  Abbrechen
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="text-red-400 hover:text-red-300 text-caption"
+              >
+                Alle löschen
+              </button>
+            )
+          )}
         </div>
         <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
           {config.nodes.map(node => (
-            <div key={node.id} className="flex items-center gap-2 p-2 bg-raised/50 border border-rim/50 rounded-lg">
-              <div className="flex-1 font-display text-sm font-bold text-primary">{node.name}</div>
-              <div className="text-xs text-muted">({node.x}, {node.y})</div>
-              <button onClick={() => removeNode(node.id)} className="p-1 text-ghost hover:text-red-400">
-                <Trash2 size={14} />
-              </button>
-            </div>
+            <NodeRow
+              key={node.id}
+              node={node}
+              config={config}
+              onRename={handleRenameNode}
+              onUpdateCoord={handleUpdateCoord}
+              onRemove={removeNode}
+            />
           ))}
           {config.nodes.length === 0 && (
             <div className="text-center py-4 text-ghost text-sm italic">Noch keine Knoten angelegt</div>

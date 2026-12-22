@@ -14,6 +14,7 @@ interface SchaltNodesLayerProps {
   components: CircuitComponent[]
   nodeMap: Map<string, CircuitNode>
   pendingNode: NodeHit | null
+  selectedNodeId?: string | null
   draggingNodeId?: string | null
   bounds: CanvasBounds
   onNodePointerDown: (event: React.PointerEvent, node: CircuitNode) => void
@@ -25,6 +26,7 @@ export const SchaltNodesLayer: React.FC<SchaltNodesLayerProps> = ({
   components,
   nodeMap,
   pendingNode,
+  selectedNodeId,
   draggingNodeId,
   bounds,
   onNodePointerDown,
@@ -50,16 +52,29 @@ export const SchaltNodesLayer: React.FC<SchaltNodesLayerProps> = ({
       {nodes.map(node => {
         const center = worldToSchaltCanvas(node, bounds)
         const isPending = pendingNode?.id === node.id
+        const isSelected = selectedNodeId === node.id
         const hasJunctionDot = isJunctionNode(node, components)
 
         return (
           <g
             key={node.id}
+            data-testid={`node-${node.id}`}
+            data-selected={isSelected ? 'true' : undefined}
             className="cursor-pointer group"
             onPointerDown={event => onNodePointerDown(event, node)}
             onContextMenu={event => onNodeContextMenu(event, node.name)}
           >
             <circle cx={center.x} cy={center.y} r={20} fill="transparent" />
+            {isSelected && (
+              <circle
+                cx={center.x}
+                cy={center.y}
+                r={17}
+                fill="rgba(59,130,246,0.14)"
+                stroke="rgb(59,130,246)"
+                strokeWidth={2}
+              />
+            )}
             <circle
               cx={center.x}
               cy={center.y}

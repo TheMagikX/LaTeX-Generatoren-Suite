@@ -3,6 +3,8 @@
 import React from 'react'
 import type { SchaltplanConfig } from '../typesSchalt'
 import { SchaltCanvasContextMenu } from './canvas/components/SchaltCanvasContextMenu'
+import { SchaltCanvasEmptyState } from './canvas/components/SchaltCanvasEmptyState'
+import { SchaltCanvasInspector } from './canvas/components/SchaltCanvasInspector'
 import { SchaltCanvasSvgViewport } from './canvas/components/SchaltCanvasSvgViewport'
 import { SchaltCanvasToolbar } from './canvas/components/SchaltCanvasToolbar'
 import { useSchaltCanvasInteraction } from './canvas/hooks/useSchaltCanvasInteraction'
@@ -22,6 +24,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     dragging,
     hoverWorldPoint,
     chainMode,
+    selected,
     contextMenu,
     isPanning,
     hasPanOffset,
@@ -37,6 +40,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     setComponentValue,
     clearPendingNode,
     handleNodePointerDown,
+    handleComponentPointerDown,
     handleCanvasPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
@@ -45,12 +49,17 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
     handleNodeContextMenu,
     handleCanvasContextMenu,
     removeNode,
+    renameNode,
+    updateNodePosition,
+    loadExampleCircuit,
     toggleNodeDot,
     removeComponent,
     reverseComponent,
     changeComponentType,
     updateComponentField,
   } = useSchaltCanvasInteraction({ config, setConfig })
+
+  const isEmpty = config.nodes.length === 0 && config.components.length === 0
 
   return (
     <div className="rounded-xl border border-line bg-panel p-4 space-y-4">
@@ -87,6 +96,7 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
             components={config.components}
             nodeMap={nodeMap}
             pendingNode={pendingNode}
+            selected={selected}
             hoverWorldPoint={hoverWorldPoint}
             onCanvasPointerDown={handleCanvasPointerDown}
             onCanvasPointerMove={handleCanvasPointerMove}
@@ -94,24 +104,42 @@ export const SchaltCanvasEditor: React.FC<Props> = ({ config, setConfig }) => {
             onCanvasPointerLeave={handleCanvasPointerLeave}
             onCanvasContextMenu={handleCanvasContextMenu}
             onNodePointerDown={handleNodePointerDown}
+            onComponentPointerDown={handleComponentPointerDown}
             onNodeContextMenu={handleNodeContextMenu}
             onComponentContextMenu={handleComponentContextMenu}
           />
 
-        {contextMenu && (
-          <SchaltCanvasContextMenu
-            state={contextMenu}
-            nodes={config.nodes}
-            components={config.components}
-            onToggleNodeDot={toggleNodeDot}
-            onChangeComponentType={changeComponentType}
-            onUpdateComponentField={updateComponentField}
-            onReverseComponent={reverseComponent}
-            onRemoveNode={removeNode}
-            onRemoveComponent={removeComponent}
-          />
-        )}
+          {isEmpty && (
+            <SchaltCanvasEmptyState onLoadExample={loadExampleCircuit} />
+          )}
+
+          {contextMenu && (
+            <SchaltCanvasContextMenu
+              state={contextMenu}
+              nodes={config.nodes}
+              components={config.components}
+              onToggleNodeDot={toggleNodeDot}
+              onChangeComponentType={changeComponentType}
+              onUpdateComponentField={updateComponentField}
+              onReverseComponent={reverseComponent}
+              onRemoveNode={removeNode}
+              onRemoveComponent={removeComponent}
+            />
+          )}
       </div>
+
+      <SchaltCanvasInspector
+        selected={selected}
+        config={config}
+        onRenameNode={renameNode}
+        onUpdateNodePosition={updateNodePosition}
+        onToggleNodeDot={toggleNodeDot}
+        onRemoveNode={removeNode}
+        onChangeComponentType={changeComponentType}
+        onUpdateComponentField={updateComponentField}
+        onReverseComponent={reverseComponent}
+        onRemoveComponent={removeComponent}
+      />
     </div>
   )
 }
