@@ -1,0 +1,55 @@
+{
+  "type": "Violin",
+  "datasets": [
+    {
+      "name": "Gruppe A",
+      "data_mode": "Raw",
+      "raw_data": [12, 14, 15, 15, 16, 17, 18, 18, 19, 20, 22, 24],
+      "raw_data_string": "12, 14, 15, 15, 16, 17, 18, 18, 19, 20, 22, 24",
+      "color": "blue",
+      "show_outliers": false
+    },
+    {
+      "name": "Gruppe B",
+      "data_mode": "Frequency",
+      "freq_data_string": "10:2; 13:4; 14:5; 15:3; 18:4; 19:2",
+      "color": "red",
+      "show_outliers": false
+    }
+  ],
+  "x_axis": {
+    "min": 8.0,
+    "max": 26.0,
+    "step": 2.0,
+    "label": "Messwert",
+    "show_grid": true,
+    "grid_style": "kaestchen",
+    "tick_mode": "Automatisch",
+    "majorticklabels": true,
+    "ticks_show": true
+  },
+  "y_axis": {
+    "step": 1.0,
+    "label": "Gruppe",
+    "show_grid": false,
+    "tick_mode": "Automatisch"
+  },
+  "violin_opts": {
+    "orientation": "horizontal",
+    "violin_width": 0.8,
+    "bandwidth": 0.4,
+    "show_inner_box": true
+  },
+  "title_opts": {
+    "show": true,
+    "text": "Verteilungsvergleich (Violin-Plot)",
+    "color": "#1e293b",
+    "font_size": "\\large",
+    "font_weight": "bold",
+    "align": "center"
+  },
+  "font_family": "Fira",
+  "font_size": "normalsize",
+  "width_cm": 12.0,
+  "height_cm": 7.0
+}
