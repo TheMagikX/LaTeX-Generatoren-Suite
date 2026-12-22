@@ -1,0 +1,32 @@
+{
+  "mode": "standard",
+  "anzahl": 8,
+  "seed": 99,
+  "radius": 2.2,
+  "sectors": [
+    { "farbe": "#F97316", "haeufigkeit": 1.0, "label": "Niete" },
+    { "farbe": "#22C55E", "haeufigkeit": 1.0, "label": "Gewinn" }
+  ],
+  "show_labels": true,
+  "label_fontsize": "\\footnotesize",
+  "label_mode": "Horizontal",
+  "show_rim": true,
+  "show_pins": false,
+  "center_style": "Kein Mittelpunkt",
+  "arrow_style": "Kein Pfeil",
+  "pointer_pos": "Links",
+  "arrow_params": {
+    "color": "#000000",
+    "handdrawn": false,
+    "length": 1.5,
+    "shaftwidth": 0.2,
+    "circleradius": 0.2,
+    "widthtip": 0.4,
+    "heighttip": 0.5,
+    "tailwingwidth": 0.2,
+    "tailheight": 0.3,
+    "taildrop": 0.1,
+    "segment_length": 1.5,
+    "amplitude": 0.1
+  }
+}

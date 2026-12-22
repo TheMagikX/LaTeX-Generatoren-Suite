@@ -1,0 +1,7 @@
+{
+  "code": "\\draw[->] (-2,0) -- (3,0) node[right] {$x$};\n\\draw[->] (0,-1) -- (0,4) node[above] {$y$};\n\\draw[domain=-1.5:2.5, smooth, variable=\\x, blue, thick] plot ({\\x}, {0.5*\\x*\\x + 0.5});\n\\fill[red] (0,0.5) circle (2pt) node[above right] {$S$};",
+  "options": "scale=0.8, line cap=round",
+  "pakete_laden": true,
+  "command_laden": true,
+  "font_family": "Fira"
+}

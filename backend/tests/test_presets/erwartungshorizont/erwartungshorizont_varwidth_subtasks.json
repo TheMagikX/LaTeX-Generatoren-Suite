@@ -1,0 +1,9 @@
+{
+  "code": "\\begin{subtask}\n\\textbf{a)} Vereinfache den Term: $2(x+3)-x = x+6$ \\hfill [2 BE]\n\\end{subtask}\n\n\\begin{subtask}\n\\textbf{b)} Löse die Gleichung:\n\\begin{enumerate}\n  \\item $x^2 - 9 = 0 \\implies x_1 = -3, \\; x_2 = 3$\n  \\item $2x + 4 = 10 \\implies x = 3$\n\\end{enumerate} \\hfill [4 BE]\n\\end{subtask}",
+  "spacing": "singlespacing",
+  "latex_width": 12.0,
+  "feste_breite": false,
+  "pakete_laden": false,
+  "command_laden": false,
+  "font_family": "Lato"
+}

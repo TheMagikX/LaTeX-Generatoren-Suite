@@ -1,0 +1,33 @@
+{
+  "mode": "variable",
+  "anzahl": 5,
+  "seed": 7,
+  "radius": 2.8,
+  "sectors": [
+    { "farbe": "#E63946", "haeufigkeit": 3.0, "label": "A" },
+    { "farbe": "#457B9D", "haeufigkeit": 2.0, "label": "B" },
+    { "farbe": "#2A9D8F", "haeufigkeit": 1.0, "label": "C" }
+  ],
+  "show_labels": true,
+  "label_fontsize": "\\normalsize",
+  "label_mode": "Tangential",
+  "show_rim": false,
+  "show_pins": true,
+  "center_style": "Lager",
+  "arrow_style": "TikZ-Pfeil",
+  "pointer_pos": "Rechts",
+  "arrow_params": {
+    "color": "#1D3557",
+    "handdrawn": false,
+    "length": 1.6,
+    "shaftwidth": 0.18,
+    "circleradius": 0.2,
+    "widthtip": 0.35,
+    "heighttip": 0.55,
+    "tailwingwidth": 0.2,
+    "tailheight": 0.3,
+    "taildrop": 0.1,
+    "segment_length": 1.6,
+    "amplitude": 0.08
+  }
+}

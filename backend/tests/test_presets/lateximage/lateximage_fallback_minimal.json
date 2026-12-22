@@ -1,0 +1,8 @@
+{
+  "code": "Flächeninhalt eines Kreises: $A = \\pi \\cdot r^2$",
+  "spacing": "singlespacing",
+  "latex_width": 8.0,
+  "pakete_laden": false,
+  "command_laden": false,
+  "font_family": "Lato"
+}

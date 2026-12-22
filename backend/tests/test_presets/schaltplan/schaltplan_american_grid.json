@@ -1,0 +1,25 @@
+{
+  "nodes": [
+    { "name": "A", "x": 0.0, "y": 3.0, "id": "node-a" },
+    { "name": "B", "x": 3.0, "y": 3.0, "id": "node-b" },
+    { "name": "C", "x": 6.0, "y": 3.0, "id": "node-c" },
+    { "name": "D", "x": 6.0, "y": 0.0, "id": "node-d" },
+    { "name": "E", "x": 0.0, "y": 0.0, "id": "node-e" }
+  ],
+  "components": [
+    { "type_name": "Spannungsquelle (AC)", "from_node": "E", "to_node": "A", "label": "$U_{\\sim}$", "value": "", "style": "", "id": "comp-1" },
+    { "type_name": "Kondensator (C)", "from_node": "A", "to_node": "B", "label": "C", "value": "10\\,\\mu F", "style": "", "id": "comp-2" },
+    { "type_name": "Spule (L)", "from_node": "B", "to_node": "C", "label": "L", "value": "5\\,mH", "style": "", "id": "comp-3" },
+    { "type_name": "Lampe", "from_node": "C", "to_node": "D", "label": "L1", "value": "", "style": "", "id": "comp-4" },
+    { "type_name": "Draht (Verbindung)", "from_node": "D", "to_node": "E", "label": "", "value": "", "style": "", "id": "comp-5" },
+    { "type_name": "Masse (Ground)", "from_node": "E", "to_node": null, "label": "", "value": "", "style": "", "id": "comp-6" }
+  ],
+  "style_standard": "american",
+  "style_scale": 1.1,
+  "show_grid": true,
+  "show_nodes": true,
+  "show_node_labels": true,
+  "pakete_laden": true,
+  "command_laden": true,
+  "font_family": "Fira"
+}

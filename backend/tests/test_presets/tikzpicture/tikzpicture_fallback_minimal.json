@@ -1,0 +1,7 @@
+{
+  "code": "\\draw[thick] (0,0) rectangle (3,2);\n\\draw[->, thick] (0,0) -- (3,2);",
+  "options": "",
+  "pakete_laden": false,
+  "command_laden": false,
+  "font_family": "Lato"
+}

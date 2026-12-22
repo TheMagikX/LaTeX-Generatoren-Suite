@@ -1,0 +1,27 @@
+{
+  "nodes": [
+    { "name": "N1", "x": 0.0, "y": 4.0, "id": "node-1" },
+    { "name": "N2", "x": 3.0, "y": 4.0, "id": "node-2" },
+    { "name": "N3", "x": 6.0, "y": 4.0, "id": "node-3" },
+    { "name": "N4", "x": 6.0, "y": 0.0, "id": "node-4" },
+    { "name": "N5", "x": 3.0, "y": 0.0, "id": "node-5" },
+    { "name": "N6", "x": 0.0, "y": 0.0, "id": "node-6", "show_dot": false }
+  ],
+  "components": [
+    { "type_name": "Spannungsquelle (DC)", "from_node": "N6", "to_node": "N1", "label": "$U$", "value": "9\\,V", "style": "", "id": "comp-1" },
+    { "type_name": "Amperemeter", "from_node": "N1", "to_node": "N2", "label": "", "value": "", "style": "", "id": "comp-2" },
+    { "type_name": "Schalter (Offen)", "from_node": "N2", "to_node": "N3", "label": "S", "value": "", "style": "", "id": "comp-3" },
+    { "type_name": "Diode", "from_node": "N2", "to_node": "N5", "label": "D", "value": "", "style": "", "id": "comp-4" },
+    { "type_name": "Widerstand (Veränderbar)", "from_node": "N3", "to_node": "N4", "label": "$R_v$", "value": "", "style": "", "id": "comp-5" },
+    { "type_name": "Draht (Verbindung)", "from_node": "N4", "to_node": "N5", "label": "", "value": "", "style": "", "id": "comp-6" },
+    { "type_name": "Draht (Verbindung)", "from_node": "N5", "to_node": "N6", "label": "", "value": "", "style": "", "id": "comp-7" }
+  ],
+  "style_standard": "europe (DIN)",
+  "style_scale": 1.0,
+  "show_grid": false,
+  "show_nodes": false,
+  "show_node_labels": false,
+  "pakete_laden": false,
+  "command_laden": false,
+  "font_family": "Lato"
+}

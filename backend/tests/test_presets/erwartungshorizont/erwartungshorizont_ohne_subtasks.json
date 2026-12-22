@@ -1,0 +1,9 @@
+{
+  "code": "\\textbf{Musterlösung ohne Teilaufgaben-Umgebung}\n\nDer Flächeninhalt des Dreiecks beträgt $A = \\frac{1}{2} \\cdot g \\cdot h = 12\\,\\text{cm}^2$. \\hfill [3 BE]",
+  "spacing": "doublespacing",
+  "latex_width": 14.0,
+  "feste_breite": true,
+  "pakete_laden": true,
+  "command_laden": true,
+  "font_family": "Fira"
+}
