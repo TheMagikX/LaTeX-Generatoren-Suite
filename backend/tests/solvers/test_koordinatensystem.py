@@ -42,3 +42,14 @@ def test_koordinatensystem_between_validation_pattern_and_escaped_x():
     assert "curve2" not in latex
     assert "curve-1" not in latex
     assert "curve99" not in latex
+
+
+def test_koordinatensystem_minor_grid_has_no_blend_mode():
+    from models.koordinatensystem import CoordinateSystemConfig
+    from generators.koordinatensystem import generate_koordinatensystem_latex
+
+    cfg = CoordinateSystemConfig(grid_show=True)
+    latex = generate_koordinatensystem_latex(cfg)
+
+    assert "minor grid style=" in latex
+    assert "blend mode=darken" not in latex

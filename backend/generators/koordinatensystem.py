@@ -413,7 +413,7 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
         minor_extras = f", {minor_extras_clean}" if minor_extras_clean else ""
         opts += [
             f"major grid style={{line width={cfg.grid_major_width}pt, draw={cfg.grid_major_color}{major_extras}}}",
-            f"minor grid style={{line width={cfg.grid_minor_width}pt, draw={cfg.grid_minor_color}{minor_extras}, blend mode=darken}}",
+            f"minor grid style={{line width={cfg.grid_minor_width}pt, draw={cfg.grid_minor_color}{minor_extras}}}",
         ]
     else:
         opts.append("grid=none")

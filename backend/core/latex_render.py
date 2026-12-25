@@ -602,9 +602,15 @@ def pil_to_png_bytes(img) -> bytes:
 # SVG-Konvertierung (optional)
 # -----------------------------------
 @lru_cache(maxsize=1)
+def is_pdftocairo_available() -> bool:
+    """Prüft ob pdftocairo (Poppler) auf dem System installiert ist."""
+    return shutil.which("pdftocairo") is not None
+
+
+@lru_cache(maxsize=1)
 def is_svg_converter_available() -> bool:
-    """Prüft ob dvisvgm auf dem System installiert ist."""
-    return shutil.which("dvisvgm") is not None
+    """Prüft ob ein SVG-Konverter (pdftocairo oder dvisvgm) auf dem System installiert ist."""
+    return is_pdftocairo_available() or shutil.which("dvisvgm") is not None
 
 
 SVG_METADATA_BLOCK = f"""<!--
@@ -682,14 +688,34 @@ def __fix_dvisvgm_svg(svg_bytes: bytes) -> bytes:
 
 def pdf_to_svg_bytes(pdf_bytes: bytes) -> bytes:
     """
-    Konvertiert PDF-Bytes in SVG-Bytes via dvisvgm.
-    --no-fonts wandelt Schriften in Pfade → SVG sieht überall gleich aus.
-    Korrigiert außerdem den ViewBox-Fehler für breite Kompatibilität.
+    Konvertiert die erste Seite von PDF-Bytes in SVG-Bytes.
+    Bevorzugt pdftocairo (Poppler), da dvisvgm 3.6 bei PDF-ExtGState/Transparenzen
+    fehlerhaft fill-opacity='0'/stroke-opacity='0' erzeugt. Fällt auf dvisvgm zurück,
+    falls pdftocairo nicht verfügbar ist.
     """
     with tempfile.TemporaryDirectory(prefix="gensuite_", ignore_cleanup_errors=True) as tmpdir:
         pdf_path = os.path.join(tmpdir, "input.pdf")
         svg_path = os.path.join(tmpdir, "input.svg")
         pathlib.Path(pdf_path).write_bytes(pdf_bytes)
+
+        if is_pdftocairo_available():
+            try:
+                subprocess.run(
+                    ["pdftocairo", "-svg", "-f", "1", "-l", "1", pdf_path, svg_path],
+                    cwd=tmpdir,
+                    capture_output=True,
+                    check=True,
+                    timeout=config.LATEX_CONVERTER_TIMEOUT,
+                )
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError) as exc:
+                output = getattr(exc, "output", b"") or getattr(exc, "stderr", b"") or b""
+                detail = output.decode("utf-8", errors="replace") if isinstance(output, bytes) else str(output)
+                raise RuntimeError(f"SVG-Konvertierung (pdftocairo) fehlgeschlagen: {detail}") from exc
+
+            if not os.path.exists(svg_path):
+                raise RuntimeError("SVG-Konvertierung (pdftocairo) fehlgeschlagen: Ausgabedatei wurde nicht erzeugt.")
+            raw_svg = pathlib.Path(svg_path).read_bytes()
+            return __fix_dvisvgm_svg(raw_svg)
 
         try:
             subprocess.run(
@@ -712,8 +738,13 @@ def pdf_to_svg_bytes(pdf_bytes: bytes) -> bytes:
 
 def pdf_to_all_svg_bytes(pdf_bytes: bytes) -> list[bytes]:
     """
-    Konvertiert alle Seiten eines mehrseitigen PDFs in einzelne SVG-Bytes via dvisvgm (-p 1-).
+    Konvertiert alle Seiten eines mehrseitigen PDFs in einzelne SVG-Bytes.
+    Nutzt bevorzugt pdftocairo (pro getrennter Einzelseite) und fällt sonst auf dvisvgm zurück.
     """
+    if is_pdftocairo_available() and is_pdf_separator_available():
+        separated = pdf_bytes_to_separated_pdfs(pdf_bytes)
+        return [pdf_to_svg_bytes(page_pdf) for page_pdf in separated]
+
     with tempfile.TemporaryDirectory(prefix="gensuite_", ignore_cleanup_errors=True) as tmpdir:
         pdf_path = os.path.join(tmpdir, "input.pdf")
         pathlib.Path(pdf_path).write_bytes(pdf_bytes)
