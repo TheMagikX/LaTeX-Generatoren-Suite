@@ -308,6 +308,16 @@ def test_fls_recorder_guard_blocks_canary_file_compile(tmp_path, monkeypatch):
     monkeypatch.setenv("LATEX_FILE_ACCESS_GUARD", "enforce")
     monkeypatch.setattr(lr, "validate_latex_source_security", lambda _src: None)
 
+    # Under Linux/TeX Live, kpathsea's openin_any=p already blocks reading the canary file
+    # before the .fls recorder guard runs. Disable only that outer layer for the exploit call
+    # so this test exercises the post-compilation .fls guard in isolation on every platform.
+    real_run = lr._run_latex_subprocess
+
+    def _run_without_openin_restriction(cmd, *, cwd, env, timeout):
+        test_env = dict(env)
+        test_env["openin_any"] = "a"
+        return real_run(cmd, cwd=cwd, env=test_env, timeout=timeout)
+
     exploit_tex = (
         "\\documentclass{article}\n"
         "\\begin{document}\n"
@@ -315,7 +325,9 @@ def test_fls_recorder_guard_blocks_canary_file_compile(tmp_path, monkeypatch):
         "\\expandafter\\input\\expandafter{\\p}\n"
         "\\end{document}\n"
     )
-    res = lr.compile_latex_to_pdf_bytes(exploit_tex, engine="xelatex")
+    with monkeypatch.context() as mp:
+        mp.setattr(lr, "_run_latex_subprocess", _run_without_openin_restriction)
+        res = lr.compile_latex_to_pdf_bytes(exploit_tex, engine="xelatex")
     assert res.ok is False
     assert res.pdf_bytes is None
     assert canary_token not in res.log
