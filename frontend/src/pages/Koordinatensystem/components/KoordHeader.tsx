@@ -8,6 +8,7 @@ import { AiPromptDialog } from '../../../components/AiPromptDialog'
 import { useAi } from '../../../context/AiContext'
 import { COMPONENT_VERSIONS } from '../../versions'
 import { DEFAULT_CONFIG } from '../constantsKoord'
+import { normalizeKoordConfig } from '../utilsKoord'
 import type { Config } from '../typesKoord'
 import type { HistoryActions } from '../../../hooks/useGeneratorHistory'
 
@@ -83,7 +84,7 @@ export const KoordHeader = ({ config, setConfig, onCompile, isCompiling, latexCo
           generator="koordinatensystem"
           generatorTitle="2D Koordinatensystem"
           onApplyConfig={(newCfg) => {
-            setConfig(newCfg)
+            setConfig(normalizeKoordConfig(newCfg))
           }}
           currentConfig={config}
           promptExamples={DEFAULT_KOORD_EXAMPLES}

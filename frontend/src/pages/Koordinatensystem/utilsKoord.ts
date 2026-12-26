@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { deepMergeConfig } from '../../utils/deepMergeConfig'
-import { DEFAULT_CONFIG } from './constantsKoord'
+import { ALLOWED_AXIS_LABEL_ANCHORS, AXIS_LABEL_POS_MODES, DEFAULT_CONFIG } from './constantsKoord'
 import type {
+  AxisLabelPosMode,
   BetweenConfig,
   CSVPlot,
   Config,
@@ -144,11 +145,67 @@ const DEFAULT_PARAMETRIC_PLOT: ParametricPlot = {
   label_style: 'above, sloped, font=\\small, fill=white, inner sep=1pt',
 }
 
+function toFiniteNumber(
+  value: unknown,
+  fallback: number,
+  minVal: number,
+  maxVal: number
+): number {
+  if (typeof value === 'boolean' || value === null || value === undefined) {
+    return fallback
+  }
+  let parsed: number
+  if (typeof value === 'number') {
+    parsed = value
+  } else if (typeof value === 'string') {
+    const cleaned = value.trim().replace(',', '.')
+    if (!cleaned) return fallback
+    parsed = Number(cleaned)
+  } else {
+    return fallback
+  }
+  if (!Number.isFinite(parsed)) {
+    return fallback
+  }
+  return Math.max(minVal, Math.min(maxVal, parsed))
+}
+
+function normalizeAnchor(value: unknown, fallback: string): string {
+  if (typeof value === 'string') {
+    const cleaned = value.trim().toLowerCase()
+    if ((ALLOWED_AXIS_LABEL_ANCHORS as readonly string[]).includes(cleaned)) {
+      return cleaned
+    }
+  }
+  return fallback
+}
+
 export function normalizeKoordConfig(loaded: unknown): Config {
+  const raw = (typeof loaded === 'object' && loaded !== null && !Array.isArray(loaded))
+    ? (loaded as Record<string, unknown>)
+    : {}
+
+  const rawMode = raw.axis_label_pos_mode
+  const axis_label_pos_mode: AxisLabelPosMode =
+    typeof rawMode === 'string' && (AXIS_LABEL_POS_MODES as readonly string[]).includes(rawMode)
+      ? (rawMode as AxisLabelPosMode)
+      : 'axis_description'
+
   const merged = deepMergeConfig(DEFAULT_CONFIG, loaded)
 
   return {
     ...merged,
+    axis_label_pos_mode,
+    xlabel_anchor: normalizeAnchor(raw.xlabel_anchor, 'west'),
+    xlabel_xshift: toFiniteNumber(raw.xlabel_xshift, 0, -500, 500),
+    xlabel_yshift: toFiniteNumber(raw.xlabel_yshift, 0, -500, 500),
+    xlabel_background_sep: toFiniteNumber(raw.xlabel_background_sep, 1.5, 0, 50),
+    xlabel_custom_style: typeof raw.xlabel_custom_style === 'string' ? raw.xlabel_custom_style : '',
+    ylabel_anchor: normalizeAnchor(raw.ylabel_anchor, 'south'),
+    ylabel_xshift: toFiniteNumber(raw.ylabel_xshift, 0, -500, 500),
+    ylabel_yshift: toFiniteNumber(raw.ylabel_yshift, 0, -500, 500),
+    ylabel_background_sep: toFiniteNumber(raw.ylabel_background_sep, 1.5, 0, 50),
+    ylabel_custom_style: typeof raw.ylabel_custom_style === 'string' ? raw.ylabel_custom_style : '',
     plots: merged.plots.map((plot) => {
       const base = deepMergeConfig(DEFAULT_PLOT, plot)
       return {

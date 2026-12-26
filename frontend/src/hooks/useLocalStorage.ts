@@ -9,12 +9,19 @@ interface LocalStorageEntry<T> {
   value: T
 }
 
-function readStoredValue<T>(key: string, defaultValue: T): T {
+function readStoredValue<T>(
+  key: string,
+  defaultValue: T,
+  normalize?: (value: unknown) => T
+): T {
   try {
     const stored = localStorage.getItem(key)
     if (stored === null) return defaultValue
-    // Shallow-merge so new fields added to DEFAULT get their default values
     const parsed: unknown = JSON.parse(stored)
+    if (normalize) {
+      return normalize(parsed)
+    }
+    // Shallow-merge so new fields added to DEFAULT get their default values
     if (typeof defaultValue === 'object' && defaultValue !== null && !Array.isArray(defaultValue)) {
       if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
         return { ...defaultValue, ...parsed } as T
@@ -33,26 +40,32 @@ function readStoredValue<T>(key: string, defaultValue: T): T {
   }
 }
 
-function useLocalStorage<T>(key: string, defaultValue: T): [T, Dispatch<SetStateAction<T>>] {
+function useLocalStorage<T>(
+  key: string,
+  defaultValue: T,
+  normalize?: (value: unknown) => T
+): [T, Dispatch<SetStateAction<T>>] {
   const defaultValueRef = useRef<T>(defaultValue)
+  const normalizeRef = useRef(normalize)
   useEffect(() => {
     defaultValueRef.current = defaultValue
-  }, [defaultValue])
+    normalizeRef.current = normalize
+  }, [defaultValue, normalize])
 
   const [entry, setEntry] = useState<LocalStorageEntry<T>>(() => ({
     key,
-    value: readStoredValue(key, defaultValue),
+    value: readStoredValue(key, defaultValue, normalize),
   }))
 
   const pendingWriteRef = useRef<{ key: string; value: T } | null>(null)
 
-  const state: T = entry.key === key ? entry.value : readStoredValue(key, defaultValue)
+  const state: T = entry.key === key ? entry.value : readStoredValue(key, defaultValue, normalize)
 
   const setState: Dispatch<SetStateAction<T>> = useCallback(
     (action) => {
       setEntry((prev) => {
         const baseValue =
-          prev.key === key ? prev.value : readStoredValue(key, defaultValueRef.current)
+          prev.key === key ? prev.value : readStoredValue(key, defaultValueRef.current, normalizeRef.current)
         const nextValue =
           typeof action === 'function'
             ? (action as (prevState: T) => T)(baseValue)
@@ -77,7 +90,7 @@ function useLocalStorage<T>(key: string, defaultValue: T): [T, Dispatch<SetState
     }
 
     if (entry.key !== key) {
-      setEntry({ key, value: readStoredValue(key, defaultValueRef.current) })
+      setEntry({ key, value: readStoredValue(key, defaultValueRef.current, normalizeRef.current) })
       return
     }
 

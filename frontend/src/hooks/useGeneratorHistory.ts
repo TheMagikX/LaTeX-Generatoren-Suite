@@ -3,10 +3,11 @@
 import { useState, useEffect, useRef, useCallback, type Dispatch, type SetStateAction } from 'react'
 import useLocalStorage from './useLocalStorage'
 
-export interface HistoryOptions {
+export interface HistoryOptions<T = unknown> {
   maxDepth?: number
   debounceMs?: number
   enableShortcuts?: boolean
+  normalize?: (value: unknown) => T
 }
 
 export interface HistoryActions {
@@ -65,13 +66,13 @@ export function isEditableTextElement(el: Element | null): boolean {
 export function useGeneratorHistory<T>(
   storageKey: string,
   initialValue: T,
-  options?: HistoryOptions
+  options?: HistoryOptions<T>
 ): [T, Dispatch<SetStateAction<T>>, HistoryControls<T>] {
   const maxDepth = options?.maxDepth ?? 30
   const debounceMs = options?.debounceMs ?? 400
   const enableShortcuts = options?.enableShortcuts ?? true
 
-  const [state, setStorageState] = useLocalStorage<T>(storageKey, initialValue)
+  const [state, setStorageState] = useLocalStorage<T>(storageKey, initialValue, options?.normalize)
   const stateRef = useRef<T>(state)
 
   useEffect(() => {

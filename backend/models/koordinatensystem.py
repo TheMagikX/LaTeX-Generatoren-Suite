@@ -1,8 +1,39 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-from pydantic import BaseModel, Field, model_validator
-from typing import List, Optional, Union
+import math
+from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import List, Literal, Optional, Union
 from models.base import BaseGeneratorConfig
+
+AXIS_LABEL_POS_MODES = ("axis_description", "axis_end", "custom")
+ALLOWED_AXIS_LABEL_ANCHORS = {
+    "center", "north", "south", "east", "west",
+    "north east", "north west", "south east", "south west",
+    "above", "below", "left", "right",
+    "above left", "above right", "below left", "below right",
+}
+
+
+def _parse_safe_float(
+    value: object,
+    default: float,
+    min_val: float,
+    max_val: float,
+) -> float:
+    if isinstance(value, bool) or value is None:
+        return default
+    raw = value
+    if isinstance(raw, str):
+        raw = raw.strip().replace(",", ".")
+        if not raw:
+            return default
+    try:
+        val = float(raw)  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError):
+        return default
+    if not math.isfinite(val):
+        return default
+    return max(min_val, min(max_val, val))
 
 class ShadeConfig(BaseModel):
     show: bool = False
@@ -342,16 +373,69 @@ class CoordinateSystemConfig(BaseGeneratorConfig):
         return self
     
     label_show: bool = True
+    axis_label_pos_mode: Literal["axis_description", "axis_end", "custom"] = "axis_description"
     xlabel: str = r"\large $x$"
     xlabel_pos: str = "0.99,0.05"
     xlabel_background: bool = False
     xlabel_background_sep: float = 1.5
+    xlabel_anchor: str = "west"
+    xlabel_xshift: float = 0.0
+    xlabel_yshift: float = 0.0
+    xlabel_custom_style: str = ""
     
     ylabel: str = r"\large $y$"
     ylabel_pos: str = "0.02,0.97"
     ylabel_background: bool = False
     ylabel_background_sep: float = 1.5
     ylabel_rot: bool = False
+    ylabel_anchor: str = "south"
+    ylabel_xshift: float = 0.0
+    ylabel_yshift: float = 0.0
+    ylabel_custom_style: str = ""
+
+    @field_validator("axis_label_pos_mode", mode="before")
+    @classmethod
+    def validate_axis_label_pos_mode(cls, value: object) -> str:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            if cleaned in AXIS_LABEL_POS_MODES:
+                return cleaned
+        return "axis_description"
+
+    @field_validator("xlabel_anchor", mode="before")
+    @classmethod
+    def validate_xlabel_anchor(cls, value: object) -> str:
+        if isinstance(value, str):
+            cleaned = value.strip().lower()
+            if cleaned in ALLOWED_AXIS_LABEL_ANCHORS:
+                return cleaned
+        return "west"
+
+    @field_validator("ylabel_anchor", mode="before")
+    @classmethod
+    def validate_ylabel_anchor(cls, value: object) -> str:
+        if isinstance(value, str):
+            cleaned = value.strip().lower()
+            if cleaned in ALLOWED_AXIS_LABEL_ANCHORS:
+                return cleaned
+        return "south"
+
+    @field_validator("xlabel_xshift", "xlabel_yshift", "ylabel_xshift", "ylabel_yshift", mode="before")
+    @classmethod
+    def validate_axis_label_shift(cls, value: object) -> float:
+        return _parse_safe_float(value, default=0.0, min_val=-500.0, max_val=500.0)
+
+    @field_validator("xlabel_background_sep", "ylabel_background_sep", mode="before")
+    @classmethod
+    def validate_axis_label_bg_sep(cls, value: object) -> float:
+        return _parse_safe_float(value, default=1.5, min_val=0.0, max_val=50.0)
+
+    @field_validator("xlabel_custom_style", "ylabel_custom_style", mode="before")
+    @classmethod
+    def validate_axis_label_custom_style(cls, value: object) -> str:
+        if isinstance(value, str):
+            return value
+        return ""
     
     majorticklabels: bool = True
     ticks_show: bool = True

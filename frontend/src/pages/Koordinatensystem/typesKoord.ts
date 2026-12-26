@@ -77,11 +77,16 @@ export interface ParametricPlot {
     label_show: boolean; label_text: string; label_pos: number; label_style: string
 }
 
+export type AxisLabelPosMode = 'axis_description' | 'axis_end' | 'custom'
+
 export interface Config {
     xmin: number; xmax: number; ymin: number; ymax: number
     label_show: boolean
+    axis_label_pos_mode: AxisLabelPosMode
     xlabel: string; xlabel_pos: string; xlabel_background: boolean; xlabel_background_sep: number
+    xlabel_anchor: string; xlabel_xshift: number; xlabel_yshift: number; xlabel_custom_style: string
     ylabel: string; ylabel_pos: string; ylabel_background: boolean; ylabel_background_sep: number; ylabel_rot: boolean
+    ylabel_anchor: string; ylabel_xshift: number; ylabel_yshift: number; ylabel_custom_style: string
     majorticklabels: boolean; ticks_show: boolean; tick_mode: string
     xticklist: string; yticklist: string
     x_tick_pos_manuell: string; x_tick_label_manuell: string

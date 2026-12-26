@@ -5,8 +5,11 @@ import type { Config } from './typesKoord'
 export const DEFAULT_CONFIG: Config = {
   xmin: 0.0, xmax: 7.25, ymin: 0.0, ymax: 4.25,
   label_show: true,
+  axis_label_pos_mode: 'axis_end',
   xlabel: '\\large $x$', xlabel_pos: '0.99,0.05', xlabel_background: false, xlabel_background_sep: 1.5,
+  xlabel_anchor: 'south east', xlabel_xshift: 0, xlabel_yshift: 3, xlabel_custom_style: '',
   ylabel: '\\large $y$', ylabel_pos: '0.02,0.97', ylabel_background: false, ylabel_background_sep: 1.5, ylabel_rot: false,
+  ylabel_anchor: 'north west', ylabel_xshift: 3, ylabel_yshift: 0, ylabel_custom_style: '',
   majorticklabels: true, ticks_show: true, tick_mode: 'Automatisch',
   xticklist: '', yticklist: '',
   x_tick_pos_manuell: '', x_tick_label_manuell: '',
@@ -32,3 +35,32 @@ export const DEFAULT_CONFIG: Config = {
 }
 
 export const FILL_PATTERNS = ['none', 'north east lines', 'north west lines', 'dots', 'crosshatch', 'grid', 'vertical lines', 'horizontal lines']
+
+export const AXIS_LABEL_POS_MODES = ['axis_description', 'axis_end', 'custom'] as const
+
+export const ALLOWED_AXIS_LABEL_ANCHORS = [
+  'center', 'north', 'south', 'east', 'west',
+  'north east', 'north west', 'south east', 'south west',
+  'above', 'below', 'left', 'right',
+  'above left', 'above right', 'below left', 'below right',
+] as const
+
+export const AXIS_LABEL_ANCHOR_OPTIONS: { value: string; label: string }[] = [
+  { value: 'west', label: 'west (links verankert)' },
+  { value: 'east', label: 'east (rechts verankert)' },
+  { value: 'south', label: 'south (unten verankert)' },
+  { value: 'north', label: 'north (oben verankert)' },
+  { value: 'north east', label: 'north east (oben rechts)' },
+  { value: 'north west', label: 'north west (oben links)' },
+  { value: 'south east', label: 'south east (unten rechts)' },
+  { value: 'south west', label: 'south west (unten links)' },
+  { value: 'center', label: 'center (zentriert)' },
+  { value: 'right', label: 'right (+ Abstand)' },
+  { value: 'left', label: 'left (+ Abstand)' },
+  { value: 'above', label: 'above (+ Abstand)' },
+  { value: 'below', label: 'below (+ Abstand)' },
+  { value: 'above right', label: 'above right (+ Abstand)' },
+  { value: 'above left', label: 'above left (+ Abstand)' },
+  { value: 'below right', label: 'below right (+ Abstand)' },
+  { value: 'below left', label: 'below left (+ Abstand)' },
+]

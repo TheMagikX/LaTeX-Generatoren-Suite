@@ -146,7 +146,135 @@ def _clean_mark_style(style_str: str) -> str:
         cleaned.append(t)
     return ", ".join(cleaned)
 
-from core.latex_document import PGFPLOTS_FALLBACK_PACKAGES, render_standalone_tikz
+from core.latex_document import PGFPLOTS_FALLBACK_PACKAGES, render_standalone_tikz, sanitize_tikz_options
+
+_POSITION_ANCHOR_KEYWORDS = {
+    "above", "below", "left", "right",
+    "above left", "above right", "below left", "below right",
+}
+
+_EXTENDED_DANGEROUS_TIKZ_CODE_RE = re.compile(
+    r"/\.code(?:\s+\w+)*\s*=|/\.(?:append|prefix|add)\s+code\s*=",
+    re.IGNORECASE,
+)
+
+
+def _format_pt(value: float, min_val: float = -500.0, max_val: float = 500.0) -> str:
+    try:
+        fval = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return "0"
+    if not math.isfinite(fval):
+        return "0"
+    clamped = max(min_val, min(max_val, fval))
+    s = f"{clamped:.3f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
+def _sanitize_axis_label_custom_style(raw: str) -> str:
+    if not raw or not isinstance(raw, str):
+        return ""
+    cleaned = sanitize_tikz_options(raw)
+    if not cleaned:
+        return ""
+    # Unescapetes % würde die schließende } in \begin{axis}[...] auskommentieren
+    if re.search(r"(?<!\\)((?:\\\\)*)%", cleaned):
+        return ""
+    # Ungerades abschließendes \ würde die schließende } escapen
+    if re.search(r"(?<!\\)(?:\\\\)*\\$", cleaned):
+        return ""
+    # Unescapetes # (Illegal parameter number)
+    if re.search(r"(?<!\\)((?:\\\\)*)#", cleaned):
+        return ""
+    # Erweiterte /.code-Varianten abweisen
+    if _EXTENDED_DANGEROUS_TIKZ_CODE_RE.search(cleaned):
+        return ""
+    cleaned = cleaned.strip().strip(",").strip()
+    if not cleaned:
+        return ""
+    if re.search(r"(?<!\\)(?:\\\\)*\\$", cleaned):
+        return ""
+    return cleaned
+
+
+def _format_axis_end_style(
+    anchor: str,
+    xshift: float,
+    yshift: float,
+    bg_enabled: bool,
+    bg_sep: float,
+    rotate_90: bool = False,
+) -> str:
+    parts = ["at={(ticklabel* cs:1)}"]
+    if anchor in _POSITION_ANCHOR_KEYWORDS:
+        parts.append(anchor)
+    else:
+        parts.append(f"anchor={anchor}")
+
+    xshift_str = _format_pt(xshift)
+    if xshift_str != "0":
+        parts.append(f"xshift={xshift_str}pt")
+    yshift_str = _format_pt(yshift)
+    if yshift_str != "0":
+        parts.append(f"yshift={yshift_str}pt")
+
+    if bg_enabled:
+        parts.append("fill=white")
+        parts.append(f"inner sep={_format_pt(bg_sep, 0.0, 50.0)}pt")
+
+    if rotate_90:
+        parts.append("rotate=90")
+
+    return ", ".join(parts)
+
+
+def _build_axis_label_opts(cfg: CoordinateSystemConfig) -> list[str]:
+    if cfg.axis_label_pos_mode == "axis_end":
+        x_style = _format_axis_end_style(
+            anchor=cfg.xlabel_anchor,
+            xshift=cfg.xlabel_xshift,
+            yshift=cfg.xlabel_yshift,
+            bg_enabled=cfg.xlabel_background,
+            bg_sep=cfg.xlabel_background_sep,
+        )
+        y_style = _format_axis_end_style(
+            anchor=cfg.ylabel_anchor,
+            xshift=cfg.ylabel_xshift,
+            yshift=cfg.ylabel_yshift,
+            bg_enabled=cfg.ylabel_background,
+            bg_sep=cfg.ylabel_background_sep,
+            rotate_90=cfg.ylabel_rot,
+        )
+        return [
+            f"xlabel={{{cfg.xlabel}}}",
+            f"xlabel style={{{x_style}}}",
+            f"ylabel={{{cfg.ylabel}}}",
+            f"ylabel style={{{y_style}}}",
+        ]
+
+    if cfg.axis_label_pos_mode == "custom":
+        x_style = _sanitize_axis_label_custom_style(cfg.xlabel_custom_style) or "at={(ticklabel* cs:1)}, anchor=west"
+        y_style = _sanitize_axis_label_custom_style(cfg.ylabel_custom_style) or "at={(ticklabel* cs:1)}, anchor=south"
+        return [
+            f"xlabel={{{cfg.xlabel}}}",
+            f"xlabel style={{{x_style}}}",
+            f"ylabel={{{cfg.ylabel}}}",
+            f"ylabel style={{{y_style}}}",
+        ]
+
+    # Modus "axis_description" (exakter Bestandsschutz)
+    xlab_bg = f",fill=white,inner sep={cfg.xlabel_background_sep}pt" if cfg.xlabel_background else ""
+    ylab_bg = f",fill=white,inner sep={cfg.ylabel_background_sep}pt" if cfg.ylabel_background else ""
+    yrot = "rotate=90" if cfg.ylabel_rot else ""
+    yanch = "north east" if cfg.ylabel_rot else "west"
+    return [
+        f"xlabel={{{cfg.xlabel}}}",
+        f"every axis x label/.style={{at={{(axis description cs:{cfg.xlabel_pos})}}, anchor=east}}",
+        f"ylabel={{{cfg.ylabel}}}",
+        f"every axis y label/.style={{at={{(axis description cs:{cfg.ylabel_pos})}}, anchor={yanch}}}",
+        f"x label style={{{xlab_bg}}}",
+        f"y label style={{ {ylab_bg},{yrot} }}",
+    ]
 
 def _format_node_opts(n: NodeConfig) -> str:
     parts = []
@@ -387,18 +515,7 @@ def generate_koordinatensystem_latex(cfg: CoordinateSystemConfig) -> str:
     opts.append(f"major tick style={{line width={cfg.tick_width}pt,draw={cfg.tick_color}{tick_extras}}}" if cfg.ticks_show else "major tick style={draw=none}")
 
     if cfg.label_show:
-        xlab_bg = f",fill=white,inner sep={cfg.xlabel_background_sep}pt" if cfg.xlabel_background else ""
-        ylab_bg = f",fill=white,inner sep={cfg.ylabel_background_sep}pt" if cfg.ylabel_background else ""
-        yrot = "rotate=90" if cfg.ylabel_rot else ""
-        yanch = "north east" if cfg.ylabel_rot else "west"
-        opts += [
-            f"xlabel={{{cfg.xlabel}}}",
-            f"every axis x label/.style={{at={{(axis description cs:{cfg.xlabel_pos})}}, anchor=east}}",
-            f"ylabel={{{cfg.ylabel}}}",
-            f"every axis y label/.style={{at={{(axis description cs:{cfg.ylabel_pos})}}, anchor={yanch}}}",
-            f"x label style={{{xlab_bg}}}",
-            f"y label style={{ {ylab_bg},{yrot} }}",
-        ]
+        opts += _build_axis_label_opts(cfg)
 
     opts += [
         "xmajorgrids=true", "ymajorgrids=true", "xminorgrids=true", "yminorgrids=true",

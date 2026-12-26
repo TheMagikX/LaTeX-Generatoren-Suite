@@ -1,0 +1,36 @@
+{
+  "xmin": -1.0,
+  "xmax": 5.25,
+  "ymin": -1.0,
+  "ymax": 4.25,
+  "label_show": true,
+  "axis_label_pos_mode": "custom",
+  "xlabel": "\\large $x$",
+  "xlabel_custom_style": "at={(ticklabel* cs:1)}, anchor=west, xshift=3pt",
+  "ylabel": "\\large $y$",
+  "ylabel_custom_style": "at={(ticklabel* cs:1)}, anchor=south, yshift=3pt",
+  "grid_show": true,
+  "plots": [
+    {
+      "show": true,
+      "func": "x - 0.5",
+      "color": "#16a34a",
+      "line_width": "very thick",
+      "line_style": "solid",
+      "label_show": false,
+      "label_text": "",
+      "shades": [],
+      "betweens": [],
+      "slopes": [],
+      "tangents": []
+    }
+  ],
+  "csv_plots": [],
+  "nodes": [],
+  "points": [],
+  "parametric_plots": [],
+  "manual_code": "",
+  "pakete_laden": true,
+  "command_laden": true,
+  "font_family": "Lato"
+}

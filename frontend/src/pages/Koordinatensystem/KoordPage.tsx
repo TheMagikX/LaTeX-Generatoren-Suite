@@ -20,7 +20,11 @@ import { KoordTabAchsen } from './components/KoordTabAchsen'
 import { KoordTabLayers } from './components/KoordTabLayers'
 
 const KoordPage = () => {
-  const [config, setConfig, history] = useGeneratorHistory<Config>('ks-koordinatensystem', DEFAULT_CONFIG)
+  const [config, setConfig, history] = useGeneratorHistory<Config>(
+    'ks-koordinatensystem',
+    DEFAULT_CONFIG,
+    { normalize: normalizeKoordConfig }
+  )
   const [activeTab, setActiveTab] = useState('quick')
   const [previewDpi, setPreviewDpi] = useState(300)
   const [plotSubTabs, setPlotSubTabs] = useState<Record<number, string>>({})

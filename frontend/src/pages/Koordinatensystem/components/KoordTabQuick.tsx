@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { LineChart, Type, Sliders, RotateCcw, Sparkles } from 'lucide-react'
-import { Accordion, Field, Input, NumberInput } from '../../../components/ui'
+import { Accordion, Field, Input, NumberInput, Select } from '../../../components/ui'
 import { calcXLabelPos, calcYLabelPos, calcDefaultTickRange } from '../utilsKoord'
-import type { Config } from '../typesKoord'
+import { AXIS_LABEL_ANCHOR_OPTIONS } from '../constantsKoord'
+import type { AxisLabelPosMode, Config } from '../typesKoord'
 
 interface KoordTabQuickProps {
   config: Config
@@ -110,67 +111,200 @@ export const KoordTabQuick = ({ config, updateConfig }: KoordTabQuickProps) => {
 
       {/* 2. Achsenbeschriftung & Position */}
       <Accordion title="Achsenbeschriftung & Position" icon={<Type size={18} />} defaultOpen={true}>
-        <div className="grid grid-cols-2 divide-x divide-line/50">
-          {/* X Label */}
-          <div className="space-y-4 pr-6">
-            <div className="text-center py-1.5 bg-panel border border-line rounded-lg shadow-xs">
-              <h4 className="font-display font-bold text-xs text-ink tracking-wider uppercase">x-Achsen-Label</h4>
-            </div>
-            <Field label="Beschriftung (LaTeX)">
-              <Input
-                value={config.xlabel}
-                onChange={e => updateConfig('xlabel', e.target.value)}
-                placeholder="$x$"
-              />
-            </Field>
-            <Field label="Position (x,y relativ)">
-              <div className="flex gap-2">
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 divide-x divide-line/50">
+            {/* X Label */}
+            <div className="space-y-3 pr-6">
+              <div className="text-center py-1.5 bg-panel border border-line rounded-lg shadow-xs">
+                <h4 className="font-display font-bold text-xs text-ink tracking-wider uppercase">x-Achsen-Label</h4>
+              </div>
+              <Field label="Beschriftung (LaTeX)">
                 <Input
-                  value={config.xlabel_pos}
-                  onChange={e => updateConfig('xlabel_pos', e.target.value)}
-                  placeholder="0.99,0.05"
+                  value={config.xlabel}
+                  onChange={e => updateConfig('xlabel', e.target.value)}
+                  placeholder="$x$"
                 />
-                <button
-                  type="button"
-                  onClick={() => updateConfig('xlabel_pos', calcXLabelPos(config.ymin, config.ymax))}
-                  className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim cursor-pointer flex items-center justify-center shrink-0"
-                  title="Optimale Position berechnen"
-                >
-                  <RotateCcw size={16} />
-                </button>
+              </Field>
+            </div>
+
+            {/* Y Label */}
+            <div className="space-y-3 pl-6">
+              <div className="text-center py-1.5 bg-panel border border-line rounded-lg shadow-xs">
+                <h4 className="font-display font-bold text-xs text-ink tracking-wider uppercase">y-Achsen-Label</h4>
+              </div>
+              <Field label="Beschriftung (LaTeX)">
+                <Input
+                  value={config.ylabel}
+                  onChange={e => updateConfig('ylabel', e.target.value)}
+                  placeholder="$y$"
+                />
+              </Field>
+            </div>
+          </div>
+
+          <div className="bg-raised/20 p-3 rounded-xl border border-line/50">
+            <Field label="Positionierungsmodus">
+              <div className="flex gap-1 p-1 bg-panel rounded-lg border border-line">
+                {([
+                  { id: 'axis_end', label: 'Achsenende' },
+                  { id: 'axis_description', label: 'Relativ' },
+                  { id: 'custom', label: 'Eigener Stil' },
+                ] as { id: AxisLabelPosMode; label: string }[]).map(m => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => updateConfig('axis_label_pos_mode', m.id)}
+                    className={`flex-1 px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                      config.axis_label_pos_mode === m.id
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'text-ghost hover:text-ink hover:bg-raised'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               </div>
             </Field>
           </div>
 
-          {/* Y Label */}
-          <div className="space-y-4 pl-6">
-            <div className="text-center py-1.5 bg-panel border border-line rounded-lg shadow-xs">
-              <h4 className="font-display font-bold text-xs text-ink tracking-wider uppercase">y-Achsen-Label</h4>
+          <div className="grid grid-cols-2 divide-x divide-line/50">
+            {/* X Label Position */}
+            <div className="space-y-4 pr-6">
+              {config.axis_label_pos_mode === 'axis_end' && (
+                <div className="space-y-3">
+                  <Field label="Anker">
+                    <Select
+                      value={config.xlabel_anchor}
+                      onChange={e => updateConfig('xlabel_anchor', e.target.value)}
+                    >
+                      {AXIS_LABEL_ANCHOR_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="xshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.xlabel_xshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('xlabel_xshift', Number.isFinite(v) ? v : 0)
+                        }}
+                      />
+                    </Field>
+                    <Field label="yshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.xlabel_yshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('xlabel_yshift', Number.isFinite(v) ? v : 0)
+                        }}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )}
+              {config.axis_label_pos_mode === 'axis_description' && (
+                <Field label="Position (x,y relativ)">
+                  <div className="flex gap-2">
+                    <Input
+                      value={config.xlabel_pos}
+                      onChange={e => updateConfig('xlabel_pos', e.target.value)}
+                      placeholder="0.99,0.05"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateConfig('xlabel_pos', calcXLabelPos(config.ymin, config.ymax))}
+                      className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim cursor-pointer flex items-center justify-center shrink-0"
+                      title="Optimale Position berechnen"
+                    >
+                      <RotateCcw size={16} />
+                    </button>
+                  </div>
+                </Field>
+              )}
+              {config.axis_label_pos_mode === 'custom' && (
+                <Field label="Eigener Stil (xlabel style)">
+                  <Input
+                    value={config.xlabel_custom_style}
+                    onChange={e => updateConfig('xlabel_custom_style', e.target.value)}
+                    placeholder="at={(ticklabel* cs:1)}, anchor=west"
+                    className="font-mono text-xs"
+                  />
+                </Field>
+              )}
             </div>
-            <Field label="Beschriftung (LaTeX)">
-              <Input
-                value={config.ylabel}
-                onChange={e => updateConfig('ylabel', e.target.value)}
-                placeholder="$y$"
-              />
-            </Field>
-            <Field label="Position (x,y relativ)">
-              <div className="flex gap-2">
-                <Input
-                  value={config.ylabel_pos}
-                  onChange={e => updateConfig('ylabel_pos', e.target.value)}
-                  placeholder="0.02,0.97"
-                />
-                <button
-                  type="button"
-                  onClick={() => updateConfig('ylabel_pos', calcYLabelPos(config.xmin, config.xmax))}
-                  className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim cursor-pointer flex items-center justify-center shrink-0"
-                  title="Optimale Position berechnen"
-                >
-                  <RotateCcw size={16} />
-                </button>
-              </div>
-            </Field>
+
+            {/* Y Label Position */}
+            <div className="space-y-4 pl-6">
+              {config.axis_label_pos_mode === 'axis_end' && (
+                <div className="space-y-3">
+                  <Field label="Anker">
+                    <Select
+                      value={config.ylabel_anchor}
+                      onChange={e => updateConfig('ylabel_anchor', e.target.value)}
+                    >
+                      {AXIS_LABEL_ANCHOR_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="xshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.ylabel_xshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('ylabel_xshift', Number.isFinite(v) ? v : 0)
+                        }}
+                      />
+                    </Field>
+                    <Field label="yshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.ylabel_yshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('ylabel_yshift', Number.isFinite(v) ? v : 0)
+                        }}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )}
+              {config.axis_label_pos_mode === 'axis_description' && (
+                <Field label="Position (x,y relativ)">
+                  <div className="flex gap-2">
+                    <Input
+                      value={config.ylabel_pos}
+                      onChange={e => updateConfig('ylabel_pos', e.target.value)}
+                      placeholder="0.02,0.97"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateConfig('ylabel_pos', calcYLabelPos(config.xmin, config.xmax))}
+                      className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim cursor-pointer flex items-center justify-center shrink-0"
+                      title="Optimale Position berechnen"
+                    >
+                      <RotateCcw size={16} />
+                    </button>
+                  </div>
+                </Field>
+              )}
+              {config.axis_label_pos_mode === 'custom' && (
+                <Field label="Eigener Stil (ylabel style)">
+                  <Input
+                    value={config.ylabel_custom_style}
+                    onChange={e => updateConfig('ylabel_custom_style', e.target.value)}
+                    placeholder="at={(ticklabel* cs:1)}, anchor=south"
+                    className="font-mono text-xs"
+                  />
+                </Field>
+              )}
+            </div>
           </div>
         </div>
       </Accordion>

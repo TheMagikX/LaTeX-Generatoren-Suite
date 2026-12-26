@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Type, RotateCcw, Kanban, Grid3X3, MousePointer2, Sliders, Info } from 'lucide-react'
-import { Accordion, Switch, SecHead, Field, Input, NumberInput, Label } from '../../../components/ui'
+import { Accordion, Switch, SecHead, Field, Input, NumberInput, Label, Select } from '../../../components/ui'
 import { calcXLabelPos, calcYLabelPos, calcDefaultTickRange } from '../utilsKoord'
+import { AXIS_LABEL_ANCHOR_OPTIONS } from '../constantsKoord'
 import { Chk } from './KoordControls'
-import type { Config } from '../typesKoord'
+import type { AxisLabelPosMode, Config } from '../typesKoord'
 
 interface KoordTabAchsenProps {
   config: Config
@@ -36,8 +37,9 @@ export const KoordTabAchsen = ({ config, updateConfig }: KoordTabAchsenProps) =>
             <Switch checked={config.label_show} onChange={(v: boolean) => updateConfig('label_show', v)} />
           </div>
 
+          {/* Labels & Label Quick Presets */}
           <div className="grid grid-cols-2 divide-x divide-line/50">
-            {/* X-Axis */}
+            {/* X-Axis Label */}
             <div className="space-y-4 pr-6">
               <div className="text-center py-2 bg-panel border border-line rounded-xl shadow-xs">
                 <h3 className="font-display font-bold text-sm text-ink tracking-wider">x-Achse</h3>
@@ -45,56 +47,29 @@ export const KoordTabAchsen = ({ config, updateConfig }: KoordTabAchsenProps) =>
               <Field label="Beschriftung (LaTeX)">
                 <Input value={config.xlabel} onChange={e => updateConfig('xlabel', e.target.value)} />
               </Field>
-              <div className="space-y-4 mt-1">
+              <div className="flex flex-wrap gap-2">
                 {[
-                  {
-                    title: "Bereiche",
-                    items: [
-                      { label: 'x', xmin: 0, xlabel: '\\large $x$'},
-                      { label: 't', xmin: 0, xlabel: '\\large $t$'},
-                      { label: 't in s', xlabel: '\\large $t$ in $\\si{\\second}$'},
-                    ]
-                  },
-                ].map(group => (
-                  <div key={group.title} className="flex flex-wrap gap-2">
-                    {group.items.map((p, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => {
-                          Object.entries(p).forEach(([key, value]) => {
-                            if (key !== 'label' && value !== undefined) updateConfig(key as keyof Config, value);
-                          });
-                        }}
-                        className="px-3 py-1.5 bg-raised hover:bg-overlay text-ink rounded-lg text-xs font-medium transition-colors border border-transparent hover:border-border"
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <Field label="Position ((x,y), Prozentual zum Koordinatensystem)">
-                <div className="flex gap-2">
-                  <Input value={config.xlabel_pos} onChange={e => updateConfig('xlabel_pos', e.target.value)} placeholder="0.99,0.05" />
+                  { label: 'x', xmin: 0, xlabel: '\\large $x$' },
+                  { label: 't', xmin: 0, xlabel: '\\large $t$' },
+                  { label: 't in s', xlabel: '\\large $t$ in $\\si{\\second}$' },
+                ].map((p, idx) => (
                   <button
-                    onClick={() => updateConfig('xlabel_pos', calcXLabelPos(config.ymin, config.ymax))}
-                    className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim"
-                    title="Optimale Position berechnen"
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      Object.entries(p).forEach(([key, value]) => {
+                        if (key !== 'label' && value !== undefined) updateConfig(key as keyof Config, value)
+                      })
+                    }}
+                    className="px-3 py-1.5 bg-raised hover:bg-overlay text-ink rounded-lg text-xs font-medium transition-colors border border-transparent hover:border-border cursor-pointer"
                   >
-                    <RotateCcw size={16} />
+                    {p.label}
                   </button>
-                </div>
-              </Field>
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <Switch checked={config.xlabel_background} onChange={(v: boolean) => updateConfig('xlabel_background', v)} label="Hintergrund füllen" />
-                <div className="flex items-center gap-2">
-                  <Label className="mb-0 text-caption whitespace-nowrap">Abstand</Label>
-                  <NumberInput step="0.25" value={config.xlabel_background_sep} onChange={e => updateConfig('xlabel_background_sep', parseFloat(e.target.value))} className="h-8" />
-                </div>
+                ))}
               </div>
             </div>
 
-            {/* Y-Axis */}
+            {/* Y-Axis Label */}
             <div className="space-y-4 pl-6">
               <div className="text-center py-2 bg-panel border border-line rounded-xl shadow-xs">
                 <h3 className="font-display font-bold text-sm text-ink tracking-wider">y-Achse</h3>
@@ -102,53 +77,292 @@ export const KoordTabAchsen = ({ config, updateConfig }: KoordTabAchsenProps) =>
               <Field label="Beschriftung (LaTeX)">
                 <Input value={config.ylabel} onChange={e => updateConfig('ylabel', e.target.value)} />
               </Field>
-              <div className="space-y-4 mt-1">
+              <div className="flex flex-wrap gap-2">
                 {[
-                  {
-                    title: "Bereiche",
-                    items: [
-                      { label: 'y', xmin: 0, ylabel: '\\large $y$'},
-                      { label: 'f(x)', xmin: 0, ylabel: '\\large $f(x)$'},
-                      { label: 'f(t)', xmin: 0, ylabel: '\\large $f(t)$'},
-                      { label: 's in m', ylabel: '\\large $s$ in $\\si{\\metre}$'},
-                      { label: 'v in m/s', ylabel: '\\large $v$ in $\\si{\\metre\\per\\second}$'},
-                      { label: <>a in m/s<sup>2</sup></>, ylabel: '\\large $a$ in $\\si{\\metre\\per\\second\\squared}$'},
-                    ]
-                  },
-                ].map(group => (
-                  <div key={group.title} className="flex flex-wrap gap-2">
-                    {group.items.map((p, idx) => (
+                  { label: 'y', xmin: 0, ylabel: '\\large $y$' },
+                  { label: 'f(x)', xmin: 0, ylabel: '\\large $f(x)$' },
+                  { label: 'f(t)', xmin: 0, ylabel: '\\large $f(t)$' },
+                  { label: 's in m', ylabel: '\\large $s$ in $\\si{\\metre}$' },
+                  { label: 'v in m/s', ylabel: '\\large $v$ in $\\si{\\metre\\per\\second}$' },
+                  { label: <>a in m/s<sup>2</sup></>, ylabel: '\\large $a$ in $\\si{\\metre\\per\\second\\squared}$' },
+                ].map((p, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      Object.entries(p).forEach(([key, value]) => {
+                        if (key !== 'label' && value !== undefined) updateConfig(key as keyof Config, value)
+                      })
+                    }}
+                    className="px-3 py-1.5 bg-raised hover:bg-overlay text-ink rounded-lg text-xs font-medium transition-colors border border-transparent hover:border-border cursor-pointer"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <Field label="Positionierungsmodus">
+            <div className="flex gap-1 p-1 bg-panel rounded-lg border border-line">
+              {([
+                { id: 'axis_end', label: 'Achsenende' },
+                { id: 'axis_description', label: 'Relativ' },
+                { id: 'custom', label: 'Eigener Stil' },
+              ] as { id: AxisLabelPosMode; label: string }[]).map(m => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => updateConfig('axis_label_pos_mode', m.id)}
+                  className={`flex-1 px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    config.axis_label_pos_mode === m.id
+                      ? 'bg-primary text-white shadow-lg'
+                      : 'text-ghost hover:text-ink hover:bg-raised'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </Field>
+
+          {/* Positioning Controls */}
+          <div className="grid grid-cols-2 divide-x divide-line/50">
+            {/* X-Axis Positioning */}
+            <div className="space-y-4 pr-6">
+              {config.axis_label_pos_mode === 'axis_end' && (
+                <div className="space-y-3">
+                  <Field label="Anker (TikZ)">
+                    <Select
+                      value={config.xlabel_anchor}
+                      onChange={e => updateConfig('xlabel_anchor', e.target.value)}
+                    >
+                      {AXIS_LABEL_ANCHOR_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: 'Rechts', anchor: 'west' },
+                      { label: 'Darunter', anchor: 'north east' },
+                      { label: 'Darüber', anchor: 'south east' },
+                    ].map(preset => (
                       <button
-                        key={idx}
-                        onClick={() => {
-                          Object.entries(p).forEach(([key, value]) => {
-                            if (key !== 'label' && value !== undefined) updateConfig(key as keyof Config, value);
-                          });
-                        }}
-                        className="px-3 py-1.5 bg-raised hover:bg-overlay text-ink rounded-lg text-xs font-medium transition-colors border border-transparent hover:border-border"
+                        key={preset.anchor}
+                        type="button"
+                        onClick={() => updateConfig('xlabel_anchor', preset.anchor)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
+                          config.xlabel_anchor === preset.anchor
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-raised hover:bg-overlay text-ink border-transparent hover:border-border'
+                        }`}
                       >
-                        {p.label}
+                        {preset.label}
                       </button>
                     ))}
                   </div>
-                ))}
-              </div>
-              <Field label="Position ((x,y), Prozentual zum Koordinatensystem)">
-                <div className="flex gap-2">
-                  <Input value={config.ylabel_pos} onChange={e => updateConfig('ylabel_pos', e.target.value)} placeholder="0.02,0.97" />
-                  <button
-                    onClick={() => updateConfig('ylabel_pos', calcYLabelPos(config.xmin, config.xmax))}
-                    className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim"
-                    title="Optimale Position berechnen"
-                  >
-                    <RotateCcw size={16} />
-                  </button>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="xshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.xlabel_xshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('xlabel_xshift', Number.isFinite(v) ? v : 0)
+                        }}
+                        className="h-8"
+                      />
+                    </Field>
+                    <Field label="yshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.xlabel_yshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('xlabel_yshift', Number.isFinite(v) ? v : 0)
+                        }}
+                        className="h-8"
+                      />
+                    </Field>
+                  </div>
                 </div>
-              </Field>
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <Switch checked={config.ylabel_background} onChange={(v: boolean) => updateConfig('ylabel_background', v)} label="Hintergrund füllen" />
-                <Switch checked={config.ylabel_rot} onChange={(v: boolean) => updateConfig('ylabel_rot', v)} label="Vertikal" />
-              </div>
+              )}
+              {config.axis_label_pos_mode === 'axis_description' && (
+                <Field label="Position ((x,y), Prozentual zum Koordinatensystem)">
+                  <div className="flex gap-2">
+                    <Input value={config.xlabel_pos} onChange={e => updateConfig('xlabel_pos', e.target.value)} placeholder="0.99,0.05" />
+                    <button
+                      type="button"
+                      onClick={() => updateConfig('xlabel_pos', calcXLabelPos(config.ymin, config.ymax))}
+                      className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim cursor-pointer"
+                      title="Optimale Position berechnen"
+                    >
+                      <RotateCcw size={16} />
+                    </button>
+                  </div>
+                </Field>
+              )}
+              {config.axis_label_pos_mode === 'custom' && (
+                <div className="space-y-2">
+                  <Field label="Eigener TikZ-Stil (xlabel style)">
+                    <Input
+                      value={config.xlabel_custom_style}
+                      onChange={e => updateConfig('xlabel_custom_style', e.target.value)}
+                      placeholder="at={(ticklabel* cs:1)}, anchor=west"
+                      className="font-mono text-xs"
+                    />
+                  </Field>
+                  <button
+                    type="button"
+                    onClick={() => updateConfig('xlabel_custom_style', `at={(ticklabel* cs:1)}, anchor=${config.xlabel_anchor}`)}
+                    className="px-2.5 py-1 bg-raised hover:bg-overlay text-ink rounded-lg text-xs font-medium transition-colors border border-rim cursor-pointer"
+                  >
+                    Vorlage einfügen
+                  </button>
+                  <p className="text-caption text-muted">
+                    Steuert den kompletten Node-Stil. Nicht erlaubt: <code className="font-mono">%</code>, <code className="font-mono">#</code>, <code className="font-mono">;</code>, <code className="font-mono">[ ]</code> oder ein einzelnes <code className="font-mono">\</code> am Ende.
+                  </p>
+                </div>
+              )}
+              {config.axis_label_pos_mode !== 'custom' && (
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <Switch checked={config.xlabel_background} onChange={(v: boolean) => updateConfig('xlabel_background', v)} label="Hintergrund füllen" />
+                  <div className="flex items-center gap-2">
+                    <Label className="mb-0 text-caption whitespace-nowrap">Abstand</Label>
+                    <NumberInput
+                      step="0.25"
+                      value={config.xlabel_background_sep}
+                      onChange={e => {
+                        const v = parseFloat(e.target.value)
+                        updateConfig('xlabel_background_sep', Number.isFinite(v) ? v : 1.5)
+                      }}
+                      className="h-8"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Y-Axis Positioning */}
+            <div className="space-y-4 pl-6">
+              {config.axis_label_pos_mode === 'axis_end' && (
+                <div className="space-y-3">
+                  <Field label="Anker (TikZ)">
+                    <Select
+                      value={config.ylabel_anchor}
+                      onChange={e => updateConfig('ylabel_anchor', e.target.value)}
+                    >
+                      {AXIS_LABEL_ANCHOR_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: 'Darüber', anchor: 'south' },
+                      { label: 'Links', anchor: 'east' },
+                      { label: 'Rechts', anchor: 'north west' },
+                    ].map(preset => (
+                      <button
+                        key={preset.anchor}
+                        type="button"
+                        onClick={() => updateConfig('ylabel_anchor', preset.anchor)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
+                          config.ylabel_anchor === preset.anchor
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-raised hover:bg-overlay text-ink border-transparent hover:border-border'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="xshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.ylabel_xshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('ylabel_xshift', Number.isFinite(v) ? v : 0)
+                        }}
+                        className="h-8"
+                      />
+                    </Field>
+                    <Field label="yshift (pt)">
+                      <NumberInput
+                        step="0.5"
+                        value={config.ylabel_yshift}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('ylabel_yshift', Number.isFinite(v) ? v : 0)
+                        }}
+                        className="h-8"
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )}
+              {config.axis_label_pos_mode === 'axis_description' && (
+                <Field label="Position ((x,y), Prozentual zum Koordinatensystem)">
+                  <div className="flex gap-2">
+                    <Input value={config.ylabel_pos} onChange={e => updateConfig('ylabel_pos', e.target.value)} placeholder="0.02,0.97" />
+                    <button
+                      type="button"
+                      onClick={() => updateConfig('ylabel_pos', calcYLabelPos(config.xmin, config.xmax))}
+                      className="p-2.5 rounded-lg bg-raised hover:bg-overlay text-muted hover:text-primary transition-all border border-rim cursor-pointer"
+                      title="Optimale Position berechnen"
+                    >
+                      <RotateCcw size={16} />
+                    </button>
+                  </div>
+                </Field>
+              )}
+              {config.axis_label_pos_mode === 'custom' && (
+                <div className="space-y-2">
+                  <Field label="Eigener TikZ-Stil (ylabel style)">
+                    <Input
+                      value={config.ylabel_custom_style}
+                      onChange={e => updateConfig('ylabel_custom_style', e.target.value)}
+                      placeholder="at={(ticklabel* cs:1)}, anchor=south"
+                      className="font-mono text-xs"
+                    />
+                  </Field>
+                  <button
+                    type="button"
+                    onClick={() => updateConfig('ylabel_custom_style', `at={(ticklabel* cs:1)}, anchor=${config.ylabel_anchor}`)}
+                    className="px-2.5 py-1 bg-raised hover:bg-overlay text-ink rounded-lg text-xs font-medium transition-colors border border-rim cursor-pointer"
+                  >
+                    Vorlage einfügen
+                  </button>
+                  <p className="text-caption text-muted">
+                    Steuert den kompletten Node-Stil. Nicht erlaubt: <code className="font-mono">%</code>, <code className="font-mono">#</code>, <code className="font-mono">;</code>, <code className="font-mono">[ ]</code> oder ein einzelnes <code className="font-mono">\</code> am Ende.
+                  </p>
+                </div>
+              )}
+              {config.axis_label_pos_mode !== 'custom' && (
+                <div className="space-y-2 pt-2">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Switch checked={config.ylabel_background} onChange={(v: boolean) => updateConfig('ylabel_background', v)} label="Hintergrund füllen" />
+                    <Switch checked={config.ylabel_rot} onChange={(v: boolean) => updateConfig('ylabel_rot', v)} label="Vertikal" />
+                  </div>
+                  {config.ylabel_background && (
+                    <div className="flex items-center gap-2">
+                      <Label className="mb-0 text-caption whitespace-nowrap">Abstand</Label>
+                      <NumberInput
+                        step="0.25"
+                        value={config.ylabel_background_sep}
+                        onChange={e => {
+                          const v = parseFloat(e.target.value)
+                          updateConfig('ylabel_background_sep', Number.isFinite(v) ? v : 1.5)
+                        }}
+                        className="h-8"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

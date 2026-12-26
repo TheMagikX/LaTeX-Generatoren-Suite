@@ -155,7 +155,11 @@ class Koord2DAiHandler(BaseGeneratorAiHandler):
         if current_config:
             preserved_keys = [
                 "font_family", "axis_color", "axis_width", "tick_color", "tick_width",
-                "grid_major_color", "grid_minor_color", "width_cm", "samples"
+                "grid_major_color", "grid_minor_color", "width_cm", "samples",
+                "axis_label_pos_mode",
+                "xlabel_anchor", "xlabel_xshift", "xlabel_yshift",
+                "ylabel_anchor", "ylabel_xshift", "ylabel_yshift",
+                "xlabel_custom_style", "ylabel_custom_style",
             ]
             for pk in preserved_keys:
                 if pk in current_config and current_config[pk] is not None:
