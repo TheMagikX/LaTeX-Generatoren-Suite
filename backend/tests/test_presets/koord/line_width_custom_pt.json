@@ -1,0 +1,20 @@
+{
+  "xmin": -2.0,
+  "xmax": 4.0,
+  "ymin": -1.0,
+  "ymax": 6.0,
+  "plots": [
+    {
+      "func": "x^2",
+      "color": "#2563eb",
+      "line_width": "line width=2pt",
+      "line_style": "solid"
+    },
+    {
+      "func": "x + 1",
+      "color": "#ef4444",
+      "line_width": "line width=3pt",
+      "line_style": "dashed"
+    }
+  ]
+}

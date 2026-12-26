@@ -37,7 +37,7 @@ export const KoordCSVCard = ({
   hasCopiedStyle
 }: KoordCSVCardProps) => {
   const currentColor = csv.color || '#1e293b'
-  const currentLineWidth = csv.line_width || 'thick'
+  const currentLineWidth = csv.line_width || 'very thick'
   const currentLineStyle = csv.line_style || 'solid'
   const isCustomColor = !COLOR_PRESETS.some(cp => cp.color.toLowerCase() === currentColor.toLowerCase())
 

@@ -41,5 +41,7 @@ export const LINE_WIDTH_OPTIONS = [
   { value: 'thick', label: 'Dick (0.8 pt)' },
   { value: 'very thick', label: 'Sehr dick (1.2 pt)' },
   { value: 'ultra thick', label: 'Extra dick (1.6 pt)' },
+  { value: 'line width=2pt', label: 'Stark (2.0 pt)' },
+  { value: 'line width=3pt', label: 'Sehr stark (3.0 pt)' },
 ]
 

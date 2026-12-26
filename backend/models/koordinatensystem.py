@@ -107,10 +107,10 @@ class SlopeConfig(BaseModel):
     x0: float = 1.0
     dx: float = 1.0
     color: str = "#1e293b"
-    line_width: str = "thick"
+    line_width: str = "very thick"
     line_style: str = "solid"
     custom_style: str = ""
-    style: str = "black, thick"
+    style: str = "black, very thick"
     label_show: bool = True
     label_x: str = r"$\Delta x$"
     label_y: str = r"$\Delta y$"
@@ -120,7 +120,7 @@ class SlopeConfig(BaseModel):
     @classmethod
     def migrate_legacy_slope_style(cls, values: dict):
         if isinstance(values, dict):
-            return _migrate_legacy_stroke_style(values, default_color="#1e293b", default_width="thick", default_style="solid")
+            return _migrate_legacy_stroke_style(values, default_color="#1e293b", default_width="very thick", default_style="solid")
         return values
 
 class TangentConfig(BaseModel):
@@ -129,10 +129,10 @@ class TangentConfig(BaseModel):
     xmin: Optional[float] = None
     xmax: Optional[float] = None
     color: str = "#ef4444"
-    line_width: str = "thick"
+    line_width: str = "very thick"
     line_style: str = "solid"
     custom_style: str = ""
-    style: str = "red, thick"
+    style: str = "red, very thick"
     is_normal: bool = False
     label_show: bool = False
     label_text: str = ""
@@ -142,14 +142,14 @@ class TangentConfig(BaseModel):
     @classmethod
     def migrate_legacy_tangent_style(cls, values: dict):
         if isinstance(values, dict):
-            return _migrate_legacy_stroke_style(values, default_color="#ef4444", default_width="thick", default_style="solid")
+            return _migrate_legacy_stroke_style(values, default_color="#ef4444", default_width="very thick", default_style="solid")
         return values
 
 class PlotConfig(BaseModel):
     show: bool = True
     func: str
     color: str = "#1e293b"
-    line_width: str = "thick"
+    line_width: str = "very thick"
     line_style: str = "solid"
     custom_style: str = ""
     settings: Optional[str] = None
@@ -231,7 +231,7 @@ class CSVPlotConfig(BaseModel):
     show: bool = True
     path: str
     color: str = "#1e293b"
-    line_width: str = "thick"
+    line_width: str = "very thick"
     line_style: str = "solid"
     custom_style: str = ""
     style: Optional[str] = None

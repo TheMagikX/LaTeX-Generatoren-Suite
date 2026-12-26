@@ -76,13 +76,13 @@ export const KoordPlotCard = ({
   const updateSlope = (si: number, key: keyof SlopeConfig, value: unknown) => {
     const sl = [...plot.slopes]; sl[si] = { ...sl[si], [key]: value }; onUpdate('slopes', sl)
   }
-  const addSlope = () => onUpdate('slopes', [...plot.slopes, { show: true, x0: 1.0, dx: 1.0, color: '#1e293b', line_width: 'thick', line_style: 'solid', custom_style: '', style: 'black, thick', label_show: true, label_x: '$\\Delta x$', label_y: '$\\Delta y$', label_style: 'font=\\scriptsize' }])
+  const addSlope = () => onUpdate('slopes', [...plot.slopes, { show: true, x0: 1.0, dx: 1.0, color: '#1e293b', line_width: 'very thick', line_style: 'solid', custom_style: '', style: 'black, very thick', label_show: true, label_x: '$\\Delta x$', label_y: '$\\Delta y$', label_style: 'font=\\scriptsize' }])
   const removeSlope = (si: number) => onUpdate('slopes', plot.slopes.filter((_, i) => i !== si))
 
   const updateTangent = (ti: number, key: keyof TangentConfig, value: unknown) => {
     const ta = [...(plot.tangents ?? [])]; ta[ti] = { ...ta[ti], [key]: value }; onUpdate('tangents', ta)
   }
-  const addTangent = () => onUpdate('tangents', [...(plot.tangents ?? []), { show: true, x0: 1.0, xmin: null, xmax: null, color: '#ef4444', line_width: 'thick', line_style: 'solid', custom_style: '', style: 'red, thick', is_normal: false, label_show: false, label_text: '', label_pos: 0.5 }])
+  const addTangent = () => onUpdate('tangents', [...(plot.tangents ?? []), { show: true, x0: 1.0, xmin: null, xmax: null, color: '#ef4444', line_width: 'very thick', line_style: 'solid', custom_style: '', style: 'red, very thick', is_normal: false, label_show: false, label_text: '', label_pos: 0.5 }])
   const removeTangent = (ti: number) => onUpdate('tangents', (plot.tangents ?? []).filter((_, i) => i !== ti))
 
   const copyTangentToPlot = (ti: number) => {
@@ -102,7 +102,7 @@ export const KoordPlotCard = ({
       show: true,
       func: finalFunc,
       color: t.color || '#ef4444',
-      line_width: t.line_width || 'thick',
+      line_width: t.line_width || 'very thick',
       line_style: t.line_style || 'solid',
       custom_style: t.custom_style || '',
       xmin: t.xmin,
@@ -126,7 +126,7 @@ export const KoordPlotCard = ({
 
   const others = config.plots.map((p, idx) => ({ idx, func: p.func })).filter(p => p.idx !== index)
   const currentColor = plot.color || '#1e293b'
-  const currentLineWidth = plot.line_width || 'thick'
+  const currentLineWidth = plot.line_width || 'very thick'
   const currentLineStyle = plot.line_style || 'solid'
   const isCustomColor = !COLOR_PRESETS.some(cp => cp.color.toLowerCase() === currentColor.toLowerCase())
 
@@ -653,7 +653,7 @@ export const KoordPlotCard = ({
                                 </div>
                                 <StrokeStyleBar
                                   color={slColor}
-                                  lineWidth={sl.line_width || 'thick'}
+                                  lineWidth={sl.line_width || 'very thick'}
                                   lineStyle={sl.line_style || 'solid'}
                                   onChangeColor={v => updateSlope(j, 'color', v)}
                                   onChangeLineWidth={v => updateSlope(j, 'line_width', v)}
@@ -722,7 +722,7 @@ export const KoordPlotCard = ({
                                 </div>
                                 <StrokeStyleBar
                                   color={taColor}
-                                  lineWidth={ta.line_width || 'thick'}
+                                  lineWidth={ta.line_width || 'very thick'}
                                   lineStyle={ta.line_style || 'solid'}
                                   onChangeColor={v => updateTangent(j, 'color', v)}
                                   onChangeLineWidth={v => updateTangent(j, 'line_width', v)}

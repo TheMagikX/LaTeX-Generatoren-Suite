@@ -263,7 +263,7 @@ export const StrokeStyleBar = ({
     <div className="h-5 w-px bg-line/60 hidden sm:block" />
 
     <select
-      value={lineWidth || 'thick'}
+      value={lineWidth || 'very thick'}
       onChange={e => onChangeLineWidth(e.target.value)}
       className="px-2 py-1 bg-panel border border-line rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer h-7"
       title="Linienstärke"

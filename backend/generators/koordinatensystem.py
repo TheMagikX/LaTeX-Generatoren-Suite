@@ -117,7 +117,7 @@ def _format_stroke_style(p: PlotConfig | CSVPlotConfig | ParametricPlotConfig) -
         fallback = getattr(p, "settings", None) or getattr(p, "style", None)
         if fallback:
             return fallback
-        return "black, thick"
+        return "black, very thick"
 
     return ", ".join(parts)
 
