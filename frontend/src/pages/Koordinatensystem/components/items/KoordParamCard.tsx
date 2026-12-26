@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ChevronDown, ChevronRight, Copy, Trash2, Check, Pipette } from 'lucide-react'
+import { ChevronDown, ChevronRight, Copy, Trash2 } from 'lucide-react'
 import { Card, Switch, Button, Field, Input, NumberInput, Collapsible } from '../../../../components/ui'
+import { ColorPalettePicker, LineWidthSelect, LineStylePicker } from '../../../../components/StyleControls'
 import { StyleCopyMenu } from '../StyleCopyMenu'
-import { COLOR_PRESETS, LINE_STYLE_PRESETS, LINE_WIDTH_OPTIONS } from '../../constantsStylePresets'
 import type { ParametricPlot } from '../../typesKoord'
 
 interface KoordParamCardProps {
@@ -36,7 +36,6 @@ export const KoordParamCard = ({
   const currentColor = param.color || '#1e293b'
   const currentLineWidth = param.line_width || 'very thick'
   const currentLineStyle = param.line_style || 'solid'
-  const isCustomColor = !COLOR_PRESETS.some(cp => cp.color.toLowerCase() === currentColor.toLowerCase())
 
   return (
     <Card className="border-line bg-canvas/40 overflow-hidden transition-all hover:border-rim">
@@ -127,101 +126,27 @@ export const KoordParamCard = ({
 
           {/* 3. Stil-Leiste: Farbe, Linienstärke & Linienstil in einer Zeile */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-raised/20 p-2.5 rounded-xl border border-line/40">
-            {/* Farbe */}
-            <div className="flex items-center gap-1.5">
-              {COLOR_PRESETS.map(cp => {
-                const isActive = currentColor.toLowerCase() === cp.color.toLowerCase()
-                return (
-                  <button
-                    key={cp.id}
-                    type="button"
-                    onClick={() => onUpdate('color', cp.color)}
-                    className={`w-6 h-6 rounded-full border transition-all flex items-center justify-center cursor-pointer ${
-                      isActive
-                        ? 'ring-2 ring-primary ring-offset-1 ring-offset-panel scale-110 border-white/40 shadow-xs'
-                        : 'border-black/20 hover:scale-105 opacity-85 hover:opacity-100'
-                    }`}
-                    style={{ backgroundColor: cp.color }}
-                    title={cp.label}
-                  >
-                    {isActive && <Check size={11} className="text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]" strokeWidth={3} />}
-                  </button>
-                )
-              })}
-              <label
-                className={`h-6 px-1.5 rounded-lg border flex items-center gap-1.5 cursor-pointer transition-all ml-0.5 ${
-                  isCustomColor
-                    ? 'border-primary bg-primary/20 ring-2 ring-primary/40 text-primary shadow-xs'
-                    : 'border-line hover:border-rim bg-panel/90 text-ghost hover:text-ink'
-                }`}
-                title={`Eigene Farbe wählen (Farbpipette, aktuell: ${currentColor})`}
-              >
-                <Pipette size={12} className={isCustomColor ? 'text-primary' : 'text-muted'} />
-                <span
-                  className="w-3 h-3 rounded-full border border-black/20 shrink-0 shadow-2xs"
-                  style={{ backgroundColor: currentColor }}
-                />
-                <input
-                  type="color"
-                  value={currentColor.startsWith('#') ? currentColor : '#1e293b'}
-                  onChange={e => onUpdate('color', e.target.value)}
-                  className="sr-only"
-                />
-              </label>
-            </div>
+            <ColorPalettePicker
+              value={currentColor}
+              onChange={v => onUpdate('color', v)}
+              fallbackColor="#1e293b"
+            />
 
             <div className="h-4 w-px bg-line/60 hidden sm:block" />
 
-            {/* Linienstärke */}
-            <div>
-              <select
-                value={currentLineWidth}
-                onChange={e => onUpdate('line_width', e.target.value)}
-                className="px-2.5 py-1 bg-panel border border-line rounded-lg text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer h-7"
-                title="Linienstärke"
-              >
-                {LINE_WIDTH_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <LineWidthSelect
+              value={currentLineWidth}
+              onChange={v => onUpdate('line_width', v)}
+            />
 
             <div className="h-4 w-px bg-line/60 hidden sm:block" />
 
-            {/* Linienstil */}
-            <div className="flex items-center gap-1">
-              {LINE_STYLE_PRESETS.map(lsp => {
-                const isActive = currentLineStyle === lsp.value
-                return (
-                  <button
-                    key={lsp.id}
-                    type="button"
-                    onClick={() => onUpdate('line_style', lsp.value)}
-                    className={`h-7 px-2.5 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
-                      isActive
-                        ? 'border-primary ring-2 ring-primary/40 bg-primary/20 text-primary shadow-xs'
-                        : 'border-line/70 hover:border-rim bg-panel/70 text-muted hover:text-ink'
-                    }`}
-                    title={lsp.label}
-                  >
-                    <svg width="26" height="6" viewBox="0 0 26 6" className="overflow-visible">
-                      <line
-                        x1="1"
-                        y1="3"
-                        x2="25"
-                        y2="3"
-                        stroke="currentColor"
-                        strokeWidth={isActive ? '2.5' : '1.8'}
-                        strokeDasharray={lsp.dashArray}
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </button>
-                )
-              })}
-            </div>
+            <LineStylePicker
+              value={currentLineStyle}
+              onChange={v => onUpdate('line_style', v)}
+              svgWidth={26}
+              buttonClassName="h-7 px-2.5 rounded-lg"
+            />
           </div>
 
           {/* 4. Weitere Optionen (Beschriftung & TikZ-Zusatzoptionen) */}

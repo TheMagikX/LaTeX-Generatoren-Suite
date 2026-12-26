@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Label, NumberInput, Switch, SecHead, FontSelector, Input } from '../../../components/ui'
 import { Sparkles, Dices, Layers } from 'lucide-react'
 import type { ZahlenBatchSetter, ZahlenSetter, ZahlenstrahlConfig } from '../typesZahlen'
-import { LINE_WIDTH_OPTIONS } from '../../Koordinatensystem/constantsStylePresets'
+import { LineWidthSelect } from '../../../components/StyleControls'
 import { SCALE_PRESETS } from '../constantsZahlen'
 
 interface ZahlenTabTicksProps {
@@ -124,17 +124,12 @@ export const ZahlenTabTicks = ({ config, set, batchSet }: ZahlenTabTicksProps) =
             </div>
             <div>
               <Label>Linienstärke</Label>
-              <select
+              <LineWidthSelect
                 value={config.tick_main_width}
-                onChange={e => set('tick_main_width', e.target.value)}
+                onChange={v => set('tick_main_width', v)}
+                defaultValue="semithick"
                 className="w-full rounded-lg border border-rim bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                {LINE_WIDTH_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 
@@ -168,17 +163,12 @@ export const ZahlenTabTicks = ({ config, set, batchSet }: ZahlenTabTicksProps) =
             </div>
             <div>
               <Label>Linienstärke</Label>
-              <select
+              <LineWidthSelect
                 value={config.tick_mid_width}
-                onChange={e => set('tick_mid_width', e.target.value)}
+                onChange={v => set('tick_mid_width', v)}
+                defaultValue="thin"
                 className="w-full rounded-lg border border-rim bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                {LINE_WIDTH_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 
@@ -212,17 +202,12 @@ export const ZahlenTabTicks = ({ config, set, batchSet }: ZahlenTabTicksProps) =
             </div>
             <div>
               <Label>Linienstärke</Label>
-              <select
+              <LineWidthSelect
                 value={config.tick_sub_width}
-                onChange={e => set('tick_sub_width', e.target.value)}
+                onChange={v => set('tick_sub_width', v)}
+                defaultValue="very thin"
                 className="w-full rounded-lg border border-rim bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                {LINE_WIDTH_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
         </div>

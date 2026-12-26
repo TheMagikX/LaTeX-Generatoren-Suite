@@ -2,107 +2,16 @@
 
 import { useMemo } from 'react'
 import * as math from 'mathjs'
-import { Info, Check, Pipette } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { Label, Switch, NumberInput } from '../../../components/ui'
 import { FILL_PATTERNS } from '../constantsKoord'
-import { COLOR_PRESETS, LINE_STYLE_PRESETS, LINE_WIDTH_OPTIONS } from '../constantsStylePresets'
-import { tikzColorToHex } from '../../../utils/tikzColor'
+import {
+  resolveDisplayHex,
+  ColorPalettePicker,
+  StrokeStyleBar,
+} from '../../../components/StyleControls'
 
-const LEGACY_TIKZ_COLOR_MAP: Record<string, string> = {
-  black: '#1e293b',
-  darkgray: '#334155',
-  gray: '#64748b',
-  lightgray: '#94a3b8',
-  blue: '#2563eb',
-  red: '#ef4444',
-  green: '#10b981',
-  purple: '#8b5cf6',
-  violet: '#8b5cf6',
-  orange: '#f97316',
-  teal: '#06b6d4',
-  cyan: '#06b6d4',
-}
-
-export const resolveDisplayHex = (color?: string | null, fallback = '#2563eb'): string => {
-  if (!color) return fallback
-  const trimmed = color.trim()
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed
-  const baseName = trimmed.split('!')[0].toLowerCase()
-  if (trimmed.indexOf('!') === -1 && LEGACY_TIKZ_COLOR_MAP[baseName]) {
-    return LEGACY_TIKZ_COLOR_MAP[baseName]
-  }
-  return tikzColorToHex(trimmed, LEGACY_TIKZ_COLOR_MAP[baseName] || fallback)
-}
-
-export const ColorPalettePicker = ({
-  value,
-  onChange,
-  compact = false,
-}: {
-  value: string
-  onChange: (hex: string) => void
-  compact?: boolean
-}) => {
-  const displayHex = resolveDisplayHex(value)
-  const normalizedValue = (value || '').trim().toLowerCase()
-  const compareHex = /^[0-9a-f]{3}$|^[0-9a-f]{6}$/.test(normalizedValue) || normalizedValue.startsWith('#')
-    ? displayHex.toLowerCase()
-    : normalizedValue
-  const isCustomColor = !COLOR_PRESETS.some(
-    cp => cp.color.toLowerCase() === compareHex
-  )
-  const sizeCls = compact ? 'w-5 h-5' : 'w-6 h-6'
-
-  return (
-    <div className="flex items-center gap-1 flex-wrap">
-      {COLOR_PRESETS.map(cp => {
-        const isActive = compareHex === cp.color.toLowerCase()
-        return (
-          <button
-            key={cp.id}
-            type="button"
-            onClick={() => onChange(cp.color)}
-            className={`${sizeCls} rounded-full border transition-all flex items-center justify-center cursor-pointer ${
-              isActive
-                ? 'ring-2 ring-primary ring-offset-1 ring-offset-panel scale-110 border-white/40 shadow-xs'
-                : 'border-black/20 hover:scale-105 opacity-85 hover:opacity-100'
-            }`}
-            style={{ backgroundColor: cp.color }}
-            title={cp.label}
-          >
-            {isActive && (
-              <Check
-                size={compact ? 10 : 11}
-                className="text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]"
-                strokeWidth={3}
-              />
-            )}
-          </button>
-        )
-      })}
-      <label
-        className={`${compact ? 'h-5' : 'h-6'} px-1.5 rounded-lg border flex items-center gap-1 cursor-pointer transition-all ml-0.5 ${
-          isCustomColor
-            ? 'border-primary bg-primary/20 ring-2 ring-primary/40 text-primary shadow-xs'
-            : 'border-line hover:border-rim bg-panel/90 text-ghost hover:text-ink'
-        }`}
-        title={`Eigene Farbe wählen (aktuell: ${value || displayHex})`}
-      >
-        <Pipette size={compact ? 10 : 12} className={isCustomColor ? 'text-primary' : 'text-muted'} />
-        <span
-          className={`${compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} rounded-full border border-black/20 shrink-0 shadow-2xs`}
-          style={{ backgroundColor: displayHex }}
-        />
-        <input
-          type="color"
-          value={displayHex}
-          onChange={e => onChange(e.target.value)}
-          className="sr-only"
-        />
-      </label>
-    </div>
-  )
-}
+export { resolveDisplayHex, ColorPalettePicker, StrokeStyleBar }
 
 export const ShadeStyleEditor = ({
   fill,
@@ -241,75 +150,6 @@ export const ShadeStyleEditor = ({
     </div>
   )
 }
-
-export const StrokeStyleBar = ({
-  color,
-  lineWidth,
-  lineStyle,
-  onChangeColor,
-  onChangeLineWidth,
-  onChangeLineStyle,
-}: {
-  color: string
-  lineWidth: string
-  lineStyle: string
-  onChangeColor: (v: string) => void
-  onChangeLineWidth: (v: string) => void
-  onChangeLineStyle: (v: string) => void
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2.5 bg-panel/40 p-2 rounded-lg border border-line/40">
-    <ColorPalettePicker value={color} onChange={onChangeColor} compact />
-
-    <div className="h-5 w-px bg-line/60 hidden sm:block" />
-
-    <select
-      value={lineWidth || 'very thick'}
-      onChange={e => onChangeLineWidth(e.target.value)}
-      className="px-2 py-1 bg-panel border border-line rounded-md text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer h-7"
-      title="Linienstärke"
-    >
-      {LINE_WIDTH_OPTIONS.map(opt => (
-        <option key={opt.value} value={opt.value}>
-          {opt.label}
-        </option>
-      ))}
-    </select>
-
-    <div className="h-5 w-px bg-line/60 hidden sm:block" />
-
-    <div className="flex items-center gap-1 flex-wrap">
-      {LINE_STYLE_PRESETS.map(lsp => {
-        const isActive = (lineStyle || 'solid') === lsp.value
-        return (
-          <button
-            key={lsp.id}
-            type="button"
-            onClick={() => onChangeLineStyle(lsp.value)}
-            className={`h-7 px-2 rounded-md border flex items-center justify-center transition-all cursor-pointer ${
-              isActive
-                ? 'border-primary ring-2 ring-primary/40 bg-primary/20 text-primary shadow-xs'
-                : 'border-line/70 hover:border-rim bg-panel/70 text-muted hover:text-ink'
-            }`}
-            title={lsp.label}
-          >
-            <svg width="22" height="6" viewBox="0 0 22 6" className="overflow-visible">
-              <line
-                x1="1"
-                y1="3"
-                x2="21"
-                y2="3"
-                stroke="currentColor"
-                strokeWidth={isActive ? '2.5' : '1.8'}
-                strokeDasharray={lsp.dashArray}
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        )
-      })}
-    </div>
-  </div>
-)
 
 export const Chk = ({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) => (
   <label className="flex items-center gap-2 cursor-pointer select-none" >

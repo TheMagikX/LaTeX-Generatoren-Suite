@@ -5,8 +5,7 @@ import useGeneratorHistory from '../../hooks/useGeneratorHistory'
 import { generateGeometrie, compileLatex, extractApiErrorMessage } from '../../api/client'
 import type { CompileResponse, GeoResponse } from '../../api/client'
 import { Input, SliderNumberInput, Switch, SecHead, Field, Accordion, FontSelector, ConfirmDialog, Button } from '../../components/ui'
-import { ColorPalettePicker, StrokeStyleBar } from '../Koordinatensystem/components/KoordControls'
-import { LINE_WIDTH_OPTIONS } from '../Koordinatensystem/constantsStylePresets'
+import { ColorPalettePicker, LineWidthSelect, StrokeStyleBar } from '../../components/StyleControls'
 import { buildHelperStyle, parseHelperStyle, solveGeometry } from './geoPreviewMath'
 import { PresetManager } from '../../components/PresetManager'
 import { deepMergeConfig } from '../../utils/deepMergeConfig'
@@ -207,15 +206,11 @@ export default function GeoPage() {
                       </div>
                     </Field>
                     <Field label="Linienstärke">
-                      <select
+                      <LineWidthSelect
                         value={cfg.style.line_width}
-                        onChange={e => updSt({ line_width: e.target.value })}
+                        onChange={line_width => updSt({ line_width })}
                         className="w-full px-3 h-[38px] bg-panel/50 border border-rim/50 rounded-lg text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
-                      >
-                        {LINE_WIDTH_OPTIONS.map(opt => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
+                      />
                     </Field>
                   </div>
                   <div className="border-t border-line/80 pt-5 mt-2 space-y-3">

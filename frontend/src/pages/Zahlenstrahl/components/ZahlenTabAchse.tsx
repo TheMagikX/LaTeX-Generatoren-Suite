@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Label, NumberInput, Slider } from '../../../components/ui'
-import { LINE_WIDTH_OPTIONS } from '../../Koordinatensystem/constantsStylePresets'
+import { LineWidthSelect } from '../../../components/StyleControls'
 import type { ZahlenSetter, ZahlenstrahlConfig } from '../typesZahlen'
 
 interface ZahlenTabAchseProps {
@@ -63,17 +63,12 @@ export const ZahlenTabAchse = ({ config, set }: ZahlenTabAchseProps) => {
         </div>
         <div className="space-y-3">
           <Label>Linienbreite</Label>
-          <select
+          <LineWidthSelect
             value={config.line_width}
-            onChange={e => set('line_width', e.target.value)}
+            onChange={v => set('line_width', v)}
+            defaultValue="semithick"
             className="w-full rounded-lg border border-rim bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            {LINE_WIDTH_OPTIONS.map(opt => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          />
         </div>
       </div>
     </div>

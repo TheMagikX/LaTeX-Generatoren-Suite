@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ChevronDown, ChevronRight, Copy, Trash2, Check, Pipette } from 'lucide-react'
+import { ChevronDown, ChevronRight, Copy, Trash2 } from 'lucide-react'
 import { Card, Button, Switch, Label, Input, NumberInput, SliderNumberInput } from '../../../../components/ui'
-import { COLOR_PRESETS, LINE_STYLE_PRESETS } from '../../../Koordinatensystem/constantsStylePresets'
+import { ColorPalettePicker, LineStylePicker } from '../../../../components/StyleControls'
 import type { Point3D } from '../../typesKoord3D'
 import { SectionExpander, Chk, SecHead } from '../../utilsKoord3D'
 
@@ -53,21 +53,6 @@ const composeAnchorOptions = (anchor: string, extraOptions: string) => {
   return trimmedOptions ? `${anchor}, ${trimmedOptions}` : anchor
 }
 
-const isColorActive = (currentColor: string, presetColor: string) => {
-  const c = (currentColor || '').toLowerCase()
-  const pc = presetColor.toLowerCase()
-  if (c === pc) return true
-  if (c === 'black' && pc === '#1e293b') return true
-  if ((c === 'gray!70' || c === 'gray!50' || c === 'gray' || c === 'darkgray') && pc === '#64748b') return true
-  if (c === 'blue' && pc === '#2563eb') return true
-  if (c === 'red' && pc === '#ef4444') return true
-  if (c === 'green' && pc === '#10b981') return true
-  if ((c === 'violet' || c === 'purple') && pc === '#8b5cf6') return true
-  if (c === 'orange' && pc === '#f97316') return true
-  if (c === 'teal' && pc === '#06b6d4') return true
-  return false
-}
-
 const ColorSelector = ({
   color,
   onChange,
@@ -76,55 +61,14 @@ const ColorSelector = ({
   color: string
   onChange: (color: string) => void
   label?: string
-}) => {
-  const currentColor = color || '#1e293b'
-  const isCustom = !COLOR_PRESETS.some(cp => isColorActive(currentColor, cp.color))
-
-  return (
-    <div className="flex items-center gap-1.5 flex-wrap">
-      {label && <span className="text-caption text-muted whitespace-nowrap">{label}:</span>}
-      {COLOR_PRESETS.map(cp => {
-        const active = isColorActive(currentColor, cp.color)
-        return (
-          <button
-            key={cp.id}
-            type="button"
-            onClick={() => onChange(cp.color)}
-            className={`w-6 h-6 rounded-full border transition-all flex items-center justify-center cursor-pointer ${
-              active
-                ? 'ring-2 ring-primary ring-offset-1 ring-offset-panel scale-110 border-white/40 shadow-xs'
-                : 'border-black/20 hover:scale-105 opacity-85 hover:opacity-100'
-            }`}
-            style={{ backgroundColor: cp.color }}
-            title={cp.label}
-          >
-            {active && <Check size={11} className="text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]" strokeWidth={3} />}
-          </button>
-        )
-      })}
-      <label
-        className={`h-6 px-1.5 rounded-lg border flex items-center gap-1.5 cursor-pointer transition-all ml-0.5 ${
-          isCustom
-            ? 'border-primary bg-primary/20 ring-2 ring-primary/40 text-primary shadow-xs'
-            : 'border-line hover:border-rim bg-panel/90 text-ghost hover:text-ink'
-        }`}
-        title={`Eigene Farbe wählen (Farbpipette, aktuell: ${currentColor})`}
-      >
-        <Pipette size={12} className={isCustom ? 'text-primary' : 'text-muted'} />
-        <span
-          className="w-3 h-3 rounded-full border border-black/20 shrink-0 shadow-2xs"
-          style={{ backgroundColor: currentColor.startsWith('#') ? currentColor : '#1e293b' }}
-        />
-        <input
-          type="color"
-          value={currentColor.startsWith('#') ? currentColor : '#1e293b'}
-          onChange={e => onChange(e.target.value)}
-          className="sr-only"
-        />
-      </label>
-    </div>
-  )
-}
+}) => (
+  <ColorPalettePicker
+    value={color || '#1e293b'}
+    onChange={onChange}
+    label={label}
+    fallbackColor="#1e293b"
+  />
+)
 
 const LineStyleSelector = ({
   style,
@@ -134,44 +78,14 @@ const LineStyleSelector = ({
   style: string
   onChange: (style: string) => void
   label?: string
-}) => {
-  const currentStyle = style || 'solid'
-
-  return (
-    <div className="flex items-center gap-1 flex-wrap">
-      {label && <span className="text-caption text-muted whitespace-nowrap">{label}:</span>}
-      {LINE_STYLE_PRESETS.map(lsp => {
-        const isActive = currentStyle === lsp.value
-        return (
-          <button
-            key={lsp.id}
-            type="button"
-            onClick={() => onChange(lsp.value)}
-            className={`h-7 px-2 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
-              isActive
-                ? 'border-primary ring-2 ring-primary/40 bg-primary/20 text-primary shadow-xs'
-                : 'border-line/70 hover:border-rim bg-panel/70 text-muted hover:text-ink'
-            }`}
-            title={lsp.label}
-          >
-            <svg width="24" height="6" viewBox="0 0 24 6" className="overflow-visible">
-              <line
-                x1="1"
-                y1="3"
-                x2="23"
-                y2="3"
-                stroke="currentColor"
-                strokeWidth={isActive ? '2.5' : '1.8'}
-                strokeDasharray={lsp.dashArray}
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+}) => (
+  <LineStylePicker
+    value={style || 'solid'}
+    onChange={onChange}
+    label={label}
+    svgWidth={24}
+  />
+)
 
 interface Koord3DPointCardProps {
   index: number

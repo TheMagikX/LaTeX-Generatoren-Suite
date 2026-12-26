@@ -3,7 +3,7 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Switch, Field, Input, Collapsible } from '../../components/ui'
-import { StrokeStyleBar } from '../Koordinatensystem/components/KoordControls'
+import { StrokeStyleBar } from '../../components/StyleControls'
 import { buildHelperStyle, parseHelperStyle } from './geoPreviewMath'
 import type { HelperLine } from './typesGeo'
 

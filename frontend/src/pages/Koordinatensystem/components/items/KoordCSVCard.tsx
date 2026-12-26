@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useState, useEffect, useRef } from 'react'
-import { ChevronDown, ChevronRight, Copy, Trash2, Check, Upload, AlertCircle, Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Copy, Trash2, Upload, AlertCircle, Loader2 } from 'lucide-react'
 import { Card, Switch, Button, Field, Input, NumberInput } from '../../../../components/ui'
+import { ColorPalettePicker, LineWidthButtons, LineStylePicker } from '../../../../components/StyleControls'
 import { StyleCopyMenu } from '../StyleCopyMenu'
 import { DatasetCombobox } from '../DatasetCombobox'
-import { COLOR_PRESETS, LINE_STYLE_PRESETS, LINE_WIDTH_OPTIONS } from '../../constantsStylePresets'
 import type { CSVPlot } from '../../typesKoord'
 import { getDatasets, uploadDataset, type DatasetItem } from '../../../../api/client'
 
@@ -39,7 +39,6 @@ export const KoordCSVCard = ({
   const currentColor = csv.color || '#1e293b'
   const currentLineWidth = csv.line_width || 'very thick'
   const currentLineStyle = csv.line_style || 'solid'
-  const isCustomColor = !COLOR_PRESETS.some(cp => cp.color.toLowerCase() === currentColor.toLowerCase())
 
   const [datasets, setDatasets] = useState<DatasetItem[]>([])
   const [loadingDatasets, setLoadingDatasets] = useState(false)
@@ -278,86 +277,23 @@ export const KoordCSVCard = ({
 
           {/* 3. Stil-Leiste: Farbe, Linienstärke & Linienstil in einer Zeile */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-raised/20 p-2.5 rounded-xl border border-line/40">
-            {/* Farbe */}
-            <div className="flex items-center gap-1.5">
-              {COLOR_PRESETS.map(cp => {
-                const isActive = currentColor.toLowerCase() === cp.color.toLowerCase()
-                return (
-                  <button
-                    key={cp.id}
-                    type="button"
-                    onClick={() => onUpdate('color', cp.color)}
-                    className={`w-6 h-6 rounded-full border transition-all flex items-center justify-center cursor-pointer ${
-                      isActive
-                        ? 'ring-2 ring-primary ring-offset-1 ring-offset-panel scale-110 border-white/40 shadow-xs'
-                        : 'border-black/20 hover:scale-105 opacity-85 hover:opacity-100'
-                    }`}
-                    style={{ backgroundColor: cp.color }}
-                    title={cp.label}
-                  >
-                    {isActive && <Check size={11} className="text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]" strokeWidth={3} />}
-                  </button>
-                )
-              })}
-              <label
-                className={`h-6 px-1.5 rounded-lg border flex items-center gap-1.5 cursor-pointer transition-all ml-0.5 ${
-                  isCustomColor
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-line hover:border-rim bg-panel text-ghost'
-                }`}
-                title="Eigene Farbe wählen"
-              >
-                <input
-                  type="color"
-                  value={currentColor}
-                  onChange={e => onUpdate('color', e.target.value)}
-                  className="sr-only"
-                />
-                <span
-                  className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0 shadow-2xs"
-                  style={{ backgroundColor: currentColor }}
-                />
-                <span className="text-[10px] font-mono font-medium uppercase">
-                  {currentColor}
-                </span>
-              </label>
-            </div>
+            <ColorPalettePicker
+              value={currentColor}
+              onChange={v => onUpdate('color', v)}
+              fallbackColor="#1e293b"
+              showHex
+            />
 
-            {/* Linienstärke */}
-            <div className="flex items-center gap-1 bg-panel p-1 rounded-lg border border-line">
-              {LINE_WIDTH_OPTIONS.map(opt => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => onUpdate('line_width', opt.value)}
-                  className={`px-2 py-0.5 text-xs rounded transition-all cursor-pointer ${
-                    currentLineWidth === opt.value
-                      ? 'bg-raised text-ink font-semibold shadow-2xs'
-                      : 'text-ghost hover:text-ink'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            <LineWidthButtons
+              value={currentLineWidth}
+              onChange={v => onUpdate('line_width', v)}
+            />
 
-            {/* Linienstil */}
-            <div className="flex items-center gap-1 bg-panel p-1 rounded-lg border border-line">
-              {LINE_STYLE_PRESETS.map(opt => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => onUpdate('line_style', opt.value)}
-                  className={`px-2 py-0.5 text-xs rounded transition-all cursor-pointer ${
-                    currentLineStyle === opt.value
-                      ? 'bg-raised text-ink font-semibold shadow-2xs'
-                      : 'text-ghost hover:text-ink'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            <LineStylePicker
+              value={currentLineStyle}
+              onChange={v => onUpdate('line_style', v)}
+              variant="text"
+            />
           </div>
 
           {/* 4. Punkte/Marker & Optionen */}
