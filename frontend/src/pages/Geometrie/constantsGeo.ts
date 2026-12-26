@@ -55,7 +55,7 @@ export const DEFAULT_CONFIG: Config = {
     fill_color: String.raw`{rgb,255:red,230; green,126; blue,34}`,
     fill_opacity: 0.2,
     stroke_color: 'black',
-    line_width: 'semithick',
+    line_width: 'very thick',
     helper_style_default: 'dashed, color=gray',
   },
   pakete_laden: true,

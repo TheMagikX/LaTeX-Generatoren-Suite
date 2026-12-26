@@ -142,7 +142,7 @@ class TriangleStyleConfig(BaseModel):
     fill_color: str = r"{rgb,255:red,230; green,126; blue,34}"
     fill_opacity: float = 0.2
     stroke_color: str = "black"
-    line_width: str = "semithick"
+    line_width: str = "very thick"
     helper_style_default: str = "dashed, color=gray"
 
 

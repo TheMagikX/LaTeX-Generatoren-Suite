@@ -1,0 +1,29 @@
+{
+  "shape": "Triangle",
+  "construction": {
+    "mode": "SSS",
+    "a": 5.0,
+    "b": 4.0,
+    "c": 6.0,
+    "rotation": 0.0,
+    "step": 0
+  },
+  "style": {
+    "fill_color": "#2563eb",
+    "fill_opacity": 0.2,
+    "stroke_color": "#1e293b",
+    "line_width": "line width=2pt",
+    "helper_style_default": "dashed, color=#ef4444, line width=3pt"
+  },
+  "elements": {
+    "heights": {
+      "hc": {
+        "show": true,
+        "show_label": true,
+        "show_right_angle": true,
+        "label": "$h_c$",
+        "style": "dashed, color=#ef4444, line width=3pt"
+      }
+    }
+  }
+}

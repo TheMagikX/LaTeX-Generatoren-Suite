@@ -141,5 +141,20 @@ describe('constructions, rotation and formatting', () => {
       extraTokens: ['opacity=0.8'],
     })
     expect(buildHelperStyle(parsedRgb)).toBe('densely dashed, color={rgb,255:red,230; green,126; blue,34}, semithick, opacity=0.8')
+
+    expect(mapHelperStroke('solid, color=#1e293b, line width=2pt')).toEqual({
+      color: '#1e293b',
+      dasharray: undefined,
+      strokeWidth: 5.6,
+    })
+
+    const parsedCustomPt = parseHelperStyle('dashed, color=#ef4444, line width=3pt')
+    expect(parsedCustomPt).toEqual({
+      color: '#ef4444',
+      lineWidth: 'line width=3pt',
+      lineStyle: 'dashed',
+      extraTokens: [],
+    })
+    expect(buildHelperStyle(parsedCustomPt)).toBe('dashed, color=#ef4444, line width=3pt')
   })
 })

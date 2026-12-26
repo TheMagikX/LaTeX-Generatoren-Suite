@@ -472,7 +472,14 @@ export function mapTikzLineWidth(w: string | undefined): number {
     case 'thick': return 2.4
     case 'very thick': return 3.4
     case 'ultra thick': return 4.4
-    default: return 1.7
+    default: {
+      const m = /^line\s+width\s*=\s*(\d+(?:\.\d+)?)\s*pt$/i.exec(w?.trim() ?? '')
+      if (m) {
+        const pt = parseFloat(m[1])
+        if (Number.isFinite(pt) && pt > 0) return pt * 2.8
+      }
+      return 3.4
+    }
   }
 }
 
@@ -562,7 +569,7 @@ export function parseHelperStyle(raw: string | undefined): ParsedHelperStyle {
       foundStyle = true
       continue
     }
-    if (!foundWidth && KNOWN_LINE_WIDTHS.includes(low)) {
+    if (!foundWidth && (KNOWN_LINE_WIDTHS.includes(low) || /^line\s+width\s*=\s*\d+(?:\.\d+)?\s*pt$/i.test(low))) {
       lineWidth = low
       foundWidth = true
       continue
