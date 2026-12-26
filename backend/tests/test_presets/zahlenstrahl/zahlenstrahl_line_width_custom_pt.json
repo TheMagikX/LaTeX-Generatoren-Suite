@@ -1,0 +1,15 @@
+{
+  "min_val": -3.0,
+  "max_val": 3.0,
+  "step_main": 1.0,
+  "step_mid": 0.5,
+  "step_sub": null,
+  "width_cm": 12.0,
+  "padding": 0.5,
+  "arrow_type": "->",
+  "font_family": "Fira",
+  "line_width": "line width=2pt",
+  "tick_main_width": "line width=3pt",
+  "tick_mid_width": "semithick",
+  "label_density": "major_only"
+}

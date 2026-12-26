@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Label, NumberInput, Switch, SecHead, FontSelector, Input } from '../../../components/ui'
 import { Sparkles, Dices, Layers } from 'lucide-react'
 import type { ZahlenBatchSetter, ZahlenSetter, ZahlenstrahlConfig } from '../typesZahlen'
+import { LINE_WIDTH_OPTIONS } from '../../Koordinatensystem/constantsStylePresets'
 import { SCALE_PRESETS } from '../constantsZahlen'
 
 interface ZahlenTabTicksProps {
@@ -128,11 +129,11 @@ export const ZahlenTabTicks = ({ config, set, batchSet }: ZahlenTabTicksProps) =
                 onChange={e => set('tick_main_width', e.target.value)}
                 className="w-full rounded-lg border border-rim bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="ultra thin">Ultra dünn</option>
-                <option value="thin">Dünn</option>
-                <option value="semithick">Normal</option>
-                <option value="thick">Dick</option>
-                <option value="very thick">Sehr dick</option>
+                {LINE_WIDTH_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -172,10 +173,11 @@ export const ZahlenTabTicks = ({ config, set, batchSet }: ZahlenTabTicksProps) =
                 onChange={e => set('tick_mid_width', e.target.value)}
                 className="w-full rounded-lg border border-rim bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="ultra thin">Ultra dünn</option>
-                <option value="thin">Dünn</option>
-                <option value="semithick">Normal</option>
-                <option value="thick">Dick</option>
+                {LINE_WIDTH_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -215,10 +217,11 @@ export const ZahlenTabTicks = ({ config, set, batchSet }: ZahlenTabTicksProps) =
                 onChange={e => set('tick_sub_width', e.target.value)}
                 className="w-full rounded-lg border border-rim bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="ultra thin">Ultra dünn</option>
-                <option value="thin">Dünn</option>
-                <option value="semithick">Normal</option>
-                <option value="thick">Dick</option>
+                {LINE_WIDTH_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
