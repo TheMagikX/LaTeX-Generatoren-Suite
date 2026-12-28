@@ -6,7 +6,7 @@ import { Routes, Route, NavLink, Link, useLocation } from 'react-router-dom'
 import {
   LineChart, Box, GitGraph, RotateCw, Triangle, Glasses, Wrench, Zap,
   FileText, Code, Code2, Ruler, PieChart, ChevronLeft, ChevronRight, Users,
-  Flashlight, Layers, BarChart2, Settings, Sigma, Atom, Hammer, Wand2,
+  Flashlight, Layers, BarChart2, ChartArea, Settings, Sigma, Atom, Hammer, Wand2,
   QrCode, Home as HomeIcon, ListChecks,
 } from 'lucide-react'
 import Koordinatensystem    from './pages/Koordinatensystem'
@@ -27,6 +27,7 @@ import TikzPicture          from './pages/TikzPicture'
 import Strahlenoptik        from './pages/Strahlenoptik'
 import Stellenwerttafel     from './pages/Stellenwerttafel'
 import Statistik            from './pages/Statistik'
+import Verteilungen         from './pages/Verteilungen'
 import QRCode               from './pages/QRCode'
 import SettingsPage         from './pages/Settings'
 import { UpdateBanner }        from './components/UpdateBanner'
@@ -82,6 +83,12 @@ const NAV_GROUPS: NavGroup[] = [
         icon: BarChart2,
         label: 'Statistik',
         description: 'Erstellung von Boxplots, Histogrammen und Diagrammen'
+      },
+      {
+        to: '/verteilungen',
+        icon: ChartArea,
+        label: 'Verteilungen',
+        description: 'Binomial- und Normalverteilungen, Näherungskurven und Markierungsbereiche'
       },
       {
         to: '/zahlenstrahl',
@@ -445,6 +452,7 @@ function App() {
             <Route path="/geometrie"           element={<Geometrie />}       />
             <Route path="/bruch"               element={<Bruch />}           />
             <Route path="/statistik"           element={<Statistik />}       />
+            <Route path="/verteilungen"        element={<Verteilungen />}    />
             <Route path="/stellenwerttafel"    element={<Stellenwerttafel />} />
             <Route path="/zahlenstrahl"        element={<Zahlenstrahl />}    />
             <Route path="/optik"               element={<Optik />}           />

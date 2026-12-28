@@ -16,6 +16,11 @@ import type { ImageMetric, OptikConfig, TelescopeMetrics } from '../pages/Optik/
 import type { SchaltplanConfig } from '../pages/Schaltplan/typesSchalt'
 import type { SitzplanRequest, SitzplanResponse } from '../pages/Sitzplan/typesSitz'
 import type { StatistikConfig, StatistikResult } from '../pages/Statistik/typesStatistik'
+import type {
+  VerteilungenConfig,
+  VerteilungenMetrics,
+  VerteilungenWarning,
+} from '../pages/Verteilungen/typesVerteilungen'
 import type { StellenwertConfig } from '../pages/Stellenwerttafel/typesStellenwert'
 import type { StrahlenoptikConfig } from '../pages/Strahlenoptik/typesStrahlen'
 import type { TikzConfig } from '../pages/TikzPicture/typesTikz'
@@ -92,6 +97,11 @@ export interface GeoResponse extends LatexResponse {
 
 export interface StatistikResponse extends LatexResponse {
   results: StatistikResult[]
+}
+
+export interface VerteilungenResponse extends LatexResponse {
+  metrics: VerteilungenMetrics
+  warnings: VerteilungenWarning[]
 }
 
 export type PresetMap<TConfig> = Record<string, TConfig>
@@ -279,6 +289,13 @@ export const generateStellenwerttafel = async (config: StellenwertConfig): Promi
 
 export const generateStatistik = async (config: StatistikConfig): Promise<StatistikResponse> => {
   const response = await apiClient.post<StatistikResponse>('generators/statistik', config)
+  return response.data
+}
+
+export const generateVerteilungen = async (
+  config: VerteilungenConfig
+): Promise<VerteilungenResponse> => {
+  const response = await apiClient.post<VerteilungenResponse>('generators/verteilungen', config)
   return response.data
 }
 

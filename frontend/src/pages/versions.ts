@@ -27,5 +27,6 @@ export const COMPONENT_VERSIONS = {
     strahlenoptik: "5.1.2",
     stellwerttafel: "5.1.0",
     statistik: "5.0.8",
+    verteilungen: "5.0.0-beta.1",
     qrcode: "5.0.1",
 } as const;
