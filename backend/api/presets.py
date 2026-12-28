@@ -49,6 +49,7 @@ ALLOWED_GENERATORS: frozenset[str] = frozenset({
     "strahlenoptik",
     "tikz",
     "tikzpicture",
+    "verteilungen",
     "zahlenstrahl",
 })
 

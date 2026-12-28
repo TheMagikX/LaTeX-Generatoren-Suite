@@ -27,6 +27,16 @@ GENERATOR_ENDPOINTS = [
         ("latex", "results"),
     ),
     (
+        "/api/generators/verteilungen",
+        {
+            "distribution_type": "binomial",
+            "binomial": {"n": 20, "p": 0.4},
+            "highlight": {"mode": "interval", "a": 6, "b": 10},
+        },
+        {"binomial": {"n": 0}},
+        ("latex", "metrics", "warnings"),
+    ),
+    (
         "/api/generators/stellenwerttafel",
         {
             "columns": [
@@ -168,6 +178,13 @@ def test_generator_endpoint_validation_error(api_client, endpoint, _valid, inval
 def test_statistik_endpoint_internal_error_returns_500(api_client):
     with patch("api.generators.generate_statistik_latex", side_effect=RuntimeError("boom")):
         res = api_client.post("/api/generators/statistik", json={})
+    assert res.status_code == 500
+    assert "Fehler" in res.json()["detail"]
+
+
+def test_verteilungen_endpoint_internal_error_returns_500(api_client):
+    with patch("api.generators.generate_verteilungen_latex", side_effect=RuntimeError("boom")):
+        res = api_client.post("/api/generators/verteilungen", json={})
     assert res.status_code == 500
     assert "Fehler" in res.json()["detail"]
 

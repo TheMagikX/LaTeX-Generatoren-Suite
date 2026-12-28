@@ -39,6 +39,8 @@ from models.stellenwerttafel import StellenwertConfig
 from generators.stellenwerttafel import generate_stellenwerttafel_full_latex
 from models.statistik import StatistikConfig, DataMode
 from generators.statistik import generate_statistik_latex, calculate_params, get_dataset_data
+from models.verteilungen import VerteilungenConfig
+from generators.verteilungen import compute_distribution, generate_verteilungen_latex
 
 logger = logging.getLogger("generator_suite.generators")
 router = APIRouter(prefix="/generators", tags=["Generators"])
@@ -62,6 +64,21 @@ def generate_statistik(cfg: StatistikConfig):
         return {"latex": latex, "results": results}
     except Exception:
         logger.exception("Fehler bei der Generierung (Statistik)")
+        raise HTTPException(status_code=500, detail="Fehler bei der Generierung der LaTeX-Vorlage.")
+
+
+@router.post("/verteilungen")
+def generate_verteilungen(cfg: VerteilungenConfig):
+    try:
+        computed = compute_distribution(cfg)
+        latex = generate_verteilungen_latex(cfg, precomputed=computed)
+        return {
+            "latex": latex,
+            "metrics": computed.metrics.model_dump(),
+            "warnings": [w.model_dump() for w in computed.metrics.warnings],
+        }
+    except Exception:
+        logger.exception("Fehler bei der Generierung (Verteilungen)")
         raise HTTPException(status_code=500, detail="Fehler bei der Generierung der LaTeX-Vorlage.")
 
 @router.post("/stellenwerttafel")
