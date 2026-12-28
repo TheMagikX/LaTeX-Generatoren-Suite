@@ -456,22 +456,38 @@ export const LatexErrorPanel = ({
   const rest = lines.slice(1).join('\n').trim()
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(firstLine)
+    navigator.clipboard.writeText(log.trim())
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
 
   return (
-    <div data-testid="error-panel" className="flex flex-col w-full max-w-lg bg-error/8 border border-error/25 rounded-2xl p-5 text-error shadow-xl gap-3">
-      <div className="flex items-center gap-2">
-        <XCircle size={16} className="text-error shrink-0" />
-        <span className="text-sm font-semibold text-error font-display">LaTeX Kompilierfehler</span>
+    <div data-testid="error-panel" className="flex flex-col w-full max-w-lg bg-error/10 border border-error/30 rounded-2xl p-5 text-error shadow-xl gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <XCircle size={16} className="text-error shrink-0" />
+          <span className="text-sm font-semibold text-error font-display">LaTeX Kompilierfehler</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label="Fehlermeldung kopieren"
+          title="Gesamte Fehlermeldung kopieren"
+          className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+            copied
+              ? 'bg-success/15 border-success/40 text-success'
+              : 'bg-canvas/70 border-error/25 text-error hover:bg-error/15'
+          }`}
+        >
+          {copied ? <Check size={13} className="text-success shrink-0" /> : <Copy size={13} className="shrink-0" />}
+          <span>{copied ? 'Kopiert!' : 'Kopieren'}</span>
+        </button>
       </div>
-      <div className="flex items-center gap-2 bg-canvas/60 border border-error/20 rounded-xl px-3 py-2">
+      <div className="flex items-center gap-2 bg-canvas/80 border border-error/25 rounded-xl px-3 py-2">
         <code
           onClick={onSelectLine && primaryLine ? () => onSelectLine(primaryLine) : undefined}
           title={onSelectLine && primaryLine ? `Zu Zeile ${primaryLine} springen` : undefined}
-          className={`text-xs text-red-200 flex-1 break-all font-mono ${onSelectLine && primaryLine ? 'cursor-pointer hover:underline' : ''}`}
+          className={`text-xs text-ink flex-1 break-all font-mono ${onSelectLine && primaryLine ? 'cursor-pointer hover:underline' : ''}`}
         >
           {firstLine}
         </code>
@@ -479,27 +495,25 @@ export const LatexErrorPanel = ({
           <button
             type="button"
             onClick={() => onSelectLine(primaryLine)}
-            className="shrink-0 text-[11px] font-mono px-2 py-0.5 rounded bg-error/20 hover:bg-error/30 text-error transition-colors cursor-pointer"
+            className="shrink-0 text-[11px] font-mono px-2 py-0.5 rounded bg-error/15 hover:bg-error/25 text-error transition-colors cursor-pointer"
             title={`Zu Zeile ${primaryLine} im Editor springen`}
           >
             Zeile {primaryLine}
           </button>
         )}
-        <button onClick={handleCopy} className="shrink-0 p-1 rounded hover:bg-error/20 transition-colors" title="Fehlermeldung kopieren">
-          {copied ? <Check size={13} className="text-success" /> : <Copy size={13} className="text-error/70" />}
-        </button>
       </div>
       {rest && (
         <>
           <button
+            type="button"
             onClick={() => setExpanded(v => !v)}
-            className="text-xs text-error/60 hover:text-error/90 text-left flex items-center gap-1 transition-colors"
+            className="text-xs font-medium text-error/85 hover:text-error text-left flex items-center gap-1 transition-colors cursor-pointer"
           >
             {expanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
             {expanded ? 'Details ausblenden' : 'Details anzeigen'}
           </button>
           {expanded && (
-            <pre className="text-xs text-left bg-canvas/60 p-4 rounded-xl w-full overflow-auto max-h-64 border border-error/15 font-mono whitespace-pre-wrap break-words text-red-300/80">
+            <pre className="text-xs text-left bg-canvas/80 p-4 rounded-xl w-full overflow-auto max-h-64 border border-error/20 font-mono whitespace-pre-wrap break-words text-ink/90">
               {rest}
             </pre>
           )}

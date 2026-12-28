@@ -26,6 +26,19 @@ describe('LatexErrorPanel (Log- & Fehleranzeige)', () => {
     expect(writeTextSpy).toHaveBeenCalledWith('! Package tikz Error: Cannot parse coordinate.')
   })
 
+  it('kopiert bei mehrzeiligen Fehlermeldungen das gesamte Log statt nur der ersten Zeile', async () => {
+    const user = userEvent.setup()
+    const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText')
+    const log = '! Undefined control sequence.\nl.15 \\unknownCommand\nExiting...\n'
+    render(<LatexErrorPanel log={log} />)
+
+    const copyBtn = screen.getByRole('button', { name: 'Fehlermeldung kopieren' })
+    await user.click(copyBtn)
+
+    expect(writeTextSpy).toHaveBeenCalledWith('! Undefined control sequence.\nl.15 \\unknownCommand\nExiting...')
+    expect(screen.getByText('Kopiert!')).toBeInTheDocument()
+  })
+
   it('zeigt keine Details-Schaltfläche an, wenn das Log nur eine Zeile enthält', () => {
     const log = 'Einzeiliger Fehler ohne Stacktrace'
     render(<LatexErrorPanel log={log} />)
