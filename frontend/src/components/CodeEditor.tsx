@@ -12,11 +12,12 @@ import {
   Decoration,
   type DecorationSet,
   type ViewUpdate,
+  type Command,
   GutterMarker,
   gutter,
   keymap,
 } from '@codemirror/view'
-import { RangeSetBuilder } from '@codemirror/state'
+import { RangeSetBuilder, type ChangeSpec, type EditorState } from '@codemirror/state'
 import type { ErrorAnnotation } from '../utils/parseLatexLog'
 
 export type { ErrorAnnotation }
@@ -115,6 +116,49 @@ function buildErrorExtensions(annotations: ErrorAnnotation[]) {
   return [highlightPlugin, errorGutter]
 }
 
+export function getCommentPrefix(language: string): string {
+  return language === 'python' ? '#' : '%'
+}
+
+export function buildToggleCommentChanges(state: EditorState, commentPrefix: string): ChangeSpec[] {
+  const lineNumbers = new Set<number>()
+  for (const range of state.selection.ranges) {
+    const startLine = state.doc.lineAt(range.from).number
+    const endPos =
+      !range.empty && state.doc.lineAt(range.to).from === range.to && range.to > range.from
+        ? range.to - 1
+        : range.to
+    const endLine = state.doc.lineAt(endPos).number
+    for (let ln = startLine; ln <= endLine; ln++) {
+      lineNumbers.add(ln)
+    }
+  }
+
+  const lines = [...lineNumbers].sort((a, b) => a - b).map(ln => state.doc.line(ln))
+  if (lines.length === 0) return []
+
+  const nonEmptyLines = lines.filter(l => l.text.length > 0)
+  const targetLines = nonEmptyLines.length > 0 ? nonEmptyLines : lines
+  const shouldUncomment = targetLines.every(l => l.text.startsWith(commentPrefix))
+
+  if (shouldUncomment) {
+    return targetLines
+      .filter(l => l.text.startsWith(commentPrefix))
+      .map(l => ({ from: l.from, to: l.from + commentPrefix.length, insert: '' }))
+  }
+
+  return targetLines.map(l => ({ from: l.from, insert: commentPrefix }))
+}
+
+export function createToggleCommentCommand(commentPrefix: string): Command {
+  return (view: EditorView) => {
+    const changes = buildToggleCommentChanges(view.state, commentPrefix)
+    if (changes.length === 0) return false
+    view.dispatch({ changes, userEvent: 'input.comment' })
+    return true
+  }
+}
+
 interface CodeEditorProps {
   value: string
   onChange: (value: string) => void
@@ -147,20 +191,24 @@ export const CodeEditor = ({
 
   const errorExts = useMemo(() => buildErrorExtensions(annotations), [annotations])
 
-  const preventModEnterKeymap = useMemo(
-    () =>
-      keymap.of([
-        {
-          key: 'Mod-Enter',
-          run: () => true,
-        },
-      ]),
-    [],
-  )
+  const editorKeymap = useMemo(() => {
+    const toggleComment = createToggleCommentCommand(getCommentPrefix(language))
+    return keymap.of([
+      {
+        key: 'Mod-Enter',
+        run: () => true,
+      },
+      {
+        key: 'Mod-Alt-t',
+        run: toggleComment,
+        preventDefault: true,
+      },
+    ])
+  }, [language])
 
   const extensions = useMemo(
-    () => [lang, editorTheme, EditorView.lineWrapping, preventModEnterKeymap, ...errorExts],
-    [lang, preventModEnterKeymap, errorExts],
+    () => [lang, editorTheme, EditorView.lineWrapping, editorKeymap, ...errorExts],
+    [lang, editorKeymap, errorExts],
   )
 
   return (
