@@ -188,11 +188,11 @@ export default function ArbeitsblattTabs({
               />
             </div>
             {pythonError && (
-              <div className="p-3 bg-red-950/40 border border-red-900/50 rounded-lg text-red-200 text-xs">
-                <div className="flex items-center gap-2 font-bold mb-1">
+              <div className="p-3 bg-error/10 border border-error/30 rounded-lg text-ink text-xs">
+                <div className="flex items-center gap-2 font-bold mb-1 text-error">
                   <AlertCircle size={14} /> Python Fehler
                 </div>
-                <pre className="overflow-x-auto">{pythonError}</pre>
+                <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono">{pythonError}</pre>
               </div>
             )}
             {pythonVars && (

@@ -17,7 +17,7 @@ export const COMPONENT_VERSIONS = {
     latex: "5.0.4",
     erwartungshorizont: "5.0.5",
     tikz: "5.0.3",
-    arbeitsblattgenerator: "5.1.1",
+    arbeitsblattgenerator: "5.1.2",
     flaschenzug: "5.2.1",
     zahlenstrahlgenerator: "5.1.0",
     optikgenerator: "5.1.0",

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Eye, Maximize } from 'lucide-react'
+import { LatexErrorPanel } from '../../../components/ui'
 
 interface Props {
   pages: string[]
@@ -32,11 +33,8 @@ export default function MultiPageViewer({ pages, isLoading, errorLog, onFullscre
 
   if (errorLog) {
     return (
-      <div className="flex-1 flex flex-col bg-panel border border-line rounded-2xl overflow-hidden min-h-[220px] md:min-h-[280px] min-w-0">
-        <div className="p-3 bg-red-950/40 border-b border-red-900/50 text-red-300 text-xs font-semibold">
-          LaTeX Fehler
-        </div>
-        <pre className="p-3 text-[11px] text-red-200/80 overflow-auto flex-1 whitespace-pre-wrap">{errorLog}</pre>
+      <div className="flex-1 flex flex-col items-center justify-center bg-panel border border-line rounded-2xl overflow-auto p-4 min-h-[220px] md:min-h-[280px] min-w-0">
+        <LatexErrorPanel log={errorLog} />
       </div>
     )
   }
