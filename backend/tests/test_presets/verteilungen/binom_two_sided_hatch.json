@@ -1,0 +1,18 @@
+{
+  "distribution_type": "binomial",
+  "output_mode": "solution",
+  "binomial": { "n": 30, "p": 0.5 },
+  "highlight": {
+    "mode": "two_sided_outer",
+    "a": 10,
+    "b": 20,
+    "color": "#ef4444",
+    "fill_opacity": 50,
+    "fill_pattern": "north east lines",
+    "show_boundary_lines": true,
+    "show_probability_label": true,
+    "show_alpha_label": true,
+    "alpha_label_text": "\\alpha",
+    "alpha_label_pos": "above"
+  }
+}

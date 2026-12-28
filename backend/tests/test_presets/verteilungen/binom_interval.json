@@ -1,0 +1,19 @@
+{
+  "distribution_type": "binomial",
+  "output_mode": "solution",
+  "binomial": { "n": 20, "p": 0.4 },
+  "highlight": {
+    "mode": "interval",
+    "a": 6,
+    "b": 10,
+    "color": "#2563eb",
+    "fill_opacity": 55,
+    "fill_pattern": "solid",
+    "show_probability_label": true,
+    "probability_decimals": 4
+  },
+  "title_opts": {
+    "show": true,
+    "text": "Binomialverteilung B(20; 0,4)"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "distribution_type": "binomial",
+  "output_mode": "solution",
+  "binomial": { "n": 50, "p": 0.5 },
+  "normal_overlay": {
+    "enabled": true,
+    "color": "#ef4444",
+    "line_width": "very thick",
+    "line_style": "solid",
+    "samples": 200
+  },
+  "highlight": {
+    "mode": "interval",
+    "a": 20,
+    "b": 30,
+    "continuity_correction": true,
+    "show_normal_overlay_area": true,
+    "color": "#2563eb",
+    "fill_opacity": 40,
+    "show_probability_label": true,
+    "probability_decimals": 4
+  },
+  "annotations": {
+    "show_mu_line": true,
+    "show_legend": true,
+    "legend_pos": "north east"
+  }
+}

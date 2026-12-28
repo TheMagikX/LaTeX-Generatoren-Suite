@@ -1,0 +1,23 @@
+{
+  "distribution_type": "binomial",
+  "output_mode": "solution",
+  "binomial": { "n": 10, "p": 0.2 },
+  "normal_overlay": {
+    "enabled": true,
+    "color": "#f97316",
+    "line_width": "thick",
+    "line_style": "dashed"
+  },
+  "highlight": {
+    "mode": "left_tail",
+    "a": 3,
+    "color": "#10b981",
+    "fill_opacity": 50,
+    "show_probability_label": true
+  },
+  "annotations": {
+    "show_bar_values": true,
+    "bar_value_decimals": 3,
+    "bar_value_min_threshold": 0.01
+  }
+}

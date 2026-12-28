@@ -1,0 +1,24 @@
+{
+  "distribution_type": "binomial",
+  "output_mode": "task",
+  "binomial": { "n": 20, "p": 0.4 },
+  "highlight": {
+    "mode": "interval",
+    "a": 6,
+    "b": 10,
+    "color": "#2563eb",
+    "fill_opacity": 55,
+    "show_probability_label": true,
+    "show_boundary_lines": true
+  },
+  "annotations": {
+    "show_bar_values": true,
+    "show_mu_line": true
+  },
+  "task_visibility": {
+    "hide_highlight": true,
+    "hide_values": true,
+    "hide_critical_labels": true,
+    "hide_mu_sigma": false
+  }
+}

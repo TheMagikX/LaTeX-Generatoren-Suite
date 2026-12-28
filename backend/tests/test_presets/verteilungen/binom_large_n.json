@@ -1,0 +1,19 @@
+{
+  "distribution_type": "binomial",
+  "output_mode": "solution",
+  "binomial": { "n": 1000, "p": 0.3 },
+  "normal_overlay": {
+    "enabled": true,
+    "color": "#ef4444",
+    "line_width": "very thick",
+    "line_style": "solid"
+  },
+  "highlight": {
+    "mode": "interval",
+    "a": 280,
+    "b": 320,
+    "color": "#2563eb",
+    "fill_opacity": 50,
+    "show_probability_label": true
+  }
+}

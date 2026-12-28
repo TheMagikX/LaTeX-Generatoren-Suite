@@ -1,0 +1,28 @@
+{
+  "distribution_type": "normal",
+  "output_mode": "solution",
+  "normal": { "mu": 100, "sigma": 15 },
+  "highlight": {
+    "mode": "sigma_band",
+    "sigma_k": 2,
+    "color": "#8b5cf6",
+    "fill_opacity": 35,
+    "fill_pattern": "solid",
+    "show_boundary_lines": true,
+    "show_probability_label": true,
+    "probability_as_percent": true,
+    "probability_decimals": 4
+  },
+  "annotations": {
+    "show_mu_line": true,
+    "show_sigma_lines": true,
+    "sigma_lines_count": 2,
+    "show_legend": true,
+    "legend_pos": "north west"
+  },
+  "style": {
+    "curve_color": "#8b5cf6",
+    "curve_line_width": "very thick",
+    "curve_line_style": "solid"
+  }
+}

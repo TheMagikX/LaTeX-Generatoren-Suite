@@ -1,0 +1,22 @@
+{
+  "distribution_type": "normal",
+  "output_mode": "solution",
+  "normal": { "mu": 0, "sigma": 1 },
+  "highlight": {
+    "mode": "two_sided_outer",
+    "a": -1.96,
+    "b": 1.96,
+    "color": "#06b6d4",
+    "fill_opacity": 45,
+    "fill_pattern": "north west lines",
+    "show_boundary_lines": true,
+    "show_probability_label": true,
+    "show_alpha_label": true,
+    "alpha_label_text": "2{,}5\\,\\%",
+    "alpha_label_pos": "above"
+  },
+  "style": {
+    "curve_color": "#1e293b",
+    "curve_line_width": "very thick"
+  }
+}
