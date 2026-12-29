@@ -75,6 +75,7 @@ export interface VerteilungenAxisConfig {
   max: number | null
   step: number | null
   label: string
+  show_label: boolean
   show_grid: boolean
   grid_style: 'kaestchen' | 'major'
   tick_mode: 'Automatisch' | 'Manuell'

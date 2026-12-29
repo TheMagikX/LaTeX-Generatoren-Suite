@@ -129,4 +129,51 @@ describe('VerteilungenPage Smoke- & Interaktionstests', () => {
       expect(genSpy.mock.calls[1][0].output_mode).toBe('task')
     })
   })
+
+  it('steuert show_label für X- und Y-Achse im Stil-Tab', async () => {
+    const user = userEvent.setup()
+    const genSpy = vi.spyOn(api, 'generateVerteilungen').mockResolvedValue({
+      latex: '\\documentclass{standalone}\\begin{document}\\begin{tikzpicture}\\end{tikzpicture}\\end{document}',
+      metrics: {
+        distribution_type: 'binomial',
+        mu: 8,
+        variance: 4.8,
+        sigma: 2.19089,
+        laplace_ok: false,
+        exact_probability: 0.7469,
+        normal_probability: null,
+        continuity_correction_applied: false,
+        effective_bounds_label: '6 ≤ X ≤ 10',
+        effective_x_min: -0.5,
+        effective_x_max: 20.5,
+        effective_y_max: 0.25,
+        bars_grouped: false,
+        bar_group_size: 1,
+        warnings: [],
+      },
+      warnings: [],
+    })
+    vi.spyOn(api, 'compileLatex').mockResolvedValue({
+      ok: true,
+      png_base64: MOCK_PNG_BASE64,
+      compile_time: 0.1,
+      convert_time: 0.02,
+    })
+
+    renderVerteilungenPage()
+
+    await user.click(screen.getByRole('button', { name: /Stil/i }))
+    await user.click(screen.getByRole('button', { name: 'X-Achse' }))
+
+    const switches = screen.getAllByText('Achsenbeschriftung anzeigen')
+    expect(switches).toHaveLength(2)
+    await user.click(switches[0])
+
+    await user.click(screen.getByRole('button', { name: /Kompilieren/i }))
+    await waitFor(() => {
+      expect(genSpy).toHaveBeenCalledTimes(1)
+      expect(genSpy.mock.calls[0][0].x_axis.show_label).toBe(false)
+      expect(genSpy.mock.calls[0][0].y_axis.show_label).toBe(true)
+    })
+  })
 })

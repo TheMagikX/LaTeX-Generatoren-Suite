@@ -103,6 +103,7 @@ class VerteilungenAxisConfig(BaseModel):
     max: Optional[float] = Field(default=None, allow_inf_nan=False)
     step: Optional[float] = Field(default=None, gt=0.0, allow_inf_nan=False)
     label: str = ""
+    show_label: bool = True
     show_grid: bool = True
     grid_style: Literal["kaestchen", "major"] = "major"
     tick_mode: Literal["Automatisch", "Manuell"] = "Automatisch"

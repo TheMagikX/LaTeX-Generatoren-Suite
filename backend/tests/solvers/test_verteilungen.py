@@ -350,3 +350,24 @@ class TestTaskModeAndSanitization:
         assert r"\def\evil" not in latex
         assert "\n    title={" not in latex
         assert "xtick={0,2]" not in latex
+
+    def test_axis_show_label_toggle(self):
+        cfg_hidden = VerteilungenConfig(
+            distribution_type=DistributionType.BINOMIAL,
+            binomial=BinomialParams(n=20, p=0.4),
+            x_axis=VerteilungenAxisConfig(show_label=False, label="Treffer"),
+            y_axis=VerteilungenAxisConfig(show_label=False, label="Wahrsch."),
+        )
+        tex_hidden = generate_verteilungen_latex(cfg_hidden)
+        assert "xlabel=" not in tex_hidden
+        assert "ylabel=" not in tex_hidden
+
+        cfg_mixed = VerteilungenConfig(
+            distribution_type=DistributionType.BINOMIAL,
+            binomial=BinomialParams(n=20, p=0.4),
+            x_axis=VerteilungenAxisConfig(show_label=True, label="Treffer"),
+            y_axis=VerteilungenAxisConfig(show_label=False, label="Wahrsch."),
+        )
+        tex_mixed = generate_verteilungen_latex(cfg_mixed)
+        assert "xlabel={Treffer}" in tex_mixed
+        assert "ylabel=" not in tex_mixed

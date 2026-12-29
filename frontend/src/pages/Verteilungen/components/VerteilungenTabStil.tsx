@@ -550,13 +550,23 @@ export const VerteilungenTabStil = ({
         return (
           <Collapsible key={axisKey} title={title} defaultOpen={false}>
             <div className="space-y-5 p-1">
-              <Field label="Achsenbeschriftung (LaTeX)">
-                <Input
-                  placeholder={labelPlaceholder}
-                  value={axis.label}
-                  onChange={e => updateAxis(axisKey, 'label', e.target.value)}
+              <div className="space-y-2.5">
+                <Switch
+                  label="Achsenbeschriftung anzeigen"
+                  checked={axis.show_label}
+                  onChange={v => updateAxis(axisKey, 'show_label', v)}
                 />
-              </Field>
+                <div className={axis.show_label ? '' : 'opacity-50 pointer-events-none'}>
+                  <Field label="Achsenbeschriftung (LaTeX)">
+                    <Input
+                      placeholder={labelPlaceholder}
+                      value={axis.label}
+                      disabled={!axis.show_label}
+                      onChange={e => updateAxis(axisKey, 'label', e.target.value)}
+                    />
+                  </Field>
+                </div>
+              </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <AutoResetField

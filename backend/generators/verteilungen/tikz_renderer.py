@@ -238,9 +238,6 @@ def _render_axis_options(
     if is_binom and computed.bars_grouped:
         default_ylabel = "Dichte"
 
-    xlabel = _sanitize_axis_label(config.x_axis.label, default_xlabel)
-    ylabel = _sanitize_axis_label(config.y_axis.label, default_ylabel)
-
     opts = [
         f"xmin={_fmt_coord_num(computed.x_min)}",
         f"xmax={_fmt_coord_num(computed.x_max)}",
@@ -255,10 +252,14 @@ def _render_axis_options(
         "scaled y ticks=false",
         "xticklabel style={/pgf/number format/use comma, /pgf/number format/1000 sep={}}",
         "yticklabel style={/pgf/number format/use comma, /pgf/number format/1000 sep={}}",
-        f"xlabel={{{xlabel}}}",
-        f"ylabel={{{ylabel}}}",
         "clip=true",
     ]
+    if config.x_axis.show_label:
+        xlabel = _sanitize_axis_label(config.x_axis.label, default_xlabel)
+        opts.append(f"xlabel={{{xlabel}}}")
+    if config.y_axis.show_label:
+        ylabel = _sanitize_axis_label(config.y_axis.label, default_ylabel)
+        opts.append(f"ylabel={{{ylabel}}}")
 
     if not config.x_axis.majorticklabels:
         opts.append("xticklabels={}")
