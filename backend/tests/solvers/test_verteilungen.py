@@ -274,6 +274,8 @@ class TestLaplaceAndEdgeCases:
             highlight=HighlightConfig(mode=HighlightMode.INTERVAL, a=6, b=10, show_probability_label=True),
         )
         latex = generate_verteilungen_latex(cfg)
+        assert "/pgf/number format/fixed" in latex
+        assert "/pgf/number format/precision=6" in latex
         assert "/pgf/number format/use comma" in latex
         assert "/pgf/number format/1000 sep={}" in latex
         assert "{,}" in latex

@@ -250,8 +250,8 @@ def _render_axis_options(
         f"height={config.style.height_cm:.2f}cm",
         "scaled x ticks=false",
         "scaled y ticks=false",
-        "xticklabel style={/pgf/number format/use comma, /pgf/number format/1000 sep={}}",
-        "yticklabel style={/pgf/number format/use comma, /pgf/number format/1000 sep={}}",
+        "xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=6, /pgf/number format/use comma, /pgf/number format/1000 sep={}}",
+        "yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=6, /pgf/number format/use comma, /pgf/number format/1000 sep={}}",
         "clip=true",
     ]
     if config.x_axis.show_label:
