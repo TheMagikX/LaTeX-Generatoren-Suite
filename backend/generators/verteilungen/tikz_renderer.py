@@ -216,13 +216,14 @@ def _format_prob_tex(prob: float, decimals: int, as_percent: bool) -> str:
 
 
 def _fill_style_opts(color_name: str, opacity: float, pattern: FillPattern) -> List[str]:
-    op_int = max(0, min(100, int(round(opacity))))
+    op_val = max(0.0, min(1.0, float(opacity) / 100.0))
     if pattern == FillPattern.SOLID:
-        return [f"fill={color_name}!{op_int}"]
-    tint = max(5, min(30, op_int // 3))
+        return [f"fill={color_name}", f"fill opacity={op_val:.2f}"]
+    tint = max(0.05, min(0.30, op_val * 0.35))
     pat = pattern.value
     return [
-        f"fill={color_name}!{tint}",
+        f"fill={color_name}",
+        f"fill opacity={tint:.2f}",
         f"postaction={{pattern={pat}, pattern color={color_name}}}",
     ]
 
@@ -244,7 +245,7 @@ def _render_axis_options(
         f"ymin={_fmt_coord_num(computed.y_min)}",
         f"ymax={_fmt_coord_num(computed.y_max)}",
         "axis x line*=bottom, axis y line=left",
-        "axis on top=true",
+        "set layers=verteilungen",
         "scale only axis",
         f"width={config.style.width_cm:.2f}cm",
         f"height={config.style.height_cm:.2f}cm",
@@ -346,7 +347,7 @@ def generate_verteilungen_latex(
     # 1) Binomial bars (centered on integers k, unitless bar width = axis units in compat=1.18)
     if is_binom and computed.bars:
         bar_w = _fmt_coord_num(computed.bar_group_size * config.style.bar_width_ratio, decimals=4)
-        base_op = max(0, min(100, int(round(config.style.bar_fill_opacity))))
+        base_opacity = max(0.0, min(1.0, float(config.style.bar_fill_opacity) / 100.0))
         has_hl_bars = vis.show_highlight and hl.mode != HighlightMode.NONE and any(b.highlighted for b in computed.bars)
 
         if has_hl_bars:
@@ -362,7 +363,8 @@ def generate_verteilungen_latex(
                 f"bar width={bar_w}",
                 "bar shift=0pt",
                 f"draw={bar_col}",
-                f"fill={bar_col}!{base_op}",
+                f"fill={bar_col}",
+                f"fill opacity={base_opacity:.2f}",
             ]
             if not vis.show_legend:
                 normal_opts.append("forget plot")
@@ -600,6 +602,7 @@ def generate_verteilungen_latex(
                 r"\usepgfplotslibrary{statistics}",
                 r"\usetikzlibrary{patterns}",
                 r"\pgfplotsset{compat=1.18}",
+                r"\pgfplotsset{layers/verteilungen/.define layer set={axis background,axis grid,main,axis ticks,axis lines,axis tick labels,axis descriptions,axis foreground}{}}",
                 *color_defs,
             ),
         )

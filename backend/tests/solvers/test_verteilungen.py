@@ -282,6 +282,10 @@ class TestLaplaceAndEdgeCases:
         assert r"\usepackage{icomma}" not in latex
         assert "bar shift=0pt" in latex
         assert "densely dashed" not in latex
+        assert "axis on top=true" not in latex
+        assert "set layers=verteilungen" in latex
+        assert "fill opacity=0.20" in latex
+        assert "fill opacity=0.55" in latex
 
 
 class TestTaskModeAndSanitization:
