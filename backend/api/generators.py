@@ -41,6 +41,8 @@ from models.statistik import StatistikConfig, DataMode
 from generators.statistik import generate_statistik_latex, calculate_params, get_dataset_data
 from models.verteilungen import VerteilungenConfig
 from generators.verteilungen import compute_distribution, generate_verteilungen_latex
+from models.tabelle import ComputedTableData, TabelleConfig, TabelleResponse, ValueTableConfig
+from generators.tabelle import build_tabelle_result, compute_value_table
 
 logger = logging.getLogger("generator_suite.generators")
 router = APIRouter(prefix="/generators", tags=["Generators"])
@@ -80,6 +82,28 @@ def generate_verteilungen(cfg: VerteilungenConfig):
     except Exception:
         logger.exception("Fehler bei der Generierung (Verteilungen)")
         raise HTTPException(status_code=500, detail="Fehler bei der Generierung der LaTeX-Vorlage.")
+
+
+@router.post("/tabelle", response_model=TabelleResponse)
+def generate_tabelle(cfg: TabelleConfig):
+    try:
+        return build_tabelle_result(cfg)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception:
+        logger.exception("Fehler bei der Generierung (Tabelle)")
+        raise HTTPException(status_code=500, detail="Fehler bei der Generierung der LaTeX-Tabelle.")
+
+
+@router.post("/tabelle/compute-values", response_model=ComputedTableData)
+def compute_tabelle_values(cfg: ValueTableConfig):
+    try:
+        return compute_value_table(cfg)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception:
+        logger.exception("Fehler bei der Berechnung der Wertetabelle")
+        raise HTTPException(status_code=500, detail="Fehler bei der Berechnung der Wertetabelle.")
 
 @router.post("/stellenwerttafel")
 def generate_stellenwerttafel(cfg: StellenwertConfig):
