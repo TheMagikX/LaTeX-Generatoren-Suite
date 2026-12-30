@@ -109,11 +109,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Stellenwerttafel',
         description: 'Erstellung von Stellenwerttafeln für verschiedene Zahlensysteme'
       },
-    ],
-  },
-  {
-    id: 'geo', label: 'Geometrie', icon: Triangle,
-    items: [
       {
         to: '/geometrie',
         icon: Triangle,
