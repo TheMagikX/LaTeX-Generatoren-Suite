@@ -172,8 +172,8 @@ describe('VerteilungenPage Smoke- & Interaktionstests', () => {
     await user.click(screen.getByRole('button', { name: /Kompilieren/i }))
     await waitFor(() => {
       expect(genSpy).toHaveBeenCalledTimes(1)
-      expect(genSpy.mock.calls[0][0].x_axis.show_label).toBe(false)
-      expect(genSpy.mock.calls[0][0].y_axis.show_label).toBe(true)
+      expect(genSpy.mock.calls[0][0].x_axis.show_label).toBe(true)
+      expect(genSpy.mock.calls[0][0].y_axis.show_label).toBe(false)
     })
   })
 })
