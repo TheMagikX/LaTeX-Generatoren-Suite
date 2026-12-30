@@ -1,0 +1,28 @@
+{
+  "mode": "free",
+  "output_mode": "student",
+  "free_table": {
+    "rows": [
+      ["Begriff", "Symbol", "Beispiel & Hinweis"],
+      ["Energie", "E", "100% erhalten"],
+      ["Leistung", "P", "P = W/t"]
+    ],
+    "columns": [
+      { "align": "l", "col_type": "text" },
+      { "align": "c", "col_type": "math" },
+      { "align": "p", "width_cm": 3.5, "col_type": "text" }
+    ],
+    "header_row": true,
+    "header_col": true,
+    "gap_cells": ["1:1", "2:1", "2:2"]
+  },
+  "style": {
+    "style": "grid",
+    "array_stretch": 1.5,
+    "header_bg_color": "#E2E8F0",
+    "bold_header": true,
+    "gap_style": "line",
+    "gap_line_width_em": 2.5,
+    "wrap_table_env": false
+  }
+}

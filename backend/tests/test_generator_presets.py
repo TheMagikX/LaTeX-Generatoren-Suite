@@ -23,6 +23,8 @@ from models.statistik import StatistikConfig
 from generators.statistik import generate_statistik_latex
 from models.verteilungen import VerteilungenConfig
 from generators.verteilungen import generate_verteilungen_latex
+from models.tabelle import TabelleConfig
+from generators.tabelle import generate_tabelle_latex
 from models.optik import OptikConfig
 from generators.optik import generate_optik_latex, calculate_images
 from models.strahlenoptik import StrahlenoptikConfig
@@ -56,6 +58,7 @@ GENERATOR_HANDLERS: Dict[str, Tuple[Any, Callable[[Any], Any]]] = {
     "glucksrad": (GlucksradConfig, generate_glucksrad_latex),
     "statistik": (StatistikConfig, generate_statistik_latex),
     "verteilungen": (VerteilungenConfig, generate_verteilungen_latex),
+    "tabelle": (TabelleConfig, generate_tabelle_latex),
     "optik": (OptikConfig, lambda cfg: generate_optik_latex(cfg, calculate_images(cfg))),
     "strahlenoptik": (StrahlenoptikConfig, generate_strahlenoptik_latex),
     "flaschenzug": (FlaschenzugConfig, generate_flaschenzug_latex),

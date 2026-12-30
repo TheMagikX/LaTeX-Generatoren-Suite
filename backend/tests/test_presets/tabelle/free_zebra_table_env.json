@@ -1,0 +1,31 @@
+{
+  "mode": "free",
+  "output_mode": "solution",
+  "free_table": {
+    "rows": [
+      ["Versuch", "Messwert U (V)", "Messwert I (A)"],
+      ["1", "2,0", "0,10"],
+      ["2", "4,0", "0,20"],
+      ["3", "6,0", "0,30"],
+      ["4", "8,0", "0,40"]
+    ],
+    "columns": [
+      { "align": "c", "col_type": "text" },
+      { "align": "r", "col_type": "text" },
+      { "align": "r", "col_type": "text" }
+    ],
+    "header_row": true,
+    "header_col": false,
+    "gap_cells": []
+  },
+  "style": {
+    "style": "zebra",
+    "array_stretch": 1.25,
+    "header_bg_color": "#DBEAFE",
+    "zebra_bg_color": "#F1F5F9",
+    "bold_header": true,
+    "wrap_table_env": true,
+    "caption": "Messreihe zum ohmschen Gesetz",
+    "label": "tab:ohm-messreihe"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "mode": "free",
+  "output_mode": "solution",
+  "free_table": {
+    "rows": [
+      ["Größe", "Formelzeichen", "Einheit"],
+      ["Strecke", "s", "m"],
+      ["Zeit", "t", "s"],
+      ["Geschwindigkeit", "v", "m/s"]
+    ],
+    "columns": [
+      { "align": "l", "col_type": "text" },
+      { "align": "c", "col_type": "math" },
+      { "align": "c", "col_type": "text" }
+    ],
+    "header_row": true,
+    "header_col": false,
+    "gap_cells": []
+  },
+  "style": {
+    "style": "booktabs",
+    "array_stretch": 1.3,
+    "bold_header": true,
+    "wrap_table_env": false
+  }
+}
