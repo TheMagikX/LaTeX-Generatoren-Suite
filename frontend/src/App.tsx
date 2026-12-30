@@ -7,7 +7,7 @@ import {
   LineChart, Box, GitGraph, RotateCw, Triangle, Glasses, Wrench, Zap,
   FileText, Code, Code2, Ruler, PieChart, ChevronLeft, ChevronRight, Users,
   Flashlight, Layers, BarChart2, ChartArea, Settings, Sigma, Atom, Hammer, Wand2,
-  QrCode, Home as HomeIcon, ListChecks,
+  QrCode, Home as HomeIcon, ListChecks, Table2,
 } from 'lucide-react'
 import Koordinatensystem    from './pages/Koordinatensystem'
 import Koordinatensystem3D  from './pages/Koordinatensystem3D'
@@ -28,6 +28,7 @@ import Strahlenoptik        from './pages/Strahlenoptik'
 import Stellenwerttafel     from './pages/Stellenwerttafel'
 import Statistik            from './pages/Statistik'
 import Verteilungen         from './pages/Verteilungen'
+import Tabelle              from './pages/Tabelle'
 import QRCode               from './pages/QRCode'
 import SettingsPage         from './pages/Settings'
 import { UpdateBanner }        from './components/UpdateBanner'
@@ -89,6 +90,12 @@ const NAV_GROUPS: NavGroup[] = [
         icon: ChartArea,
         label: 'Verteilungen',
         description: 'Binomial- und Normalverteilungen, Näherungskurven und Markierungsbereiche'
+      },
+      {
+        to: '/tabelle',
+        icon: Table2,
+        label: 'Tabellen',
+        description: 'Freie Tabellen (CSV/Excel-Paste), Wertetabellen und Schüler-Lückentabellen für TeXstudio'
       },
       {
         to: '/zahlenstrahl',
@@ -453,6 +460,7 @@ function App() {
             <Route path="/bruch"               element={<Bruch />}           />
             <Route path="/statistik"           element={<Statistik />}       />
             <Route path="/verteilungen"        element={<Verteilungen />}    />
+            <Route path="/tabelle"             element={<Tabelle />}         />
             <Route path="/stellenwerttafel"    element={<Stellenwerttafel />} />
             <Route path="/zahlenstrahl"        element={<Zahlenstrahl />}    />
             <Route path="/optik"               element={<Optik />}           />

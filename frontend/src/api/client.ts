@@ -17,6 +17,12 @@ import type { SchaltplanConfig } from '../pages/Schaltplan/typesSchalt'
 import type { SitzplanRequest, SitzplanResponse } from '../pages/Sitzplan/typesSitz'
 import type { StatistikConfig, StatistikResult } from '../pages/Statistik/typesStatistik'
 import type {
+  ComputedTableData,
+  TabelleConfig,
+  TabelleResponse,
+  ValueTableConfig,
+} from '../pages/Tabelle/typesTabelle'
+import type {
   VerteilungenConfig,
   VerteilungenMetrics,
   VerteilungenWarning,
@@ -296,6 +302,20 @@ export const generateVerteilungen = async (
   config: VerteilungenConfig
 ): Promise<VerteilungenResponse> => {
   const response = await apiClient.post<VerteilungenResponse>('generators/verteilungen', config)
+  return response.data
+}
+
+export const generateTabelle = async (
+  config: TabelleConfig
+): Promise<TabelleResponse> => {
+  const response = await apiClient.post<TabelleResponse>('generators/tabelle', config)
+  return response.data
+}
+
+export const computeTabelleValues = async (
+  config: ValueTableConfig
+): Promise<ComputedTableData> => {
+  const response = await apiClient.post<ComputedTableData>('generators/tabelle/compute-values', config)
   return response.data
 }
 
