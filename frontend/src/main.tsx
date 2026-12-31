@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import App from './App'
 import { ThemeProvider } from './context/ThemeContext'
+import { SeasonalEventProvider } from './context/SeasonalEventContext'
 import { DebugProvider } from './context/DebugContext'
 import { AiProvider } from './context/AiContext'
 import { UpdateProvider } from './context/UpdateContext'
@@ -37,17 +38,19 @@ if (container) {
   const root = createRoot(container)
   root.render(
     <ThemeProvider>
-      <DebugProvider>
-        <AiProvider>
-          <UpdateProvider>
-            <QueryClientProvider client={queryClient}>
-              <BrowserRouter>
-                <App />
-              </BrowserRouter>
-            </QueryClientProvider>
-          </UpdateProvider>
-        </AiProvider>
-      </DebugProvider>
+      <SeasonalEventProvider>
+        <DebugProvider>
+          <AiProvider>
+            <UpdateProvider>
+              <QueryClientProvider client={queryClient}>
+                <BrowserRouter>
+                  <App />
+                </BrowserRouter>
+              </QueryClientProvider>
+            </UpdateProvider>
+          </AiProvider>
+        </DebugProvider>
+      </SeasonalEventProvider>
     </ThemeProvider>
   )
 }

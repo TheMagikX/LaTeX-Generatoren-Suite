@@ -31,8 +31,9 @@ import Verteilungen         from './pages/Verteilungen'
 import Tabelle              from './pages/Tabelle'
 import QRCode               from './pages/QRCode'
 import SettingsPage         from './pages/Settings'
-import { UpdateBanner }        from './components/UpdateBanner'
-import { FloatingDebugBadge } from './components/FloatingDebugBadge'
+import { UpdateBanner }         from './components/UpdateBanner'
+import { FloatingDebugBadge }   from './components/FloatingDebugBadge'
+import { SeasonalEventOverlay } from './components/SeasonalEventOverlay'
 import { APP_VERSION, REPO_URL } from './pages/versions'
 
 /* ─── Navigation definition ─────────────────────────────────────────────────── */
@@ -473,6 +474,7 @@ function App() {
         </div>
       </main>
       <FloatingDebugBadge />
+      <SeasonalEventOverlay />
     </div>
   )
 }

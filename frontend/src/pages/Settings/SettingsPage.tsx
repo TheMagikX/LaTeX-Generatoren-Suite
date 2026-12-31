@@ -3,6 +3,7 @@
 import { Settings } from 'lucide-react'
 import { PageHeader } from '../../components/HeaderSection'
 import { AppearanceSection } from './components/AppearanceSection'
+import { SeasonalEventSection } from './components/SeasonalEventSection'
 import { PerformanceSection } from './components/PerformanceSection'
 import { AiSettingsSection } from './components/AiSettingsSection'
 import { LatexTemplatesSection } from './components/LatexTemplatesSection'
@@ -22,6 +23,9 @@ export default function SettingsPage() {
 
       {/* Erscheinungsbild */}
       <AppearanceSection />
+
+      {/* Saisonale Events */}
+      <SeasonalEventSection />
 
       {/* Entwickler & Performance */}
       <PerformanceSection />
